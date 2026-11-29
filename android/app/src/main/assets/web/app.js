@@ -51261,9 +51261,10 @@ window.dfScratchpadModal = {
       // Scratchpad sits midway between Studios pill (right) and FAB (left, higher).
       // This avoids the Studios (10) pill overlap on the right while keeping the
       // same dock layer (z-index 150).
+      // Limit to left half of viewport minus margins to prevent overlap with right-side Studios pill.
       btn.style.bottom = "var(--df-scratchpad-bottom, 350px)";
       btn.style.left = '24px';
-      btn.style.maxWidth = 'min(280px, calc(100vw - 96px))';
+      btn.style.maxWidth = 'min(280px, calc(50vw - 48px))';
       btn.style.minHeight = '48px';
       btn.style.padding = '0 16px';
       btn.style.borderRadius = '24px';
