@@ -302,7 +302,10 @@
       // here and rely on AudioCore's master volume for overall level control.
       // This preserves the intentional loudness balance between presets.
       const voiceGain = this.audioCtx.createGain();
-      voiceGain.gain.setValueAtTime(1.0, this.audioCtx.currentTime);
+      // Click-free fade-in (30ms, AudioCore standard): prevents an instant
+      // unity-gain onset from producing a click/static transient on voice start.
+      voiceGain.gain.setValueAtTime(0.0001, this.audioCtx.currentTime);
+      voiceGain.gain.linearRampToValueAtTime(1.0, this.audioCtx.currentTime + audioCore.FADE_IN_MS / 1000);
 
       // Build the chain: source -> shapers -> spatialPanner -> EQ filters -> AudioCore master
       let lastNode = source;
