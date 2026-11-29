@@ -296,13 +296,14 @@ public class MainActivity extends AppCompatActivity {
 
         // DEFENSE IN DEPTH: The content parent (android.R.id.content) may have
         // fitsSystemWindows=true by default (AppCompat), which would consume insets
-        // before they reach our insetFrame. Disable it and install a CONSUMED listener.
+        // before they reach our insetFrame. Disable fitsSystemWindows so insets
+        // propagate to our insetFrame listener. Do NOT install a CONSUMED listener
+        // here — that would block insets from reaching the insetFrame. With
+        // fitsSystemWindows=false and no listener, the content parent passes insets
+        // through to children (our insetFrame), which consumes them and applies padding.
         View contentParent = findViewById(android.R.id.content);
         if (contentParent != null) {
             contentParent.setFitsSystemWindows(false);
-            ViewCompat.setOnApplyWindowInsetsListener(contentParent, (v, windowInsets) -> {
-                return WindowInsetsCompat.CONSUMED;
-            });
         }
 
         // Force initial insets dispatch now that the view is attached and all listeners are registered.
