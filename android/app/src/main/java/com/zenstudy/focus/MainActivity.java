@@ -282,20 +282,30 @@ public class MainActivity extends AppCompatActivity {
             return WindowInsetsCompat.CONSUMED;
         });
 
+        // Register WebView insets listener BEFORE setContentView so it's active
+        // during the initial insets dispatch (which happens during setContentView).
+        // This prevents WebView from receiving insets before the listener is ready.
+        ViewCompat.setOnApplyWindowInsetsListener(webView, (v, windowInsets) -> {
+            return WindowInsetsCompat.CONSUMED;
+        });
+
         insetFrame.addView(webView, new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(insetFrame);
 
-        // DEFENSE IN DEPTH: On Xiaomi HyperOS Android 15, the parent FrameLayout's CONSUMED
-        // return may not reliably prevent WebView from receiving insets. Install a second
-        // listener on the WebView itself that also returns CONSUMED (without padding) to
-        // guarantee the WebView's layout viewport never extends behind system bars.
-        ViewCompat.setOnApplyWindowInsetsListener(webView, (v, windowInsets) -> {
-            return WindowInsetsCompat.CONSUMED;
-        });
+        // DEFENSE IN DEPTH: The content parent (android.R.id.content) may have
+        // fitsSystemWindows=true by default (AppCompat), which would consume insets
+        // before they reach our insetFrame. Disable it and install a CONSUMED listener.
+        View contentParent = findViewById(android.R.id.content);
+        if (contentParent != null) {
+            contentParent.setFitsSystemWindows(false);
+            ViewCompat.setOnApplyWindowInsetsListener(contentParent, (v, windowInsets) -> {
+                return WindowInsetsCompat.CONSUMED;
+            });
+        }
 
-        // Force initial insets dispatch now that the view is attached.
+        // Force initial insets dispatch now that the view is attached and all listeners are registered.
         ViewCompat.requestApplyInsets(insetFrame);
 
         WebSettings settings = webView.getSettings();
