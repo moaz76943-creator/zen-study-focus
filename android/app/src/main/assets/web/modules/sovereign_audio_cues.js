@@ -119,61 +119,35 @@
     if (!audioCore || !audioCore.isGestureReceived()) return null; // BLOCKED: User gesture required
 
     // Prefer AudioCore's zero-static, limiter-protected, seamlessly looped .ogg voice path.
-    // Falls back to native HTMLAudioElement only when AudioCore lacks loadOggBuffer/createVoice.
-    if (audioCore && audioCore.loadOggBuffer && audioCore.createVoice && audioCore.createSeamlessBuffer) {
-      var ctx = audioCore.getContext();
-      if (ctx) {
-        audioCore.loadOggBuffer(src).then(function (decodedBuf) {
-          if (!decodedBuf || S.muted) return null;
-          var voice = audioCore.createVoice(decodedBuf, true);
-          if (!voice) return null;
+    // AudioCore falls back to procedural pink noise if an OGG asset is missing/offline,
+    // so nature audio stays reliable without ever touching the raw HTMLAudioElement path.
+    var ctx = audioCore.getContext();
+    if (ctx) {
+      audioCore.loadOggBuffer(src).then(function (decodedBuf) {
+        if (!decodedBuf || S.muted) return null;
+        var voice = audioCore.createVoice(decodedBuf, true);
+        if (!voice) return null;
 
-          // Ensure per-voice gain is targetVol (not full 1.0)
-          var now2 = ctx.currentTime;
-          voice.gain.gain.cancelScheduledValues(now2);
-          voice.gain.gain.setValueAtTime(0.0001, now2);
-          voice.gain.gain.linearRampToValueAtTime(targetVol * S.volume, now2 + (audioCore.FADE_IN_MS || 30) / 1000);
-          S.players.push({
-            pause: function () { try { voice.stop(); } catch (e) {} },
-            currentTime: 0,
-            removeAttribute: function () {},
-            load: function () {},
-            volume: targetVol * S.volume
-          });
-          return voice;
-        }).catch(function (err) {
-          console.warn("[SovereignAudioCues] AudioCore .ogg path failed, falling back to HTMLAudio:", err);
+        // Ensure per-voice gain is targetVol (not full 1.0)
+        var now2 = ctx.currentTime;
+        voice.gain.gain.cancelScheduledValues(now2);
+        voice.gain.gain.setValueAtTime(0.0001, now2);
+        voice.gain.gain.linearRampToValueAtTime(targetVol * S.volume, now2 + (audioCore.FADE_IN_MS || 30) / 1000);
+        S.players.push({
+          pause: function () { try { voice.stop(); } catch (e) {} },
+          currentTime: 0,
+          removeAttribute: function () {},
+          load: function () {},
+          volume: targetVol * S.volume
         });
-        return true;
-      }
+        return voice;
+      }).catch(function (err) {
+        console.warn("[SovereignAudioCues] AudioCore .ogg path failed:", err);
+      });
+      return true;
     }
 
-    // Fallback HTMLAudio path (kept identical to original behavior)
-    var a = new Audio(src);
-    a.loop = !!loop;
-    a.preload = "auto";
-    var finalVol = S.muted ? 0 : Math.max(0, Math.min(1, targetVol));
-    a.volume = 0;
-    S.players.push(a);
-    var p = a.play();
-    if (p && typeof p.then === "function") {
-      p.then(function () {
-        var step = 0;
-        var steps = 50; /* 50 micro-steps over 1s — kills the 10-step zipper/stair-stepping hiss on fade-in */
-        var fadeInterval = setInterval(function () {
-          step++;
-          try { a.volume = S.muted ? 0 : finalVol * (step / steps); } catch (e) {}
-          if (step >= steps || a.paused) {
-            clearInterval(fadeInterval);
-            if (S.fadeTimers) S.fadeTimers.delete(fadeInterval);
-            if (S.fadeTimer === fadeInterval) S.fadeTimer = null;
-          }
-        }, 20);
-        if (S.fadeTimers) S.fadeTimers.add(fadeInterval);
-        S.fadeTimer = fadeInterval;
-      }).catch(function () {});
-    }
-    return a;
+    return null;
   }
 
   var SovereignRealAudio = {
@@ -210,9 +184,23 @@
       if (S.muted || typeof Audio === "undefined") return false;
       // Gesture gate via AudioCore (single source of truth)
       if (!audioCore || !audioCore.isGestureReceived()) return false;
-      var p = new Audio(SOUND_FILES.cue);
-      p.volume = S.volume;
-      p.play().catch(function () {});
+      const ctx = audioCore.getContext();
+      if (!ctx) return false;
+      // Use AudioCore for zero-static, click-free playback through master chain
+      const file = SOUND_FILES.cue;
+      audioCore.loadOggBuffer(file).then(buffer => {
+        if (!buffer) return;
+        const voice = audioCore.createVoice(buffer, false);
+        if (voice) {
+          const targetGain = Math.max(0.0001, audioCore.VOICE_PEAK_CEILING * S.volume);
+          const now = ctx.currentTime;
+          voice.gain.gain.cancelScheduledValues(now);
+          voice.gain.gain.setValueAtTime(0.0001, now);
+          voice.gain.gain.linearRampToValueAtTime(targetGain, now + 0.03);
+          // Auto-stop after ~1 second (water drop is short)
+          voice.source.stop(now + 1.0 + 0.005);
+        }
+      }).catch(() => {});
       return true;
     },
     playZenBell: function () { return SovereignRealAudio.playBell(); },
