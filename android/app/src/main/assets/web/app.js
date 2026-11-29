@@ -5760,14 +5760,17 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
     }
   }
   if (!generatorFn) {
-    // Fallback generators (matching AudioCore's implementation) — accept channelData array
+    // Fallback generators (matching AudioCore's implementation exactly) — accept channelData array
+    // Constants synchronized with AudioCore: WHITE_NOISE_AMP=0.05, PINK_NOISE_AMP=0.065, BROWN_NOISE_AMP=0.025
     generatorFn = (channelData, sampleRate, totalSec) => {
       const bufferSize = Math.floor(sampleRate * totalSec);
+      // Real-time 40 Hz DC block coefficient (matches AudioCore.DC_BLOCK_HZ = 40)
+      const hpAlpha = Math.exp(-2 * Math.PI * 40 / sampleRate);
       for (let ch = 0; ch < channelData.length; ch++) {
         const data = channelData[ch];
         if (color === 'white') {
           for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * 0.06;
+            data[i] = (Math.random() * 2 - 1) * 0.05;
           }
         } else if (color === 'pink') {
           let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
@@ -5780,21 +5783,27 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
             b4 = 0.55000 * b4 + white * 0.5329522;
             b5 = -0.7616 * b5 - white * 0.0168980;
             b6 = white * 0.115926;
-            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.065;
           }
         } else if (color === 'brown') {
-          // Fallback generators matching AudioCore's improved two-pole implementation
+          // Fallback generators matching AudioCore's improved two-pole implementation WITH real-time DC block
           const BROWN_POLE = (window.AudioCore && window.AudioCore.BROWN_POLE) ? window.AudioCore.BROWN_POLE : 0.997;
           const BROWN_GAIN = (window.AudioCore && window.AudioCore.BROWN_GAIN) ? window.AudioCore.BROWN_GAIN : 0.4;
-          const BROWN_NOISE_AMP = (window.AudioCore && window.AudioCore.BROWN_NOISE_AMP) ? window.AudioCore.BROWN_NOISE_AMP : 0.03;
+          const BROWN_NOISE_AMP = (window.AudioCore && window.AudioCore.BROWN_NOISE_AMP) ? window.AudioCore.BROWN_NOISE_AMP : 0.025;
           let brown1 = 0;
           let brown2 = 0;
+          let hpState = 0, prevInput = 0; // Real-time DC block state
           for (let i = 0; i < bufferSize; i++) {
             const white = Math.random() * 2 - 1;
             // Two-pole leaky integrator for -12dB/oct slope and less DC drift
             brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
             brown2 = 0.99 * brown2 + brown1 * 0.1;
-            data[i] = brown2 * BROWN_NOISE_AMP;
+            const brownRaw = brown2 * BROWN_NOISE_AMP;
+            // Real-time 1st-order high-pass DC block: y[n] = α * (y[n-1] + x[n] - x[n-1])
+            const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
+            hpState = hpOut;
+            prevInput = brownRaw;
+            data[i] = hpOut;
           }
         }
       }

@@ -1026,7 +1026,7 @@ console.log('✅ PASS: Sovereign Semantic Search & Vector Embeddings Verified (6
 
 
 // Sovereign Audio Cues & DSP Synthesizer Gate
-const audioCuesModPath = path.resolve('android/app/src/main/assets/web/modules/sovereign_audio_cues.js');
+const audioCuesModPath = path.resolve('android/app/src/main/assets/web/modules/sovereign_ambient_dsp.js');
 require(audioCuesModPath);
 if (!global.SovereignAudioCues || typeof global.SovereignAudioCues.playZenBell !== 'function') {
   console.error('❌ FAIL: SovereignAudioCues failed to initialize');

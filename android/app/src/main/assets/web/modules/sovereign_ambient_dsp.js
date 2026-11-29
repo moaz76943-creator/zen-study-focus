@@ -168,14 +168,18 @@
   function synthNoiseInto(data, color, sampleRate) {
     const n = data.length;
     if (color === 'white') {
-      // Full-band white at low amplitude — 0.3 was audible hiss; 0.08 is a
-      // clean air-tone through the 40Hz DC blockers downstream.
+      // Full-band white at low amplitude — 0.3 was audible hiss; 0.05 matches AudioCore.
       for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * WHITE_NOISE_AMP;
       return;
     }
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
     let brown1 = 0;
     let brown2 = 0;
+    // Real-time 40 Hz DC block state (persists across samples, never reset inside loop)
+    // Mirrors AudioCore.generateBrownNoise and natural_soundscape_sanctuary_engine.js
+    // to prevent DC drift accumulation in the leaky integrator chain.
+    let hpState = 0, prevInput = 0;
+    const hpAlpha = Math.exp(-2 * Math.PI * DC_BLOCK_HZ / sampleRate);
     for (let i = 0; i < n; i++) {
         const white = Math.random() * 2 - 1;
         b0 = 0.99886 * b0 + white * 0.0555179;
@@ -189,19 +193,20 @@
         if (color === 'pink') {
           data[i] = pink * PINK_NOISE_AMP;
         } else { // brown
-          // Two-pole leaky integrator of WHITE noise (-12dB/oct slope) for better DC rejection.
-          // Using AudioCore's BROWN_POLE, BROWN_GAIN, BROWN_NOISE_AMP for consistency.
-          // First pole at BROWN_POLE, second at 0.99 — dramatically reduces DC drift vs single pole.
-          // No inline stateful DC block here — it would cause filter-state mismatch at loop
-          // boundaries when crossfading. DC removal is handled by the post-process
-          // zero-mean pass in makeProceduralLoop (and createSeamlessBuffer), which is
-          // zero-phase and preserves spectral continuity.
+          // Two-pole leaky integrator of WHITE noise (-12dB/oct slope).
+          // Real-time 40 Hz DC block prevents DC drift from the high-DC-gain integrator.
           brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
           brown2 = 0.99 * brown2 + brown1 * 0.1;
-          data[i] = brown2 * BROWN_NOISE_AMP;
+          const brownRaw = brown2 * BROWN_NOISE_AMP;
+          // Real-time 1st-order high-pass DC block: y[n] = α * (y[n-1] + x[n] - x[n-1])
+          const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
+          hpState = hpOut;
+          prevInput = brownRaw;
+          data[i] = hpOut;
         }
       }
-    // DC-removal pass: zero-mean loop boundary, kills hum/static on wrap.
+    // Post-generation DC-removal pass: zero-mean loop boundary, kills hum/static on wrap.
+    // Belt-and-suspenders with real-time DC block and createSeamlessBuffer post-process.
     let mean = 0;
     for (let i = 0; i < n; i++) mean += data[i];
     mean /= n;
