@@ -8040,10 +8040,23 @@ const FlashQuizEngine = (function() {
     if (window.triggerHaptic) window.triggerHaptic('complete');
   }
 
-  return { startQuiz, flipCard, submitReviewGrade };
+  // Public API: open a flashcard quiz modal with the given cards array.
+  // Each card should have { term/front, translation/back, notes, stability/s, difficulty/d }.
+  function dfOpenFlashcardQuizModal(cards) {
+    if (!cards || !Array.isArray(cards) || cards.length === 0) return;
+    quizCards = cards.slice();
+    currentIndex = 0;
+    correctCount = 0;
+    isCardFlipped = false;
+    renderQuizCard();
+  }
+
+  return { startQuiz, flipCard, submitReviewGrade, dfOpenFlashcardQuizModal };
 })();
 
 window.FlashQuizEngine = FlashQuizEngine;
+
+window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 
 /* === M206_VOCAB_WEBVIEW_TOOLKIT_V1 === */
 (function() {
@@ -12016,7 +12029,7 @@ window.FlashQuizEngine = FlashQuizEngine;
 
     return '<div class="df-active-filter-indicator" style="display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);border-radius:16px;padding:4px 10px;font-size:12px;color:#93c5fd;margin-bottom:8px;direction:rtl;">' +
       '<span>تصفية نشطة: <strong>' + label + '</strong> (' + countStr + ')</span>' +
-      '<button type="button" onclick="window.dfClearAllVocabFilters && window.dfClearAllVocabFilters()" style="background:none;border:none;color:#93c5fd;cursor:pointer;font-size:13px;padding:0 2px;line-height:1;" title="إلغاء التصفية">✕</button>' +
+      '<button type="button" onclick="window.dfClearAllVocabFilters()" style="background:none;border:none;color:#93c5fd;cursor:pointer;font-size:13px;padding:0 2px;line-height:1;" title="إلغاء التصفية">✕</button>' +
     '</div>';
   }
 
@@ -12143,7 +12156,7 @@ window.FlashQuizEngine = FlashQuizEngine;
       label = window.dfGetActiveFilterDisplayLabel(targetTier) || 'الكل';
     }
 
-    return '<button type="button" data-tier="' + targetTier + '" onclick="window.dfStartQuizWithRetentionTier && window.dfStartQuizWithRetentionTier(this.dataset.tier)" style="display:inline-flex;align-items:center;gap:6px;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:bold;cursor:pointer;margin-bottom:8px;direction:rtl;">' +
+    return '<button type="button" data-tier="' + targetTier + '" onclick="window.dfStartQuizWithRetentionTier(this.dataset.tier)" style="display:inline-flex;align-items:center;gap:6px;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:bold;cursor:pointer;margin-bottom:8px;direction:rtl;">' +
       '<span>🎯 بدء اختبار ' + label + ' (' + countStr + ')</span>' +
     '</button>';
   }
@@ -12518,10 +12531,10 @@ window.FlashQuizEngine = FlashQuizEngine;
     var btnStyle = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;border:none;flex:1;';
 
     return '<div class="df-quiz-summary-actions" style="display:flex;gap:8px;margin-top:12px;direction:rtl;">' +
-      '<button type="button" onclick="window.dfOnQuizShareButtonClicked && window.dfOnQuizShareButtonClicked()" style="' + btnStyle + 'background:#2563eb;color:#ffffff;">' +
+      '<button type="button" onclick="window.dfOnQuizShareButtonClicked()" style="' + btnStyle + 'background:#2563eb;color:#ffffff;">' +
         '<span>📤 مشاركة الإنجاز</span>' +
       '</button>' +
-      '<button type="button" onclick="window.dfOpenFlashcardQuizModal && window.dfOpenFlashcardQuizModal()" style="' + btnStyle + 'background:rgba(255,255,255,0.08);color:#f4f4f5;border:1px solid rgba(255,255,255,0.15);">' +
+      '<button type="button" onclick="window.dfOpenFlashcardQuizModal()" style="' + btnStyle + 'background:rgba(255,255,255,0.08);color:#f4f4f5;border:1px solid rgba(255,255,255,0.15);">' +
         '<span>🔁 جولة جديدة</span>' +
       '</button>' +
     '</div>';
