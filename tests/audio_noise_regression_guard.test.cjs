@@ -115,6 +115,21 @@ check('Master gain muted on stop', () => {
   assert(stopAllBody.includes('linearRampToValueAtTime(0'), 'stopAllVoices() must ramp master to 0 (fast click-free)');
 });
 
+// 7. Fallback voice paths must route through the protected master chain
+//    (limiter + DC block). Never connect straight to ctx.destination — that
+//    bypasses the guard chain and is a known source of constant static/hiss.
+check('Fallback voices route through protected master chain', () => {
+  const appJs = fs.readFileSync(APP_JS, 'utf8');
+  const fallbackStart = appJs.indexOf('function createBinauralSource');
+  const fallbackEnd = appJs.indexOf('function dfTriggerTibetanSingingBell');
+  assert(fallbackStart !== -1, 'createBinauralSource must exist');
+  assert(fallbackEnd !== -1, 'fallback region boundary not found');
+  const fallbackBody = appJs.substring(fallbackStart, fallbackEnd);
+  assert(fallbackBody.includes('gain.connect('), 'Fallback voices must connect gain into the protected master chain (limiter + DC block)');
+  const bareConnect = /dcBlock\.connect\(gain\);[\s\S]{0,40}?const (binauralSource|noiseSource)/;
+  assert(!bareConnect.test(fallbackBody), 'Fallback voices must NOT connect gain without routing through master chain');
+});
+
 // Summary
 if (failures.length > 0) {
   console.error('\nAudio noise regression guard: ' + failures.length + ' check(s) failed');

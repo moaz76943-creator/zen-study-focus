@@ -5661,6 +5661,15 @@ function createBinauralSource(ctx, presetKey, gainValue = 0.15) {
   dcBlock.Q.setValueAtTime(0.707, ctx.currentTime);
   source.connect(dcBlock);
   dcBlock.connect(gain);
+  // Route the fallback voice through the protected master chain (limiter + DC
+  // block). Never connect directly to ctx.destination — that bypasses the
+  // limiter/DC-block and is a known source of constant static/hiss. Without a
+  // destination the fallback was previously silent (unreliable nature sounds).
+  gain.connect(
+    (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function')
+      ? window.getSafeAudioDestination(ctx)
+      : (ctx._masterGain || ctx.destination)
+  );
   const binauralSource = { source, gain, dcBlock, presetKey };
   activeNoiseSources.add(binauralSource);
   const originalStop = source.stop.bind(source);
@@ -5827,6 +5836,15 @@ function createNoiseSource(ctx, color, gainValue = 0.25) {
         dcBlock.Q.setValueAtTime(0.707, ctx.currentTime);
   source.connect(dcBlock);
   dcBlock.connect(gain);
+  // Route the fallback voice through the protected master chain (limiter + DC
+  // block). Never connect directly to ctx.destination — that bypasses the
+  // limiter/DC-block and is a known source of constant static/hiss. Without a
+  // destination the fallback was previously silent (unreliable nature sounds).
+  gain.connect(
+    (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function')
+      ? window.getSafeAudioDestination(ctx)
+      : (ctx._masterGain || ctx.destination)
+  );
   const noiseSource = { source, gain, dcBlock, color };
   activeNoiseSources.add(noiseSource);
   // Auto-remove from tracking when stopped
