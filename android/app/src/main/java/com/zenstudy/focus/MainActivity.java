@@ -31,6 +31,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
@@ -306,8 +307,30 @@ public class MainActivity extends AppCompatActivity {
             contentParent.setFitsSystemWindows(false);
         }
 
-        // Force initial insets dispatch now that the view is attached and all listeners are registered.
-        ViewCompat.requestApplyInsets(insetFrame);
+        // CRITICAL: The initial layout pass during setContentView() ran with the
+        // content parent still consuming insets (fitsSystemWindows=true). This caused
+        // the content parent to apply system-bar padding to ITSELF, and our insetFrame
+        // was laid out within that already-reduced bounds. Now that we've disabled
+        // fitsSystemWindows on the content parent, we must force a FULL re-dispatch
+        // from the window decor view so insets flow correctly: decor (fitsSystemWindows
+        // = false via WindowCompat) -> contentParent (now false) -> insetFrame (our
+        // listener applies padding). Requesting on insetFrame alone is insufficient
+        // because the decor/contentParent already consumed the insets during the
+        // initial layout. This fixes double-consumption and incorrect WebView layout
+        // viewport sizing on Xiaomi HyperOS Android 15.
+        ViewCompat.requestApplyInsets(getWindow().getDecorView());
+
+        // Edge-to-edge system bar appearance: AMOLED black background behind bars
+        // requires LIGHT (white) status-bar and navigation-bar icons. Use
+        // WindowInsetsControllerCompat (API 30+) for reliable control on Android 15.
+        WindowInsetsControllerCompat insetsController =
+                new WindowInsetsControllerCompat(getWindow(), insetFrame);
+        insetsController.setAppearanceLightStatusBars(false);  // light icons on dark bg
+        insetsController.setAppearanceLightNavigationBars(false); // light icons on dark bg
+        // Ensure the system bars are transparent (edge-to-edge) so our AMOLED black
+        // parent FrameLayout padding shows through behind the status/nav bars.
+        getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
