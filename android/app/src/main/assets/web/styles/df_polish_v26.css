@@ -306,10 +306,10 @@ textarea:focus-visible,
 
 /* Collapsed state: driven by aria-expanded on host (set by JS) */
 #dfPillar5SpatialMount[aria-expanded="false"] .df-spatial-body:not(:empty) {
-  transform: scaleY(0.001);
-  opacity: 0;
-  pointer-events: none;
-}
+    transform: scaleY(0);
+    opacity: 0;
+    pointer-events: none;
+  }
 
 #dfPillar5SpatialMount[aria-expanded="true"] .df-spatial-body:not(:empty) {
   transform: scaleY(1);
