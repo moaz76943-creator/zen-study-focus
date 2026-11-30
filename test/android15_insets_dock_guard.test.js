@@ -72,8 +72,8 @@ assert.ok(calibrator.includes("--df-bottom-nav-clearance"),
 // Calibrator must enforce 350px minimum clearance (HTML fallback) and updated Xiaomi floor detection
 assert.ok(calibrator.includes('minSafeClearance = 350') || calibrator.includes('Math.max(floatingLayerClearance, imeClearance, 350)'),
   'calibrator must enforce 350px minimum clearance floor');
-assert.ok(calibrator.includes('paddingBottom <= 620'),
-  'calibrator Xiaomi floor detection range must cover up to 620dp');
+assert.ok(calibrator.includes('paddingBottom <= 700'),
+  'calibrator Xiaomi floor detection range must cover up to 700dp');
 console.log('✔ Calibrator pins safe-area variables to 0px and publishes the dock clearance reserve.');
 
 // ---- index.html dock formulas ----
