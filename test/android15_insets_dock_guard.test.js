@@ -54,11 +54,11 @@ assert.ok(java.includes('Math.max(navBottom, ime.bottom)'),
   'padding bottom must cover max(nav bar, IME)');
 assert.ok(java.includes('isGestureNav ? 32 : 100'),
   'minimum nav-bar fallback (32dp gesture, 100dp 3-button for Xiaomi HyperOS) must be present');
-// Xiaomi 3-button absolute floor increased to 500dp for Android 15 HyperOS
-assert.ok(java.includes('absoluteMinNavDp = 500'),
-  'Xiaomi 3-button absolute floor must be 500dp');
-assert.ok(java.includes('minStatusBarDp = 100'),
-  'status bar minimum floor must be 100dp for large fonts/notches/dynamic island');
+// Xiaomi 3-button absolute floor increased to 600dp for Android 15 HyperOS
+assert.ok(java.includes('absoluteMinNavDp = 600'),
+  'Xiaomi 3-button absolute floor must be 600dp');
+assert.ok(java.includes('minStatusBarDp = 120'),
+  'status bar minimum floor must be 120dp for large fonts/notches/dynamic island');
 console.log('✔ MainActivity consumes status bar, cutout, 3-button nav bar, gesture handle and IME; parent padding owns the inset; CONSUMED returned to prevent WebView double-padding.');
 
 // ---- CSS calibrator (single owner = native padding; variables pinned to 0) ----
@@ -72,8 +72,8 @@ assert.ok(calibrator.includes("--df-bottom-nav-clearance"),
 // Calibrator must enforce 350px minimum clearance (HTML fallback) and updated Xiaomi floor detection
 assert.ok(calibrator.includes('minSafeClearance = 350') || calibrator.includes('Math.max(floatingLayerClearance, imeClearance, 350)'),
   'calibrator must enforce 350px minimum clearance floor');
-assert.ok(calibrator.includes('paddingBottom <= 520'),
-  'calibrator Xiaomi floor detection range must cover up to 520dp');
+assert.ok(calibrator.includes('paddingBottom <= 620'),
+  'calibrator Xiaomi floor detection range must cover up to 620dp');
 console.log('✔ Calibrator pins safe-area variables to 0px and publishes the dock clearance reserve.');
 
 // ---- index.html dock formulas ----

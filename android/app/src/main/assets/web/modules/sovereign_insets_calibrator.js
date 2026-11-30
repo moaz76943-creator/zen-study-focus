@@ -217,11 +217,11 @@
              _computeBottomNavClearance: function (capsuleHeight, actualNavBottom, paddingBottom) {
                // Base clearance = capsuleHeight + 148 (covers capsule + Studios pill + FAB + gaps).
                var baseClearance = capsuleHeight + 148;
-               // IME detection: distinguish (a) keyboard open vs (b) OEM nav-bar floor (e.g. Xiaomi 500dp).
+               // IME detection: distinguish (a) keyboard open vs (b) OEM nav-bar floor (e.g. Xiaomi 600dp).
                // - IME open: paddingBottom >> actualNavBottom (typically > 200dp IME vs <= 100dp nav).
-               // - Xiaomi floor: paddingBottom ~500dp (exact floor) AND actualNavBottom < 200dp.
-               // Heuristic: if paddingBottom in 300-520 range AND actualNavBottom < 200 -> OEM floor, not IME.
-               var isXiaomiFloor = paddingBottom >= 300 && paddingBottom <= 520 && actualNavBottom < 200;
+               // - Xiaomi floor: paddingBottom ~600dp (exact floor) AND actualNavBottom < 200dp.
+               // Heuristic: if paddingBottom in 300-620 range AND actualNavBottom < 200 -> OEM floor, not IME.
+               var isXiaomiFloor = paddingBottom >= 300 && paddingBottom <= 620 && actualNavBottom < 200;
                var isImeOpen = !isXiaomiFloor && paddingBottom > actualNavBottom + 100;
                var imeClearance = isImeOpen ? Math.min(paddingBottom, 450) : Math.min(actualNavBottom, 100) + 12;
                // Minimum clearance: HTML fallback for --df-inflow-bottom is 350px; enforce as absolute floor.
