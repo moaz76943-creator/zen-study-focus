@@ -607,6 +607,13 @@
                             const pillWidth = pill.offsetWidth;
                             const clearance = pillWidth + 12; // pill width + 12px right gap
                             document.documentElement.style.setProperty('--df-studios-pill-right-clearance', clearance + 'px', 'important');
+                            // Also reserve left clearance for scratchpad trigger if present
+                            const scratchpad = document.getElementById('df-float-scratch-btn');
+                            if (scratchpad) {
+                                const scratchWidth = scratchpad.offsetWidth;
+                                const leftClearance = scratchWidth + 12;
+                                document.documentElement.style.setProperty('--df-scratchpad-left-clearance', leftClearance + 'px', 'important');
+                            }
                         });
                     },
 

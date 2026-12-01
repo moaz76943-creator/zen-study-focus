@@ -557,6 +557,10 @@
       padding: 6px 6px;
       /* Internal padding only; safe-area handled by bottom positioning */
       padding-bottom: 6px;
+      /* Reserve space on the right for the Studios pill (set by studio_navigator_drawer.js) */
+      padding-right: var(--df-studios-pill-right-clearance, 0px);
+      /* Reserve space on the left for the scratchpad trigger (set by dfScratchpadModal) */
+      padding-left: var(--df-scratchpad-left-clearance, 0px);
       display: flex;
       justify-content: space-around;
       align-items: center;
@@ -1140,6 +1144,8 @@ header, .app-header, .top-bar, .dynamic-hero-header {
       padding-bottom: 6px !important;
       /* Reserve space on the right for the Studios pill (set by studio_navigator_drawer.js) */
       padding-right: var(--df-studios-pill-right-clearance, 0px) !important;
+      /* Reserve space on the left for the scratchpad trigger (set by dfScratchpadModal) */
+      padding-left: var(--df-scratchpad-left-clearance, 0px) !important;
       display: flex !important;
       justify-content: space-around !important;
       align-items: center !important;

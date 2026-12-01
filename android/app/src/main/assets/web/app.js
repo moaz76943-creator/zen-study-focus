@@ -51320,6 +51320,19 @@ window.dfScratchpadModal = {
         self.openModal();
       };
       document.body.appendChild(btn);
+      // Reserve left clearance for capsule tabs (scratchpad on left)
+      requestAnimationFrame(() => {
+        const scratchWidth = btn.offsetWidth;
+        const leftClearance = scratchWidth + 12;
+        document.documentElement.style.setProperty('--df-scratchpad-left-clearance', leftClearance + 'px', 'important');
+        // Also update right clearance for Studios pill if present
+        const studiosPill = document.getElementById('zenStudioTriggerPill');
+        if (studiosPill) {
+          const pillWidth = studiosPill.offsetWidth;
+          const clearance = pillWidth + 12;
+          document.documentElement.style.setProperty('--df-studios-pill-right-clearance', clearance + 'px', 'important');
+        }
+      });
     }
   },
   openModal: function() {
