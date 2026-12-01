@@ -305,8 +305,8 @@ body:not(.deep-lockdown) #sec-notes .floating-plus-fab {
   inset-inline-start: 24px;
   /* Use calibrator variable --df-fab-bottom (single owner: SovereignInsetsCalibrator).
      --df-webview-padding-bottom is pinned to 0px; calibrator computes FAB position above Studios pill.
-     Wide screen fallback (capsule=56, clearance=350): 284px. */
-  bottom: var(--df-fab-bottom, 284px);
+     NEW LOGIC: No expansion for minimum clearance. Wide screen fallback (capsule=56): 138px. */
+  bottom: var(--df-fab-bottom, 138px);
   width: 54px;
   height: 54px;
   border-radius: 50%;
@@ -480,6 +480,8 @@ body:not(.deep-lockdown) .bottom-nav-capsule {
      insets and narrow-screen layout. Internal padding uses flex to center content. */
   height: var(--df-capsule-height, 100px);
   padding: 0 5px;
+  /* Reserve space on the right for the Studios pill (set by studio_navigator_drawer.js) */
+  padding-right: var(--df-studios-pill-right-clearance, 0px);
   border-radius: 25px;
   position: fixed;
   /* Docked just above the WebView content-area bottom, which MainActivity already

@@ -552,9 +552,9 @@
             // Docked to the bottom-right corner above the bottom nav capsule: never covers the FAB (left) or the centred nav tabs.
             // Use calibrator CSS variable --df-studios-pill-bottom (single owner: SovereignInsetsCalibrator).
             // MainActivity pads the parent FrameLayout; --df-webview-padding-bottom is pinned to 0px by the calibrator.
-            // The calibrator computes: base capsuleHeight + 20 + max(0, clearance - baseClearance).
-            // Wide screen fallback (capsule=56, clearance=350): 56 + 20 + 146 = 222px.
-            pill.style.bottom = "var(--df-studios-pill-bottom, 222px)";
+            // NEW LOGIC: No expansion for minimum clearance. Studios pill bottom = capsuleHeight + 20.
+            // Wide screen fallback (capsule=56): 76px.
+            pill.style.bottom = "var(--df-studios-pill-bottom, 76px)";
             pill.style.right = "var(--df-safe-right, 12px)";
             pill.style.left = "auto";
             pill.style.transform = "none";

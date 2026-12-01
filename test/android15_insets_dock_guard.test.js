@@ -103,19 +103,18 @@ assert.ok((html.match(bodyReserve) || []).length >= 2,
   'body must reserve --df-inflow-bottom above the native inset edge (all body rules)');
 console.log('✔ index.html body reserves clearance via calibrated variables.');
 
-// Studios pill fallback updated to 222px (base capsuleHeight 56 + 20 + expansion 146).
-// FAB fallback updated to 284px (studiosPillBottom 222 + 62).
-// Scratchpad trigger fallback at 253px (midway between Studios pill 222px and FAB 284px).
-// These remain correct because the calibrator computes positions relative to the
-// bottom-nav clearance (body padding reserve), so floating layers dock at the
-// clearance boundary and content never overlaps. The clearance (350px minimum)
-// is for in-flow body padding only.
-assert.ok(html.includes('--df-studios-pill-bottom: 222px'),
-  'Studios pill fallback must be 222px (capsuleHeight + 20 + expansion)');
-assert.ok(html.includes('--df-scratchpad-bottom: 253px'),
-  'Scratchpad trigger fallback must be 253px (midway between Studios pill and FAB)');
-assert.ok(html.includes('--df-fab-bottom: 284px'),
-  'FAB fallback must be 284px (studiosPillBottom + FABHeight + gap)');
+// Studios pill fallback updated to 76px (base capsuleHeight 56 + 20, no expansion for minimum clearance).
+// FAB fallback updated to 138px (studiosPillBottom 76 + 62).
+// Scratchpad trigger fallback at 107px (midway between Studios pill 76px and FAB 138px).
+// These remain correct because the calibrator computes positions relative to the capsule height
+// (not the clearance). The clearance (350px minimum) is for in-flow body padding only.
+// Floating stack does NOT expand for minimum clearance per NEW LOGIC.
+assert.ok(html.includes('--df-studios-pill-bottom: 76px'),
+  'Studios pill fallback must be 76px (capsuleHeight + 20, no expansion)');
+assert.ok(html.includes('--df-scratchpad-bottom: 107px'),
+  'Scratchpad trigger fallback must be 107px (midway between Studios pill and FAB)');
+assert.ok(html.includes('--df-fab-bottom: 138px'),
+  'FAB fallback must be 138px (studiosPillBottom + FABHeight + gap)');
 
 // ---- touch_restorer.css: no fixed bar parked at bottom: 0 ----
 const barBlock = touchRestorer.slice(touchRestorer.indexOf('.bottom-nav-bar {'));
