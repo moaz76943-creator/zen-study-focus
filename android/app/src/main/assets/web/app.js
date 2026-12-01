@@ -5470,7 +5470,8 @@ function markAudioContextUserGesture() {
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   ['click', 'touchstart', 'keydown', 'pointerdown'].forEach(evt => {
-    document.addEventListener(evt, markAudioContextUserGesture, { once: true, passive: true });
+    // Use capture phase so gesture flag is set BEFORE any button onclick runs.
+    document.addEventListener(evt, markAudioContextUserGesture, { once: true, passive: true, capture: true });
   });
 }
 // Read-only accessor so boot-time diagnostics (stressTestWebAudioEngine) can

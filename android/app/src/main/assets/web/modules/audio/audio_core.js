@@ -67,9 +67,11 @@
       document.removeEventListener('touchstart', unlock);
       document.removeEventListener('keydown', unlock);
     };
-    document.addEventListener('pointerdown', unlock, { passive: true, once: true });
-    document.addEventListener('touchstart', unlock, { passive: true, once: true });
-    document.addEventListener('keydown', unlock, { passive: true, once: true });
+    // Capture phase so that any button click that calls AudioCore.getContext()
+    // sees the gesture flag already set.
+    document.addEventListener('pointerdown', unlock, { passive: true, once: true, capture: true });
+    document.addEventListener('touchstart', unlock, { passive: true, once: true, capture: true });
+    document.addEventListener('keydown', unlock, { passive: true, once: true, capture: true });
 
     // Handle tab switch / visibility change: suspend on hidden.
     // On visible, do NOT auto-resume — require explicit user gesture to prevent
