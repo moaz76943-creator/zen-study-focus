@@ -186,13 +186,14 @@ const COMMON_TRANSLATIONS = {
 function fallbackFor(code, key) {
   const map = COMMON_TRANSLATIONS[key];
   if (map && map[code]) return map[code];
-  // Known English terms that stay the same across languages
+  // Known English terms that legitimately stay the same across languages
   if (key === '📥 TXT' || key === 'Original' || key === 'Total' || key === 'min' ||
       key === 'Status' || key === 'Timer' || key === '{0} WPM' || key === 'Edit' ||
       key === 'Filter' || key === 'Start' || key === 'Sport' || key === 'November {0}') {
     return key;
   }
-  return `[${key}]`;
+  // No known translation — return null so caller can skip rather than emit garbage [key] marker
+  return null;
 }
 
 const HEBREW_CHARS = /[\u0590-\u05FF\u0750-\u077F\uFB1E-\uFE0F]/;
@@ -217,7 +218,7 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
     const hasHebrew = [...v].some((ch) => /[\u0590-\u05FF\uFB1D-\uFB4F]/.test(ch));
     if (hasHebrew) {
       const repl = fallbackFor(code, k);
-      if (repl !== v) {
+      if (repl !== null && repl !== v) {
         t[k] = repl;
         changed = true;
         hebrew_fixed++;
@@ -229,7 +230,7 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
   for (const [k, v] of Object.entries(t)) {
     if (v === k) {
       const repl = fallbackFor(code, k);
-      if (repl !== k) {
+      if (repl !== null && repl !== k) {
         t[k] = repl;
         changed = true;
         fallbacks_fixed++;
