@@ -51302,7 +51302,8 @@ window.dfScratchpadModal = {
       // This avoids the Studios (10) pill overlap on the right while keeping the
       // same dock layer (z-index 150).
       // Limit to left half of viewport minus margins to prevent overlap with right-side Studios pill.
-      btn.style.bottom = "var(--df-scratchpad-bottom, 350px)";
+      // NEW LOGIC fallback (wide screen, capsule=56): 107px (midpoint of Studios pill 76px and FAB 138px).
+      btn.style.bottom = "var(--df-scratchpad-bottom, 107px)";
       btn.style.left = '24px';
       btn.style.maxWidth = 'min(280px, calc(50vw - 48px))';
       btn.style.minHeight = '48px';
@@ -81218,8 +81219,8 @@ window.SovereignDataVault = (function() {
             toast.id = "vaultToast";
             /* Dock above the Studios pill using calibrator variable.
                --df-studios-pill-bottom is the Studios pill position from viewport bottom.
-               Toast goes 16px above it. */
-            toast.style.cssText = "position: fixed; bottom: calc(var(--df-studios-pill-bottom, 222px) + 16px); left: 50%; transform: translateX(-50%); background: #111111; color: #4ade80; border: 1px solid #333333; padding: 10px 20px; border-radius: 8px; font-size: 14px; z-index: 999999; box-shadow: 0 4px 12px rgba(0,0,0,0.8); pointer-events: none; transition: opacity 0.3s ease;";
+               Toast goes 16px above it. NEW LOGIC fallback (wide screen): 76px + 16px = 92px. */
+            toast.style.cssText = "position: fixed; bottom: calc(var(--df-studios-pill-bottom, 76px) + 16px); left: 50%; transform: translateX(-50%); background: #111111; color: #4ade80; border: 1px solid #333333; padding: 10px 20px; border-radius: 8px; font-size: 14px; z-index: 999999; box-shadow: 0 4px 12px rgba(0,0,0,0.8); pointer-events: none; transition: opacity 0.3s ease;";
             document.body.appendChild(toast);
         }
         toast.textContent = msg;
