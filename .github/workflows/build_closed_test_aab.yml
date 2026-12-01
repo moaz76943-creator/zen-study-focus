@@ -52,7 +52,7 @@ jobs:
           echo "Pinned source: ef6bba52b827042fe5a6c264787c865c0b84fb01"
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
