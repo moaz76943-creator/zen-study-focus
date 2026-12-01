@@ -201,33 +201,52 @@
              },
 
              /** Computes the bottom nav clearance for in-flow content.
-              * Must clear the highest floating layer (FAB top) + content gap(12px).
-              * Stack from viewport bottom:
-              *   Capsule: bottom = dockGap(12), height = capsuleHeight, top = 12 + capsuleHeight
-              *   Studios pill: bottom = capsule top + 8 = capsuleHeight + 20, height = 48, top = capsuleHeight + 68
-              *   FAB: bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 130
-              *   Base clearance = FAB top + 12 = capsuleHeight + 142.
-              *   (Using 148 for extra 6px safety margin: capsuleHeight + 148)
-              * When IME opens, clearance expands to keyboard height; floating stack shifts up.
-              * @param {number} capsuleHeight Computed capsule height
-              * @param {number} actualNavBottom ACTUAL reported nav bar height (NO defensive floors)
-              * @param {number} paddingBottom Floored padding bottom (max of floored navBottom and IME)
-              * @returns {number} Bottom nav clearance in px
-              */
-             _computeBottomNavClearance: function (capsuleHeight, actualNavBottom, paddingBottom) {
-               // Base clearance = capsuleHeight + 148 (covers capsule + Studios pill + FAB + gaps).
-               var baseClearance = capsuleHeight + 148;
-               // IME detection: distinguish (a) keyboard open vs (b) OEM nav-bar floor (e.g. Xiaomi 600dp+).
-               // - IME open: paddingBottom >> actualNavBottom (typically > 200dp IME vs <= 100dp nav).
-               // - Xiaomi floor: paddingBottom ~600-700dp (HyperOS floor) AND actualNavBottom < 200dp.
-               // Heuristic: if paddingBottom in 300-700 range AND actualNavBottom < 200 -> OEM floor, not IME.
-               // Extended upper bound to 700dp to cover Xiaomi HyperOS Android 15 tall 3-button bars.
-               var isXiaomiFloor = paddingBottom >= 300 && paddingBottom <= 700 && actualNavBottom < 200;
-               var isImeOpen = !isXiaomiFloor && paddingBottom > actualNavBottom + 100;
-               var imeClearance = isImeOpen ? Math.min(paddingBottom, 450) : Math.min(actualNavBottom, 100) + 12;
-               // Minimum clearance: HTML fallback for --df-inflow-bottom is 350px; enforce as absolute floor.
-               return Math.max(baseClearance, imeClearance, 350);
-             },
+                          * Must clear the highest floating layer (FAB top) + content gap(12px).
+                          * Stack from viewport bottom:
+                          *   Capsule: bottom = dockGap(12), height = capsuleHeight, top = 12 + capsuleHeight
+                          *   Studios pill: bottom = capsule top + 8 = capsuleHeight + 20, height = 48, top = capsuleHeight + 68
+                          *   FAB: bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 130
+                          *   Base clearance = FAB top + 12 = capsuleHeight + 142.
+                          *   (Using 148 for extra 6px safety margin: capsuleHeight + 148)
+                          * When IME opens, clearance expands to keyboard height; floating stack shifts up.
+                          * @param {number} capsuleHeight Computed capsule height
+                          * @param {number} actualNavBottom ACTUAL reported nav bar height (NO defensive floors)
+                          * @param {number} paddingBottom Floored padding bottom (max of floored navBottom and IME) — this IS the native parent padding-bottom in dp.
+                          * @returns {number} Bottom nav clearance in px
+                          */
+                         _computeBottomNavClearance: function (capsuleHeight, actualNavBottom, paddingBottom) {
+                           // Base clearance = capsuleHeight + 148 (covers capsule + Studios pill + FAB + gaps).
+                           var baseClearance = capsuleHeight + 148;
+
+                           // Three distinct cases for paddingBottom (native parent padding-bottom in dp):
+                           // 1. IME open: paddingBottom >> actualNavBottom (keyboard taller than nav bar).
+                           // 2. Genuinely tall 3-button nav bar (Xiaomi HyperOS large fonts/accessibility):
+                           //    paddingBottom is large (> 350) AND actualNavBottom is also large (> 200).
+                           //    The native padding matches the real nav bar; clearance must match native padding
+                           //    so the floating stack docks just above the actual nav bar, not in a gap.
+                           // 3. Xiaomi defensive floor: paddingBottom ~300-700dp (HyperOS floor) BUT actualNavBottom < 200dp.
+                           //    The native padding over-reports; use 350px minimum clearance to avoid gap.
+                           var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
+                           var isXiaomiFloor = paddingBottom >= 300 && paddingBottom <= 700 && actualNavBottom < 200;
+                           var isImeOpen = !isXiaomiFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+
+                           var imeClearance;
+                           if (isImeOpen) {
+                             // Keyboard open: clearance expands to keyboard height (capped at 450dp).
+                             imeClearance = Math.min(paddingBottom, 450);
+                           } else if (isTallNavBar) {
+                             // Genuinely tall nav bar: clearance must match native padding so viewport bottom
+                             // aligns with nav bar top and floating layers dock just above it.
+                             imeClearance = paddingBottom;
+                           } else {
+                             // Normal case (gesture nav or standard 3-button) or Xiaomi floor:
+                             // use actual nav height (capped at 100dp) + small gap, floored at 350px.
+                             imeClearance = Math.min(actualNavBottom, 100) + 12;
+                           }
+
+                           // Minimum clearance: HTML fallback for --df-inflow-bottom is 350px; enforce as absolute floor.
+                           return Math.max(baseClearance, imeClearance, 350);
+                         },
 
              /** Injects CSS variables onto documentElement with !important to override conflicting rules.
                               * Design (Android 15 / Xiaomi edge-to-edge): MainActivity pads the WebView's PARENT

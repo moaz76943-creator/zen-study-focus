@@ -81216,9 +81216,10 @@ window.SovereignDataVault = (function() {
         if (!toast) {
             toast = document.createElement("div");
             toast.id = "vaultToast";
-            /* --df-webview-padding-bottom is 0px (calibrator); 80px places toast between
-               bottom nav capsule (12px) and Studios pill (~120px). */
-            toast.style.cssText = "position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #111111; color: #4ade80; border: 1px solid #333333; padding: 10px 20px; border-radius: 8px; font-size: 14px; z-index: 999999; box-shadow: 0 4px 12px rgba(0,0,0,0.8); pointer-events: none; transition: opacity 0.3s ease;";
+            /* Dock above the Studios pill using calibrator variable.
+               --df-studios-pill-bottom is the Studios pill position from viewport bottom.
+               Toast goes 16px above it. */
+            toast.style.cssText = "position: fixed; bottom: calc(var(--df-studios-pill-bottom, 222px) + 16px); left: 50%; transform: translateX(-50%); background: #111111; color: #4ade80; border: 1px solid #333333; padding: 10px 20px; border-radius: 8px; font-size: 14px; z-index: 999999; box-shadow: 0 4px 12px rgba(0,0,0,0.8); pointer-events: none; transition: opacity 0.3s ease;";
             document.body.appendChild(toast);
         }
         toast.textContent = msg;
