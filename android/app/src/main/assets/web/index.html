@@ -1024,6 +1024,10 @@ header, .app-header, .top-bar, .dynamic-hero-header {
       min-height: 100vh !important;
       min-height: 100dvh !important;
       position: relative;
+      /* Reserve clearance for floating layers (capsule, Studios pill, FAB) so the last
+         in-flow card is never clipped. --df-inflow-bottom resolves to the calibrated
+         bottom-nav clearance (350px minimum floor). */
+      padding-bottom: var(--df-inflow-bottom, 350px) !important;
       transition: max-width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       /* No transform/filter/backdrop-filter/perspective/will-change here: any of them would make
          .app-shell the containing block for position:fixed descendants, anchoring the

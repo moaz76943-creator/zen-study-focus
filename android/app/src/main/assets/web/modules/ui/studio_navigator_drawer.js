@@ -555,7 +555,12 @@
             // NEW LOGIC: No expansion for minimum clearance. Studios pill bottom = capsuleHeight + 20.
             // Wide screen fallback (capsule=56): 76px.
             pill.style.bottom = "var(--df-studios-pill-bottom, 76px)";
-            pill.style.right = "var(--df-safe-right, 12px)";
+            // Use a fixed 12px right gap from viewport edge. --df-safe-right is pinned to 0px by calibrator
+            // (native parent padding owns the inset), so var(--df-safe-right, 12px) would resolve to 0px
+            // and park the pill at the very edge. A constant 12px guarantees a visible gap on all devices
+            // including Xiaomi HyperOS where display-cutout right may be 0 but the pill must not touch
+            // the screen bezel or overlap the centred .app-shell content box.
+            pill.style.right = "12px";
             pill.style.left = "auto";
             pill.style.transform = "none";
             // High contrast on AMOLED/dark content; WCAG-large text, 48px tap target.
