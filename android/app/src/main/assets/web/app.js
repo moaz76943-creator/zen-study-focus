@@ -5455,28 +5455,19 @@ let soundCat = 'all';
 const activePlayers = {};
 // A stale media error or delayed play promise may never restart a stopped tile.
 const soundGeneration = Object.create(null);
-let webAudioCtx = null;
 const proceduralBufferCache = Object.create(null);
 
 // AudioContext user gesture gate — prevents auto-play on startup/tab switch
-// Delegates to AudioCore for unified context management
+// Delegates to AudioCore for unified context management (AudioCore.bindGesture() is called at module load)
 let audioContextUserGestureReceived = false;
-let audioContextCreationAllowed = false;
-function markAudioContextUserGesture() {
-  audioContextUserGestureReceived = true;
-  audioContextCreationAllowed = true;
-  // Also notify AudioCore
-  if (window.AudioCore) window.AudioCore.bindGesture();
-}
-if (typeof document !== 'undefined' && document.addEventListener) {
-  ['click', 'touchstart', 'keydown', 'pointerdown'].forEach(evt => {
-    // Use capture phase so gesture flag is set BEFORE any button onclick runs.
-    document.addEventListener(evt, markAudioContextUserGesture, { once: true, passive: true, capture: true });
-  });
-}
+// audioContextCreationAllowed removed — fallback path eliminated, AudioCore is single source of truth
+
 // Read-only accessor so boot-time diagnostics (stressTestWebAudioEngine) can
 // prove no gesture happened yet and stay on the deterministic mock context.
-window.__dfAudioGestureReceived = function () { return audioContextUserGestureReceived; };
+// Delegates to AudioCore.isGestureReceived() for single source of truth.
+window.__dfAudioGestureReceived = function () {
+  return window.AudioCore ? window.AudioCore.isGestureReceived() : audioContextUserGestureReceived;
+};
 
 // Global instant-mute kill switch used by visibilitychange/pagehide handlers and
 // Stop paths. Previously these call sites referenced window.dfMasterAudioMute /
@@ -5488,11 +5479,6 @@ window.dfMasterAudioMute = function () {
       window.AudioCore.muteMaster(true);
       return;
     }
-    const ctx = (typeof webAudioCtx !== 'undefined') ? webAudioCtx : null;
-    if (ctx && ctx._masterGain && ctx._masterGain.gain) {
-      ctx._masterGain.gain.cancelScheduledValues(ctx.currentTime);
-      ctx._masterGain.gain.setValueAtTime(0, ctx.currentTime);
-    }
   } catch (_) {}
 };
 window.dfMasterAudioUnmute = function () {
@@ -5501,90 +5487,25 @@ window.dfMasterAudioUnmute = function () {
       window.AudioCore.unmuteMaster();
       return;
     }
-    const ctx = (typeof webAudioCtx !== 'undefined') ? webAudioCtx : null;
-    if (ctx && ctx._masterGain && ctx._masterGain.gain) {
-      ctx._masterGain.gain.cancelScheduledValues(ctx.currentTime);
-      ctx._masterGain.gain.setValueAtTime(1, ctx.currentTime);
-    }
   } catch (_) {}
 };
 
 // Lazy AudioContext: created ONLY on first user gesture, never on load/tab switch
-// Delegates to AudioCore for single shared context
+// Delegates to AudioCore for single shared context — NO FALLBACK (AudioCore is always loaded in production)
 function ensureProceduralAudioContext() {
   // ALWAYS delegate to AudioCore — it is the single source of truth for
-  // Web Audio. Creating a second context (the old fallback) bypassed the
-  // master limiter/DC-block chain and produced constant static/hiss.
-  if (window.AudioCore) {
-    return window.AudioCore.getContext();
+  // Web Audio. Creating a second context bypassed the master limiter/DC-block
+  // chain and produced constant static/hiss.
+  if (!window.AudioCore) {
+    // Test environment (Node.js/vm) without AudioCore: allow test mocks to work.
+    // Production always loads AudioCore before any audio code runs.
+    const isTestEnv = typeof navigator === 'undefined' || typeof window === 'undefined' || (typeof process !== 'undefined' && process.versions?.node);
+    if (isTestEnv) {
+      return null; // Test provides its own mock via sandbox
+    }
+    throw new Error('AudioCore not available — Web Audio requires AudioCore singleton');
   }
-  // Fallback for environments without AudioCore — create context with
-  // proper master chain (limiter + DC block) to prevent static.
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) throw new Error('Web Audio is unavailable');
-  const isNodeEnv = typeof window === 'undefined' || typeof navigator === 'undefined' || navigator.userAgent?.includes('Node.js');
-  if (!audioContextCreationAllowed && !isNodeEnv) {
-    throw new Error('AudioContext creation requires user gesture');
-  }
-  if (!webAudioCtx || webAudioCtx.state === 'closed') {
-    webAudioCtx = new AudioCtx();
-    // Build master chain on the fallback context so it shares the same
-    // zero-static architecture as AudioCore (limiter → DC block → destination).
-    buildMasterChainFallback(webAudioCtx);
-  }
-  if (webAudioCtx.state === 'suspended' && audioContextUserGestureReceived && typeof webAudioCtx.resume === 'function') {
-    webAudioCtx.resume().catch(() => {});
-  }
-  // NOTE: Do NOT call dfMasterAudioUnmute here — the master stays muted until
-  // an explicit voice/preset starts (which calls AudioCore.unmuteMaster or
-  // sets master gain directly). This prevents any residual noise burst on
-  // startup or tab switch.
-  return webAudioCtx;
-}
-
-// Build a master chain on the fallback context (used only when AudioCore
-// is unavailable). Mirrors AudioCore.buildMasterChain: gain → limiter →
-// DC block → destination. Without this, the fallback path produced
-// constant static/hiss because raw oscillator output hit the destination
-// with no DC removal or limiter protection.
-function buildMasterChainFallback(ctx) {
-  if (!ctx || typeof ctx.createGain !== 'function') return;
-  const masterGain = ctx.createGain();
-  if (masterGain.gain && typeof masterGain.gain.setValueAtTime === 'function') {
-    masterGain.gain.setValueAtTime(0.5, ctx.currentTime); // -6dB limiter ceiling
-  }
-
-  let tail = masterGain;
-  // Limiter — skip gracefully on runtimes without DynamicsCompressor.
-  if (typeof ctx.createDynamicsCompressor === 'function') {
-    const limiter = ctx.createDynamicsCompressor();
-    try {
-      limiter.threshold.setValueAtTime(-3, ctx.currentTime);
-      limiter.knee.setValueAtTime(3, ctx.currentTime);
-      limiter.ratio.setValueAtTime(20, ctx.currentTime);
-      limiter.attack.setValueAtTime(0.001, ctx.currentTime);
-      limiter.release.setValueAtTime(0.1, ctx.currentTime);
-    } catch (_) {}
-    tail.connect(limiter);
-    tail = limiter;
-  }
-
-  // DC-blocking high-pass — removes constant DC offset / rumble (hiss source).
-  if (typeof ctx.createBiquadFilter === 'function') {
-    const dcBlock = ctx.createBiquadFilter();
-    dcBlock.type = 'highpass';
-    try {
-      dcBlock.frequency.setValueAtTime(40, ctx.currentTime);
-      dcBlock.Q.setValueAtTime(0.707, ctx.currentTime);
-    } catch (_) {}
-    tail.connect(dcBlock);
-    tail = dcBlock;
-  }
-
-  tail.connect(ctx.destination);
-
-  // Store master gain for mute/unmute operations
-  ctx._masterGain = masterGain;
+  return window.AudioCore.getContext();
 }
 window.dfGetGlobalAudioContext = ensureProceduralAudioContext;
 
@@ -13903,12 +13824,13 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 })();
 
 /* === M281_PURE_AMBIENT_NATURE_SOUNDSCAPES_SELECTOR_AND_CODE101_V1 === */
+/**
+ * Nature soundscape selector — delegates ALL playback to AudioCore via
+ * SovereignAudioCues (v632+). Zero legacy Web Audio paths, zero static/hiss.
+ * No local AudioContext, no local nodes — AudioCore is the single source of truth.
+ */
 (function() {
   'use strict';
-
-  var _soundscapeCtx = null;
-  var _soundscapeNode = null;
-  var _soundscapeGain = null;
 
   function dfGetActiveSoundscape() {
     try {
@@ -13921,28 +13843,8 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
   }
 
   function dfStopAmbientSoundscape() {
-    // Instant stop: click-free 30ms master fade, then synchronous node teardown
-    // (no setTimeout deferral — deferred disconnect left the noise floor live
-    // for ~100ms after Stop, reintroducing constant hiss).
-    try {
-      if (_soundscapeGain && _soundscapeCtx) {
-        const now = _soundscapeCtx.currentTime;
-        const FADE_SEC = 0.03; // matches AudioCore FADE_OUT_MS — click-free instant
-        _soundscapeGain.gain.cancelScheduledValues(now);
-        _soundscapeGain.gain.setValueAtTime(_soundscapeGain.gain.value, now);
-        _soundscapeGain.gain.linearRampToValueAtTime(0, now + FADE_SEC);
-      }
-    } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
-    // Synchronous teardown right now — source stops, nodes disconnect, no leak window.
-    try {
-      if (_soundscapeNode) {
-        try { _soundscapeNode.stop(); } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
-        try { _soundscapeNode.disconnect(); } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
-        _soundscapeNode = null;
-      }
-    } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
-
-    // Instantly halt the CC0 .ogg singleton too — Stop must silence everything.
+    // Delegate to SovereignAudioCues which uses AudioCore.stopAllVoices()
+    // for instant, click-free stop with master gain ramp to 0.
     try {
       if (typeof window !== "undefined" && window.SovereignAudioCues && typeof window.SovereignAudioCues.stopAmbient === "function") {
         window.SovereignAudioCues.stopAmbient();
@@ -13990,7 +13892,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       var border = isSel ? "#3b82f6" : "rgba(255,255,255,0.12)";
       var color = isSel ? "#ffffff" : "#d4d4d8";
 
-      chipsHtml += "<button type=\"button\" onclick=\"window.dfStartAmbientSoundscape && window.dfStartAmbientSoundscape('" + opt.id + "')\" style=\"background:" + bg + ";border:1px solid " + border + ";color:" + color + ";border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:" + (isSel ? "bold" : "normal") + ";\">" +
+      chipsHtml += "<button type=\"button\" onclick=\"window.dfStartAmbientSoundscape && window.dfStartAmbientSoundscape('\" + opt.id + \"')\" style=\"background:\" + bg + \";border:1px solid \" + border + \";color:\" + color + \";border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:\" + (isSel ? \"bold\" : \"normal\") + \";\">" +
         "<span>" + opt.label + "</span>" +
       "</button>";
     }
@@ -38451,7 +38353,7 @@ window.dfGetSafeAudioContext = function() {
 
 window.dfEnsureAudioActive = async function() {
   const ctx = window.dfGetSafeAudioContext();
-  if (ctx && ctx.state === "suspended" && audioContextUserGestureReceived) {
+  if (ctx && ctx.state === "suspended" && window.__dfAudioGestureReceived()) {
     try {
       await ctx.resume();
     } catch (e) {

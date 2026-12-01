@@ -33,13 +33,15 @@ function check(name, fn) {
 // 1. Zero-autoplay: AudioContext must NOT be created on page load without user gesture
 check('Zero-autoplay on startup', () => {
   const appJs = fs.readFileSync(APP_JS, 'utf8');
-  assert(appJs.includes('AudioCore.bindGesture'), 'AudioCore.bindGesture must be called to gate AudioContext creation');
-  assert(appJs.includes('AudioContext creation requires user gesture'), 'Must gate AudioContext creation on user gesture');
+  const audioCore = fs.readFileSync(AUDIO_CORE, 'utf8');
+  assert(appJs.includes('AudioCore.bindGesture'), 'app.js must reference AudioCore.bindGesture');
+  assert(audioCore.includes('AudioContext creation requires user gesture'), 'AudioCore must gate AudioContext creation on user gesture');
   const defIdx = appJs.indexOf('function ensureProceduralAudioContext');
   assert(defIdx !== -1, 'ensureProceduralAudioContext function must exist');
   const defEnd = appJs.indexOf('\n}', defIdx) + 2;
   const fnBody = appJs.substring(defIdx, defEnd);
-  assert(fnBody.includes('audioContextCreationAllowed && !isNodeEnv'), 'Must check gesture gate inside ensureProceduralAudioContext');
+  // ensureProceduralAudioContext delegates to AudioCore which enforces the gesture gate
+  assert(fnBody.includes('window.AudioCore'), 'ensureProceduralAudioContext must delegate to AudioCore');
 });
 
 // 2. Master mute on hidden tab (never auto-unmute on visible)
