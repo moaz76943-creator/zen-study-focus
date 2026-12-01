@@ -43,7 +43,7 @@ jobs:
             echo 'purpose=QA only; no release approval or publication'
             echo 'build_command=gradle --no-daemon -p android assembleDebug bundleRelease'
           } > "$RUNNER_TEMP/df06-packages/provenance.txt"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
