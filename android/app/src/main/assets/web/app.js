@@ -4352,7 +4352,7 @@ const TAB_GRADS = {
 
 document.addEventListener('click', function (e) {
   const t = e.target && e.target.closest ? e.target.closest('[data-fc-open]') : null;
-  if (t) switchTab('sec-flashcards', document.getElementById('navNotes'));
+  if (t && t.id !== 'flashcardsEntry') switchTab('sec-flashcards', document.getElementById('navNotes'));
 });
 
 function openQuickTrainingFromNav(btn) {
