@@ -41,14 +41,15 @@
 
   const audioCore = typeof window !== 'undefined' ? window.AudioCore : null;
   const FADE_OUT_SEC = audioCore ? audioCore.FADE_OUT_MS / 1000 : 0.03;
-  const XFADE_MS = audioCore ? audioCore.XFADE_MS : 20;
+  const XFADE_MS = audioCore ? audioCore.XFADE_MS : 50;
   const DC_BLOCK_HZ = (audioCore && audioCore.DC_BLOCK_HZ) ? audioCore.DC_BLOCK_HZ : 40;
+  const DC_BLOCK_Q = (audioCore && audioCore.DC_BLOCK_Q) ? audioCore.DC_BLOCK_Q : 1.0;
   const BROWN_POLE = audioCore ? audioCore.BROWN_POLE : 0.997;
   const BROWN_GAIN = audioCore ? audioCore.BROWN_GAIN : 0.4;
   const WHITE_NOISE_AMP = audioCore ? audioCore.WHITE_NOISE_AMP : 0.05;
   const PINK_NOISE_AMP = audioCore ? audioCore.PINK_NOISE_AMP : 0.065;
-  const BROWN_NOISE_AMP = audioCore ? audioCore.BROWN_NOISE_AMP : 0.025;
-  const VOICE_PEAK_CEILING = audioCore ? audioCore.VOICE_PEAK_CEILING : 0.35;
+  const BROWN_NOISE_AMP = audioCore ? audioCore.BROWN_NOISE_AMP : 0.020;
+  const VOICE_PEAK_CEILING = audioCore ? audioCore.VOICE_PEAK_CEILING : 0.25;
 
   class AcousticStudio {
     constructor(options = {}) {
@@ -193,16 +194,17 @@
          const bufferSize = Math.floor(sampleRate * totalSec);
 
          // Brown noise: two-pole leaky integrator of WHITE noise (-12dB/oct slope).
-         // Using AudioCore's BROWN_NOISE_AMP (0.03) for consistent fixed-output scale.
+         // Using AudioCore's BROWN_NOISE_AMP (0.020) for consistent fixed-output scale.
          // The old *0.05 with swell modulation caused loop-boundary discontinuities
          // perceived as static/hiss. Fixed gain with AudioCore's crossfade is clean.
-         // Real-time 40 Hz DC block (belt-and-suspenders with createSeamlessBuffer mean
-         // subtraction) prevents slow DC wander from the high-DC-gain leaky integrator
-         // turning into low-frequency rumble/static.
+         // Real-time 2nd-order 60 Hz DC block (two cascaded 1st-order stages) matches
+         // brown noise -12dB/oct slope for optimal DC rejection without coloration.
          let brown1 = 0;
          let brown2 = 0;
-         let hpState = 0, prevInput = 0;
-         const hpAlpha = Math.exp(-2 * Math.PI * DC_BLOCK_HZ / sampleRate);
+         // Two cascaded 1st-order highpass stages for 2nd-order response (-12dB/oct)
+         let hpState1 = 0, prevInput1 = 0;
+         let hpState2 = 0, prevInput2 = 0;
+         const hpAlpha = Math.exp(-2 * Math.PI * 60 / sampleRate);  // 60 Hz 2nd-order highpass
          for (let i = 0; i < bufferSize; i++) {
            const white = Math.random() * 2 - 1;
            // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
@@ -211,13 +213,18 @@
            // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
            // no amplitude variation that breaks seamless loop crossfade.
            const brownRaw = brown2 * BROWN_NOISE_AMP;
-           // Real-time 1st-order high-pass DC block
-           const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-           hpState = hpOut;
-           prevInput = brownRaw;
-           data[i] = hpOut;
+           // Real-time 2nd-order DC-blocking highpass (two cascaded 1st-order @ 60 Hz):
+           // Stage 1: y1[n] = α * (y1[n-1] + x[n] - x[n-1])
+           const hpOut1 = hpAlpha * (hpState1 + brownRaw - prevInput1);
+           hpState1 = hpOut1;
+           prevInput1 = brownRaw;
+           // Stage 2: y2[n] = α * (y2[n-1] + y1[n] - y1[n-1])
+           const hpOut2 = hpAlpha * (hpState2 + hpOut1 - prevInput2);
+           hpState2 = hpOut2;
+           prevInput2 = hpOut1;
+           data[i] = hpOut2;
          }
-         // AudioCore's createSeamlessBuffer handles DC removal, clamp, and 20ms crossfade.
+         // AudioCore's createSeamlessBuffer handles DC removal, clamp, and 50ms crossfade.
        }, 1, false);
      }
 

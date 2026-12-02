@@ -17,17 +17,18 @@
   const LIMITER_DB = -6.0;
   const LIMITER_LINEAR = Math.pow(10, LIMITER_DB / 20);        // ≈ 0.501
   const MASTER_HEADROOM = 0.85;                                // hard ceiling
-  const XFADE_MS = 20;                                         // crossfade for seamless loops
+  const XFADE_MS = 50;                                         // crossfade for seamless loops (increased from 20ms for brown noise low-freq continuity)
   const FADE_IN_MS = 30;                                       // fast click-free onset
   const FADE_OUT_MS = 30;                                      // instant stop
   const DC_BLOCK_HZ = 40;                                      // protects transducer coils & brown noise rumble
+  const DC_BLOCK_Q = 1.0;                                      // steeper rolloff (was 0.707) — avoids resonance from cascaded stages
   const BROWN_POLE = 0.997;                                    // leakier = less DC drift
   const BROWN_GAIN = 0.4;                                      // input gain for brown noise
   // Fixed output scale — reduced from 0.045 for extra headroom against
   // leaky-integrator tail peaks and DC drift. This level ensures brown noise
-  // peaks stay well below the master limiter threshold (-3dB ≈ 0.707) even
+  // peaks stay well below the master limiter threshold even
   // when multiple voices are stacked and master volume is at 1.0.
-  const BROWN_NOISE_AMP = 0.025;
+  const BROWN_NOISE_AMP = 0.020;                               // reduced from 0.025 for extra headroom against integrator peaks
   const WHITE_NOISE_AMP = 0.05;                                // reduced from 0.06 for consistent noise floor
   const PINK_NOISE_AMP = 0.065;                                // reduced from 0.08 for consistent noise floor
   // Master limiter threshold: -3dB (0.707) — high enough to NEVER engage on normal content
@@ -39,7 +40,8 @@
   // At master volume 1.0, master gain = LIMITER_LINEAR (0.501). Voice gain max = VOICE_PEAK_CEILING.
   // Combined peak = 0.501 * VOICE_PEAK_CEILING. With 4 simultaneous voices (worst case
   // coherent sum = 4x, incoherent = 2x), we stay well below limiter threshold.
-  const VOICE_PEAK_CEILING = 0.35;
+  // Reduced from 0.35 to 0.25 to give 40% more headroom against limiter engagement.
+  const VOICE_PEAK_CEILING = 0.25;
 
   // ── AudioContext Singleton ────────────────────────────────────────
   let sharedContext = null;
@@ -124,10 +126,12 @@
     masterLimiter.release.setValueAtTime(0.1, ctx.currentTime);
 
     // Global DC block (catches any residual DC from any voice)
+    // Uses Q=1.0 for steeper rolloff without resonance from cascaded stages
+    // (per-voice DC blocks removed — rely on master + generator real-time DC rejection)
     masterDCBlock = ctx.createBiquadFilter();
     masterDCBlock.type = 'highpass';
     masterDCBlock.frequency.setValueAtTime(DC_BLOCK_HZ, ctx.currentTime);
-    masterDCBlock.Q.setValueAtTime(0.707, ctx.currentTime);
+    masterDCBlock.Q.setValueAtTime(DC_BLOCK_Q, ctx.currentTime);
 
     // Analyser for visualizers
     analyser = ctx.createAnalyser();
@@ -273,20 +277,24 @@
 
   function generateBrownNoise(channelData, sampleRate, durationSec) {
     // Fixed-output-scale brown noise with real-time DC rejection.
-    // Two-pole leaky integrator (-12dB/oct) + 1st-order highpass DC block (40 Hz equivalent)
+    // Two-pole leaky integrator (-12dB/oct) + 2nd-order highpass DC block (60 Hz)
     // runs sample-by-sample to prevent DC drift accumulation before buffer post-processing.
     // Output scaled by BROWN_NOISE_AMP — never peak-normalized UP (amplifying
     // quiet noise produced constant hiss/rumble) and never clamped into rails.
     // DC removal is also handled by createSeamlessBuffer post-process pass (belt-and-suspenders).
-    // Highpass coefficient for ~40 Hz at 44.1/48 kHz: α = exp(-2π * 40 / sampleRate)
-    const hpAlpha = Math.exp(-2 * Math.PI * DC_BLOCK_HZ / sampleRate);
+    // 2nd-order highpass coefficient for ~60 Hz: two cascaded 1st-order sections
+    // α = exp(-2π * 60 / sampleRate) — matches brown noise -12dB/oct slope for clean DC rejection
+    const hpAlpha = Math.exp(-2 * Math.PI * 60 / sampleRate);  // 60 Hz 2nd-order highpass
     for (let ch = 0; ch < channelData.length; ch++) {
       const data = channelData[ch];
       const len = data.length;
       let brown1 = 0;
       let brown2 = 0;
-      let hpState = 0;      // highpass filter state (previous output)
-      let prevInput = 0;    // previous input sample for highpass
+      // Two cascaded 1st-order highpass stages for 2nd-order response (-12dB/oct)
+      // This matches the brown noise spectral slope for optimal DC rejection without
+      // audible coloration of the noise texture.
+      let hpState1 = 0, prevInput1 = 0;
+      let hpState2 = 0, prevInput2 = 0;
       for (let i = 0; i < len; i++) {
         const white = Math.random() * 2 - 1;
         // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
@@ -296,24 +304,32 @@
         // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
         // no amplitude variation that breaks seamless loop crossfade.
         const brownRaw = brown2 * BROWN_NOISE_AMP;
-        // Real-time 1st-order DC-blocking highpass: y[n] = α * (y[n-1] + x[n] - x[n-1])
-        // This prevents DC accumulation in the leaky integrator chain.
-        const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-        hpState = hpOut;
-        prevInput = brownRaw;
-        data[i] = hpOut;
+        // Real-time 2nd-order DC-blocking highpass (two cascaded 1st-order @ 60 Hz):
+        // Stage 1: y1[n] = α * (y1[n-1] + x[n] - x[n-1])
+        const hpOut1 = hpAlpha * (hpState1 + brownRaw - prevInput1);
+        hpState1 = hpOut1;
+        prevInput1 = brownRaw;
+        // Stage 2: y2[n] = α * (y2[n-1] + y1[n] - y1[n-1])
+        const hpOut2 = hpAlpha * (hpState2 + hpOut1 - prevInput2);
+        hpState2 = hpOut2;
+        prevInput2 = hpOut1;
+        data[i] = hpOut2;
       }
     }
   }
 
   // ── Voice Management ──────────────────────────────────────────────
   /**
-   * Creates a voice with proper gain staging, DC blocking, and master connection.
+   * Creates a voice with proper gain staging and master connection.
+   * Per-voice DC block REMOVED — rely on master chain DC block (Q=1.0 @ 40Hz)
+   * and generator real-time DC rejection (brown noise) + createSeamlessBuffer
+   * post-process DC removal. Cascaded highpass stages caused phase distortion
+   * and audible artifacts at loop boundaries.
    * @param {AudioBuffer} buffer
    * @param {boolean} loop
    * @param {number} targetGain - Target gain (0..1) scaled by VOICE_PEAK_CEILING. Default: VOICE_PEAK_CEILING (full volume).
    * @param {Array<AudioNode>} shapers - Optional shaping nodes (filters, etc.) to insert before gain.
-   * @returns {Object} voice { source, gain, dcBlock, stop }
+   * @returns {Object} voice { source, gain, stop }
    */
   function createVoice(buffer, loop = true, targetGain = VOICE_PEAK_CEILING, shapers = null) {
     const ctx = getAudioContext();
@@ -332,16 +348,10 @@
     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
     gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + FADE_IN_MS / 1000);
 
-    // Per-voice DC block (belt-and-suspenders with master DC block)
-    const dcBlock = ctx.createBiquadFilter();
-    dcBlock.type = 'highpass';
-    dcBlock.frequency.setValueAtTime(DC_BLOCK_HZ, ctx.currentTime);
-    dcBlock.Q.setValueAtTime(0.707, ctx.currentTime);
-
-    // Connect: source → dcBlock → [shapers...] → gain → masterGain → (limiter → DC → analyser → dest)
+    // Connect: source → [shapers...] → gain → masterGain → (limiter → DC → analyser → dest)
+    // NO per-voice dcBlock — master chain has a single high-quality DC block (Q=1.0 @ 40Hz)
+    // and generators apply real-time DC rejection + createSeamlessBuffer post-process removal.
     let lastNode = source;
-    lastNode.connect(dcBlock);
-    lastNode = dcBlock;
 
     if (shapers && shapers.length) {
       shapers.forEach(s => {
@@ -374,7 +384,6 @@
         // Also disconnect any shapers that were inserted.
         source.onended = () => {
           try { source.disconnect(); } catch (_) {}
-          try { dcBlock.disconnect(); } catch (_) {}
           if (shapers && shapers.length) {
             shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
           }
@@ -383,7 +392,6 @@
       } catch (e) {
         try { source.stop(); } catch (_) {}
         try { source.disconnect(); } catch (_) {}
-        try { dcBlock.disconnect(); } catch (_) {}
         if (shapers && shapers.length) {
           shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
         }
@@ -391,7 +399,7 @@
       }
     }
 
-    const voice = { source, gain, dcBlock, stop };
+    const voice = { source, gain, stop };
     activeVoices.add(voice);
     return voice;
   }
@@ -567,6 +575,7 @@
     LIMITER_LINEAR,
     MASTER_HEADROOM,
     DC_BLOCK_HZ,
+    DC_BLOCK_Q,
     XFADE_MS,
     FADE_IN_MS,
     FADE_OUT_MS,

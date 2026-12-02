@@ -36,16 +36,16 @@
     // brown/pink/white noise are PROCEDURAL (generated via AudioCore), not OGG files
   };
 
-  const XFADE_SEC = audioCore ? audioCore.XFADE_MS / 1000 : 0.02;
+  const XFADE_SEC = audioCore ? audioCore.XFADE_MS / 1000 : 0.05;
   const FADE_IN_SEC = audioCore ? audioCore.FADE_IN_MS / 1000 : 0.03;
   const FADE_OUT_SEC = audioCore ? audioCore.FADE_OUT_MS / 1000 : 0.03;
   const BROWN_POLE = audioCore ? audioCore.BROWN_POLE : 0.997;
   const BROWN_GAIN = audioCore ? audioCore.BROWN_GAIN : 0.4;
-  const BROWN_NOISE_AMP = (audioCore && audioCore.BROWN_NOISE_AMP) ? audioCore.BROWN_NOISE_AMP : 0.025;
+  const BROWN_NOISE_AMP = (audioCore && audioCore.BROWN_NOISE_AMP) ? audioCore.BROWN_NOISE_AMP : 0.020;
   const WHITE_NOISE_AMP = audioCore ? audioCore.WHITE_NOISE_AMP : 0.05;
   const PINK_NOISE_AMP = audioCore ? audioCore.PINK_NOISE_AMP : 0.065;
   const DC_BLOCK_HZ = audioCore ? audioCore.DC_BLOCK_HZ : 40;
-  const VOICE_PEAK_CEILING = audioCore ? audioCore.VOICE_PEAK_CEILING : 0.35;
+  const VOICE_PEAK_CEILING = audioCore ? audioCore.VOICE_PEAK_CEILING : 0.25;
   const LIMITER_LINEAR = audioCore ? audioCore.LIMITER_LINEAR : Math.pow(10, -6/20);
 
   if (!global.__ZEN_AUDIO_SINGLETON__) {
@@ -98,11 +98,11 @@
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
     let brown1 = 0;
     let brown2 = 0;
-    // Real-time 40 Hz DC block state (persists across samples, never reset inside loop)
-    // Mirrors AudioCore.generateBrownNoise and natural_soundscape_sanctuary_engine.js
-    // to prevent DC drift accumulation in the leaky integrator chain.
-    let hpState = 0, prevInput = 0;
-    const hpAlpha = Math.exp(-2 * Math.PI * DC_BLOCK_HZ / sampleRate);
+    // Real-time 2nd-order 60 Hz DC block state (two cascaded 1st-order stages)
+    // Matches brown noise -12dB/oct slope for optimal DC rejection without coloration.
+    let hpState1 = 0, prevInput1 = 0;
+    let hpState2 = 0, prevInput2 = 0;
+    const hpAlpha = Math.exp(-2 * Math.PI * 60 / sampleRate);  // 60 Hz 2nd-order highpass
     for (let i = 0; i < n; i++) {
         const white = Math.random() * 2 - 1;
         b0 = 0.99886 * b0 + white * 0.0555179;
@@ -117,15 +117,20 @@
           data[i] = pink * PINK_NOISE_AMP;
         } else { // brown
           // Two-pole leaky integrator of WHITE noise (-12dB/oct slope).
-          // Real-time 40 Hz DC block prevents DC drift from the high-DC-gain integrator.
+          // Real-time 2nd-order 60 Hz DC block prevents DC drift from the high-DC-gain integrator.
           brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
           brown2 = 0.99 * brown2 + brown1 * 0.1;
           const brownRaw = brown2 * BROWN_NOISE_AMP;
-          // Real-time 1st-order high-pass DC block: y[n] = α * (y[n-1] + x[n] - x[n-1])
-          const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-          hpState = hpOut;
-          prevInput = brownRaw;
-          data[i] = hpOut;
+          // Real-time 2nd-order DC-blocking highpass (two cascaded 1st-order @ 60 Hz):
+          // Stage 1: y1[n] = α * (y1[n-1] + x[n] - x[n-1])
+          const hpOut1 = hpAlpha * (hpState1 + brownRaw - prevInput1);
+          hpState1 = hpOut1;
+          prevInput1 = brownRaw;
+          // Stage 2: y2[n] = α * (y2[n-1] + y1[n] - y1[n-1])
+          const hpOut2 = hpAlpha * (hpState2 + hpOut1 - prevInput2);
+          hpState2 = hpOut2;
+          prevInput2 = hpOut1;
+          data[i] = hpOut2;
         }
       }
     // Post-generation DC-removal pass: zero-mean loop boundary, kills hum/static on wrap.
