@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+/**
+ * Comprehensive 100-language localization & QA audit.
+ * Checks:
+ *   1. Missing keys (runtime pack vs source keys)
+ *   2. Untranslated English fallbacks (value === English source key)
+ *   3. Duplicate "Name • Name" labels (enName === nativeName)
+ *   4. RTL alignment bugs (dir mismatch between registry/catalog/guard)
+ *   5. Hebrew script leaks in shipped sources
+ *   6. Placeholder consistency ({0}, {1}...)
+ *   7. Non-Western digit leaks
+ *   8. Runtime pack freshness (keysHash matches source)
+ */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+
+const require = createRequire(import.meta.url);
+const repo = resolve('.');
+const web = 'android/app/src/main/assets/web';
+const readRepo = (p) => readFileSync(join(repo, p), 'utf8');
+const readWeb = (p) => readFileSync(join(web, p), 'utf8');
+
+const reg = JSON.parse(readRepo('i18n/languages.json'));
+const VARIANTS = reg.variants || {};
+const official = reg.languages;
+const catalogOf = (l) => l.catalogCode || (reg.variants || {})[l.code] || l.code;
+const src = JSON.parse(readRepo('i18n/source_en.json'));
+const srcKeys = Object.keys(src);
+const ph = (s) => (String(s).match(/\{\d+\}/g) || []).sort().join(',');
+const BAD_DIGITS = /[0-9]/;
+const HEBREW = /[\u0590-\u05FF]/;
+const EXCLUDED = ['he', 'iw', 'yi', 'heb'];
+
+const appSource = readWeb('app.js');
+const start = appSource.indexOf('const LANG_CATALOG = [');
+const end = appSource.indexOf('const DICT = {', start);
+const catalog = vm.runInNewContext(appSource.slice(start, end) + ';LANG_CATALOG');
+
+function loadRuntimePack(code) {
+  const sandbox = { window: {} };
+  vm.runInNewContext(readWeb('locales/ui/' + code + '.js'), sandbox);
+  return sandbox.window.DF_UI_PACKS[code];
+}
+const keysFile = readWeb('locales/ui/_keys.js');
+const KEYS_HASH = keysFile.match(/"hash":"([0-9a-f]+)"/)[1];
+
+const guard = require(join(web, 'js/localization_fallback_guard.js'));
+
+let issues = 0;
+const issue = (msg) => { issues++; console.log('  X ' + msg); };
+
+console.log('=== 100-LANGUAGE LOCALIZATION AUDIT ===\n');
+
+console.log('1. Registry sanity');
+if (official.length !== 100) issue(`registry has ${official.length} languages, expected 100`);
+if (new Set(official.map((l) => l.code)).size !== 100) issue('duplicate locale codes in registry');
+const rtlOfficial = official.filter((l) => l.dir === 'rtl').map((l) => l.code).sort();
+if (JSON.stringify(rtlOfficial) !== JSON.stringify(['ar', 'fa', 'ps', 'ur'])) {
+  issue(`RTL set drifted: ${rtlOfficial}`);
+}
+for (const code of EXCLUDED) {
+  if (official.some((l) => l.code === code)) issue(`excluded language ${code} present in registry`);
+}
+console.log(`   registry: ${official.length} locales, RTL: ${rtlOfficial.join(',')}`);
+
+console.log('\n2. Pack file coverage');
+const packsDir = join(repo, 'i18n/packs');
+const packFiles = fs.readdirSync(packsDir).filter((f) => f.endsWith('.json'));
+if (packFiles.length !== 100) issue(`expected 100 pack files, found ${packFiles.length}`);
+for (const l of official) {
+  const p = join(packsDir, l.code + '.json');
+  if (!fs.existsSync(p)) issue(`missing pack: ${l.code}.json`);
+}
+console.log(`   packs: ${packFiles.length} files`);
+
+console.log('\n3. Pack completeness');
+for (const l of official) {
+  if (l.code === 'en') continue;
+  const pack = JSON.parse(readRepo('i18n/packs/' + l.code + '.json'));
+  const t = pack.t || {};
+  if (!pack.status) issue(`${l.code}: missing status`);
+  const missing = srcKeys.filter((k) => !(typeof t[k] === 'string' && t[k].trim()));
+  if (missing.length) issue(`${l.code}: ${missing.length} missing keys`);
+  for (const k of srcKeys) {
+    if (typeof t[k] !== 'string') continue;
+    if (ph(t[k]) !== ph(k)) issue(`${l.code}: placeholder mismatch ${k.slice(0, 30)}`);
+    if (BAD_DIGITS.test(t[k])) issue(`${l.code}: non-Western digit in ${k.slice(0, 30)}`);
+    if (HEBREW.test(t[k])) issue(`${l.code}: Hebrew script in ${k.slice(0, 30)}`);
+  }
+}
+console.log('   checked all packs for completeness');
+
+console.log('\n4. Untranslated English fallbacks (excluding allowlist)');
+const COGNATE_ALLOWLIST = new Set([
+  'Analytics', 'Calendar', 'Checklist', 'Cool-down stretch.', 'Custom ⚡', 'Date', 'Deck', 'Deep Work',
+  'Deep work {0}/{1}', 'Description', 'Edit', 'Filter', 'Filters', 'Flashcards', 'Focus · min', 'Heading',
+  'Import', 'Intervals {0}/{1}', 'Medium', 'Minutes ({0}-{1})', 'Multiple choice', 'Nature', 'Note #{0}',
+  'Notes', 'November {0}', 'Original', 'Period', 'Preview', 'Progress', 'Reset', 'Sessions', 'Sets',
+  'Settings', 'Sport', 'Sport: {0} min', 'Start', 'Status', 'Stop', 'Studio Suite', 'Sun', 'Sun {0}-{1}-{2}',
+  'Tag', 'Term → Definition', 'Timer', 'Total', 'Type', 'Water {0}/{1}', 'Workout', 'Workout {0}/{1}',
+  'Zen Sanctuary', 'Zen Study Suite', 'e.g., Action Potential, Dijkstra Algorithm, Photosynthesis, SVD...',
+  'fixation', 'lexical', 'min', 'minutes', 'peripheral', 'regression', 'subvocal', '{0} WPM', '{0}Hz AMOLED',
+  '⏹ Stop', '✏️ Pen', '✨ Mix', '✨ Studios', '🎧 {0}D Spatial & {1}Hz',
+  '🎧 {0}D Spatial & {1}Hz ↗', '🎯 Target:', '📥 TXT', '🔉 Volume', '🔖 Bookmark', '🖍️ Highlighter',
+  '🧠 {0}Hz / {1}Hz Bio-Frequencies'
+]);
+const COGNATE_PATTERNS = [/^Type LaTeX or formula \(e\.g\./];
+let fallbackCount = 0;
+for (const l of official) {
+  if (l.code === 'en') continue;
+  const t = JSON.parse(readRepo('i18n/packs/' + l.code + '.json')).t || {};
+  for (const k of srcKeys) {
+    if (t[k] !== k || !/[A-Za-z]{3}/.test(k)) continue;
+    if (COGNATE_ALLOWLIST.has(k) || COGNATE_PATTERNS.some((re) => re.test(k))) continue;
+    fallbackCount++;
+    if (fallbackCount <= 5) issue(`${l.code}: untranslated "${k.slice(0, 40)}"`);
+  }
+}
+if (fallbackCount > 5) console.log(`   ... and ${fallbackCount - 5} more untranslated fallbacks`);
+console.log(`   total untranslated fallbacks: ${fallbackCount}`);
+
+console.log('\n5. Duplicate labels');
+const dupLangs = official.filter((l) => l.enName.trim().toLowerCase() === l.nativeName.trim().toLowerCase());
+console.log(`   duplicate-name languages: ${dupLangs.map((l) => l.code).join(', ')}`);
+for (const code of dupLangs.map((l) => l.code)) {
+  if (!catalog.some((c) => c.code === code)) issue(`duplicate-name language ${code} missing from LANG_CATALOG`);
+}
+
+console.log('\n6. RTL direction agreement');
+const catBy = new Map(Array.from(catalog, (c) => [c.code, c]));
+for (const l of official) {
+  const c = catBy.get(catalogOf(l));
+  if (!c) { issue(`${l.code} missing from LANG_CATALOG`); continue; }
+  if (c.dir !== l.dir) issue(`${l.code}: catalog dir ${c.dir} != registry ${l.dir}`);
+}
+const catRTL = Array.from(catalog, (c) => c.code).filter((code) => catBy.get(code).dir === 'rtl').sort();
+if (JSON.stringify(catRTL) !== JSON.stringify(['ar', 'fa', 'prs', 'ps', 'ur'])) {
+  issue(`catalog RTL set drifted: ${catRTL}`);
+}
+const guardRTL = Array.from(guard.RTL_LOCALES).sort();
+if (JSON.stringify(guardRTL) !== JSON.stringify(['ar', 'fa', 'prs', 'ps', 'ur'])) {
+  issue(`guard RTL set drifted: ${guardRTL}`);
+}
+for (const code of catBy.keys()) {
+  if (guard.isRtlLocale(code) !== (catBy.get(code).dir === 'rtl')) {
+    issue(`${code}: guard isRtlLocale disagrees with catalog`);
+  }
+}
+console.log(`   RTL agreement: registry=${rtlOfficial.length}, catalog=${catRTL.length}, guard=${guardRTL.length}`);
+
+console.log('\n7. Runtime pack freshness');
+for (const l of official) {
+  if (l.code === 'en') continue;
+  const rt = loadRuntimePack(l.code);
+  if (!rt) { issue(`${l.code}: runtime pack missing`); continue; }
+  if (rt.keysHash !== KEYS_HASH) issue(`${l.code}: runtime keysHash stale (${rt.keysHash} != ${KEYS_HASH})`);
+  if (rt.v.length !== srcKeys.length) issue(`${l.code}: runtime value count ${rt.v.length} != ${srcKeys.length}`);
+  const dropped = rt.v.filter((v) => typeof v !== 'string' || !v).length;
+  if (dropped) issue(`${l.code}: ${dropped} dropped runtime translations`);
+  const jsonPack = JSON.parse(readRepo('i18n/packs/' + l.code + '.json')).t || {};
+  const mismatched = [];
+  for (let i = 0; i < srcKeys.length; i++) {
+    if (rt.v[i] !== jsonPack[srcKeys[i]]) mismatched.push(srcKeys[i].slice(0, 30));
+  }
+  if (mismatched.length) issue(`${l.code}: runtime drifts from JSON: ${mismatched.slice(0, 3).join(', ')}`);
+}
+console.log('   checked all runtime packs');
+
+console.log('\n8. Hebrew script in shipped sources');
+const shipped = ['app.js', 'quick_training.js', 'i18n_ui_catalog.js', 'js/global_i18n_registry.js',
+  'js/df99_reviewed_packs.js', 'js/localization_fallback_guard.js', 'locales/ui/_keys.js'];
+for (const f of shipped) {
+  if (HEBREW.test(readWeb(f))) issue(`Hebrew script in ${f}`);
+}
+for (const f of fs.readdirSync(packsDir)) {
+  if (/^(he|iw|yi)\./.test(f)) issue(`forbidden pack file ${f}`);
+  if (HEBREW.test(readRepo('i18n/packs/' + f))) issue(`Hebrew script in i18n/packs/${f}`);
+}
+console.log('   checked all shipped sources');
+
+console.log('\n9. App RTL code');
+if (!/root\.setAttribute\('dir',\s*resolvedDir\)/.test(appSource)) issue('html dir not applied');
+if (!/document\.body\.setAttribute\('dir',\s*resolvedDir\)/.test(appSource)) issue('body dir not applied');
+if (!/document\.body\.style\.textAlign\s*=\s*isRtl\s*\?\s*'right'\s*:\s*'left'/.test(appSource)) issue('per-direction alignment missing');
+if (!/labelEn\.toLowerCase\(\) === labelNative\.toLowerCase\(\)/.test(appSource)) issue('button label dedupe missing');
+if (!/String\(l\.enName\)\.trim\(\)\.toLowerCase\(\) === String\(l\.nativeName\)\.trim\(\)\.toLowerCase\(\)/.test(appSource)) issue('picker row dedupe missing');
+console.log('   checked app.js RTL/dedupe code');
+
+console.log('\n=== AUDIT COMPLETE ===');
+console.log(issues === 0 ? 'OK: ZERO ISSUES FOUND' : `FAIL: ${issues} ISSUE(S) FOUND`);
+process.exit(issues === 0 ? 0 : 1);
