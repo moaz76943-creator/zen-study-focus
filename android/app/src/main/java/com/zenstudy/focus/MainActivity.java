@@ -143,8 +143,8 @@ public class MainActivity extends AppCompatActivity {
             int rawNavBottom = Math.max(navigationBars.bottom, mandatorySystemGestures.bottom);
 
             // Detect gesture navigation robustly for Xiaomi Android 15:
-            // - Gesture nav: mandatorySystemGestures.bottom > 0 (gesture handle) AND no visible 3-button bar
-            // - 3-button nav: navigationBars.bottom > 0 (reports nav bar height)
+            // - Gesture nav: mandatorySystemGestures.bottom > 0 (gesture handle ~32dp) AND no visible 3-button bar
+            // - 3-button nav: navigationBars.bottom > 0 (reports nav bar height, typically 56-96dp+ on Xiaomi)
             // Do NOT use mandatorySystemGestures.left/right (back gesture areas) as Xiaomi reports them even in 3-button mode.
             // Do NOT use systemBars() — combined mask misreports on Xiaomi HyperOS.
             boolean hasGestureHandle = mandatorySystemGestures.bottom > 0;
@@ -180,16 +180,26 @@ public class MainActivity extends AppCompatActivity {
                                 || modelLower.contains("mi ");
 
             // Xiaomi-specific override: on HyperOS, mandatorySystemGestures.bottom may be > 0 even in 3-button mode,
-            // and navigationBars may under-report (report 0). If the device is Xiaomi and we have a
-            // gesture handle but no visible nav bar, assume 3-button nav and apply the absolute floor.
-            // This is safer than relying on height thresholds (32dp/100dp) which have a gap: a misreported
-            // 3-button bar at 32-100dp would be missed. Extra padding on gesture nav is harmless (empty space);
-            // missing the nav bar on 3-button clips content and overlaps the Studios pill.
-            if (isXiaomi && hasGestureHandle && !hasVisibleNavBar) {
-                // Xiaomi with gesture handle but no visible 3-button bar = treat as 3-button nav.
-                // The 400dp absolute floor below will guarantee the WebView viewport never intrudes
-                // into the nav bar area. This covers all misreporting cases (any handle height > 0).
-                isGestureNav = false;
+            // and navigationBars may under-report (report 0 or a small value). We must distinguish:
+            // - Gesture nav: gesture handle ~32dp, navigationBars.bottom == 0 or very small (< 50dp)
+            // - 3-button nav: navigationBars.bottom > 50dp (real 3-button bar height on Xiaomi HyperOS)
+            // If navigationBars.bottom > 50dp on Xiaomi, it's a 3-button bar — apply 800dp floor.
+            // This covers the gap where navigationBars reports a small but non-zero value (32-100dp)
+            // that would otherwise be mistaken for gesture nav.
+            if (isXiaomi) {
+                int navBarHeightPx = navigationBars.bottom;
+                int navBarHeightDp = Math.round(navBarHeightPx / density);
+                // 3-button nav bars on Xiaomi HyperOS are typically > 50dp (often 80-96dp+).
+                // Gesture handle is ~32dp. Use 50dp as the threshold.
+                if (navBarHeightDp > 50) {
+                    // Detected 3-button nav bar on Xiaomi — force 3-button mode for 800dp floor.
+                    isGestureNav = false;
+                } else if (hasGestureHandle && !hasVisibleNavBar) {
+                    // No visible nav bar but gesture handle present = treat as 3-button nav (misreported 0).
+                    // The 800dp absolute floor below will guarantee the WebView viewport never intrudes
+                    // into the nav bar area. This covers all misreporting cases (any handle height > 0).
+                    isGestureNav = false;
+                }
             }
 
             // HEURISTIC FALLBACK: If NOT detected as Xiaomi but we have a gesture handle with NO visible
