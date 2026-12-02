@@ -11,6 +11,7 @@
  *   7. Non-Western digit leaks
  *   8. Runtime pack freshness (keysHash matches source)
  */
+import * as fs from 'node:fs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -46,7 +47,7 @@ function loadRuntimePack(code) {
 const keysFile = readWeb('locales/ui/_keys.js');
 const KEYS_HASH = keysFile.match(/"hash":"([0-9a-f]+)"/)[1];
 
-const guard = require(join(web, 'js/localization_fallback_guard.js'));
+const guard = require(resolve(repo, web, 'js/localization_fallback_guard.js'));
 
 let issues = 0;
 const issue = (msg) => { issues++; console.log('  X ' + msg); };
