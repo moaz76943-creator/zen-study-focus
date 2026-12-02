@@ -30,6 +30,13 @@ const catalogOf = (l) => l.catalogCode || (reg.variants || {})[l.code] || l.code
 const src = JSON.parse(readRepo('i18n/source_en.json'));
 const srcKeys = Object.keys(src);
 const ph = (s) => (String(s).match(/\{\d+\}/g) || []).sort().join(',');
+
+const isNonWesternDigit = (s) => {
+  for (const ch of s) {
+    if (/\p{Nd}/u.test(ch) && ch.charCodeAt(0) > 127) return true;
+  }
+  return false;
+};
 const BAD_DIGITS = /[0-9]/;
 const HEBREW = /[\u0590-\u05FF]/;
 const EXCLUDED = ['he', 'iw', 'yi', 'heb'];
@@ -87,7 +94,7 @@ for (const l of official) {
   for (const k of srcKeys) {
     if (typeof t[k] !== 'string') continue;
     if (ph(t[k]) !== ph(k)) issue(`${l.code}: placeholder mismatch ${k.slice(0, 30)}`);
-    if (BAD_DIGITS.test(t[k])) issue(`${l.code}: non-Western digit in ${k.slice(0, 30)}`);
+    if (isNonWesternDigit(t[k])) issue(`${l.code}: non-Western digit in ${k.slice(0, 30)}`);
     if (HEBREW.test(t[k])) issue(`${l.code}: Hebrew script in ${k.slice(0, 30)}`);
   }
 }
