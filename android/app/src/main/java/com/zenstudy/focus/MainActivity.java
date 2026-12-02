@@ -236,24 +236,11 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
 
-            // VIEWPORT PROTECTION: Cap total insets (top + bottom) to preserve a minimum
-            // WebView viewport height (300dp). On short screens (e.g. foldables, small phones)
-            // or when 800dp floor is triggered, excessive padding would leave no room for content,
-            // causing clipped bottom cards and floating pill overlap (Studios pill parked on content).
-            // The calibrator's 350px minimum clearance + 56px capsule = ~406px needed; 300dp viewport
-            // floor ensures at least some content remains visible while native padding handles bars.
-            int screenHeightPx = getResources().getDisplayMetrics().heightPixels;
-            int minViewportHeightDp = 300;
-            int minViewportHeightPx = Math.round(minViewportHeightDp * density);
-            int maxTotalPaddingPx = screenHeightPx - minViewportHeightPx;
-            int totalPaddingPx = paddingTop + navBottom; // navBottom not yet max'ed with IME
-            if (totalPaddingPx > maxTotalPaddingPx) {
-                // Proportionally reduce bottom padding (nav bar floor) to fit, preserving top inset.
-                int allowedBottomPx = Math.max(0, maxTotalPaddingPx - paddingTop);
-                if (navBottom > allowedBottomPx) navBottom = allowedBottomPx;
-            }
-
             // IME can be taller than nav bar; use max for WebView padding so content stays above keyboard.
+            // Native parent padding MUST always clear system bars completely — no viewport protection
+            // that reduces padding below system bar insets. The calibrator handles inflow clearance
+            // capping on the CSS side (--df-inflow-bottom) for content layout; the WebView layout
+            // viewport must never extend under the status bar or 3-button nav bar on any device.
             int paddingBottom = Math.max(navBottom, ime.bottom);
 
             // rawNavBottomDp = actual reported nav bar height (NO defensive floors) for calibrator dock math.
