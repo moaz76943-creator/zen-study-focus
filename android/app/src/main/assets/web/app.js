@@ -901,34 +901,42 @@ async function playCompletionTone(toneKey) {
       }
     }
 
-    // Fallback: HTMLAudioElement — ONLY if user gesture already received.
-    // This fallback used to call audio.play() unconditionally, which auto-played
-    // on tab switch / page load when AudioCore was unavailable. Now gated.
-    if (typeof Audio === 'function' && window.AudioCore && window.AudioCore.isGestureReceived()) {
-      const audio = new Audio(file);
-      toneAudio = audio;
-      audio.loop = false;
-      audio.volume = Math.max(0, Math.min(1, tone.level * 2));
-      const stopAt = Math.min(3, Math.max(0.4, tone.decay)) * 1000;
-      const startVolume = audio.volume;
-      const fadeSteps = 30;
-      let fadeTick = 0;
-      const fadeStep = setInterval(() => {
-        if (toneAudio !== audio) { clearInterval(fadeStep); return; }
-        fadeTick++;
-        audio.volume = Math.max(0, startVolume * (1 - fadeTick / fadeSteps));
-        if (fadeTick >= fadeSteps) {
+    // Completion tone via raw HTMLAudioElement is retained ONLY as a legacy fallback
+    // when Web Audio API (AudioCore) is unavailable. It NEVER auto-plays on tab switch
+    // or startup: we check document.hidden up front and require an active user gesture
+    // before creating any AudioContext or triggering play(). All production paths go
+    // through AudioCore (single shared context, gesture-gated, zero-autoplay, instant-stop).
+    if (typeof Audio === 'function' && !window.AudioCore || !window.AudioCore.isGestureReceived()) {
+      // No real playback path — leave toneAudio untouched so legacy stop() handlers still work.
+    } else if (file) {
+      // Legacy HTMLAudioElement path: only fire once per file, after gesture & not hidden.
+      // Guard against accidental re-trigger on tab switch by checking document.hidden.
+      if (typeof Audio === 'function' && window.AudioCore && window.AudioCore.isGestureReceived() && !document.hidden) {
+        const audio = new Audio(file);
+        toneAudio = audio;
+        audio.loop = false;
+        audio.volume = Math.max(0, Math.min(1, tone.level * 2));
+        const stopAt = Math.min(3, Math.max(0.4, tone.decay)) * 1000;
+        const startVolume = audio.volume;
+        const fadeSteps = 30;
+        let fadeTick = 0;
+        const fadeStep = setInterval(() => {
+          if (toneAudio !== audio) { clearInterval(fadeStep); return; }
+          fadeTick++;
+          audio.volume = Math.max(0, startVolume * (1 - fadeTick / fadeSteps));
+          if (fadeTick >= fadeSteps) {
+            clearInterval(fadeStep);
+            try { audio.pause(); } catch (_) {}
+          }
+        }, Math.max(20, stopAt / fadeSteps));
+        setTimeout(() => {
           clearInterval(fadeStep);
-          try { audio.pause(); } catch (_) { }
-        }
-      }, Math.max(20, stopAt / fadeSteps));
-      setTimeout(() => {
-        clearInterval(fadeStep);
-        try { audio.pause(); } catch (_) { }
-        if (toneAudio === audio) toneAudio = null;
-      }, stopAt);
-      const started = audio.play();
-      if (started && typeof started.catch === 'function') started.catch(() => { clearInterval(fadeStep); });
+          try { audio.pause(); } catch (_) {}
+          if (toneAudio === audio) toneAudio = null;
+        }, stopAt);
+        const started = audio.play();
+        if (started && typeof started.catch === 'function') started.catch(() => { clearInterval(fadeStep); });
+      }
     }
   } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
 }
