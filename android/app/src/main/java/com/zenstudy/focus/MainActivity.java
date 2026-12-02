@@ -221,17 +221,19 @@ public class MainActivity extends AppCompatActivity {
             int minNavPx = Math.round(minNavDp * density);
             if (navBottom < minNavPx) navBottom = minNavPx;
             // ULTIMATE SAFETY NET: On Xiaomi devices with 3-BUTTON NAVIGATION, apply an absolute
-            // minimum floor. This handles edge cases where detection fails and the
-            // reported insets are zero or too small. The cost is extra padding (harmless
-            // empty space); the benefit is never clipping content or overlapping the
-            // Studios pill/FAB. Xiaomi HyperOS 3-button nav bars can reach ~800dp on Android 15
-            // with large fonts/accessibility scaling; use 800dp floor to guarantee the WebView
-            // viewport never intrudes into the nav bar area. DO NOT apply for gesture navigation
-            // (handle ~32dp).
+            // minimum floor ONLY when the system misreports the nav bar height as zero or
+            // suspiciously small (< 50dp), indicating a detection failure. On normal Xiaomi
+            // 3-button devices where navigationBars.bottom reports a reasonable height (e.g. 80-120dp),
+            // the standard 100dp floor above is sufficient. Applying 800dp unconditionally
+            // destroys the WebView viewport on typical devices, clipping bottom cards.
             if (isXiaomi && !isGestureNav) {
-                int absoluteMinNavDp = 800; // Covers 3-button bars up to ~800dp on HyperOS Android 15
-                int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
-                if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
+                int reportedNavBarDp = Math.round(navigationBars.bottom / density);
+                // Only apply the aggressive floor when detection has failed (0 or < 50dp).
+                if (reportedNavBarDp == 0 || reportedNavBarDp < 50) {
+                    int absoluteMinNavDp = 800; // Safety net for detection failure cases only
+                    int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
+                    if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
+                }
             }
 
             // IME can be taller than nav bar; use max for WebView padding so content stays above keyboard.

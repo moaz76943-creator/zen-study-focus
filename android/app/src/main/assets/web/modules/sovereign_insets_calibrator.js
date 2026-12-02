@@ -31,18 +31,14 @@
          */
         init: function () {
            if (!this._hasRealInsets) {
-             // Compute initial fallback based on viewport width to match real calibrator behavior.
-             // On narrow screens (<430px), capsule expands up to 136px (56 + 80).
-             // On wide screens, capsule stays at 56px.
+             // Compute initial fallback to match HTML :root fallbacks and design spec.
+             // Capsule height is FIXED at 56px (baseCapsuleHeight) — no narrow-screen expansion.
+             // white_2100.css controls capsule height via --df-capsule-height with vertical centering.
              // Base clearance = capsuleHeight + 148. HTML fallback clearance = 350px (minimum).
              // NEW LOGIC: Floating stack (Studios pill, FAB) does NOT expand for minimum clearance.
              // Studios pill bottom = capsuleHeight + 20 (8px gap above capsule). FAB = Studios pill + 62.
              // Expansion ONLY happens when IME/keyboard opens (handled at runtime via updateInsets).
-             var vpWidth = (typeof window !== 'undefined' && window.innerWidth) ||
-                           (typeof document !== 'undefined' && document.documentElement.clientWidth) ||
-                           360;
-             var isNarrow = vpWidth < 430;
-             var fallbackCapsuleHeight = isNarrow ? 136 : 56;
+             var fallbackCapsuleHeight = 56;
              var baseClearance = fallbackCapsuleHeight + 148;
              var minSafeClearance = 350;
              var fallbackClearance = baseClearance > minSafeClearance ? baseClearance : minSafeClearance;
@@ -112,50 +108,43 @@
     },
 
     /**
-     * Computes the app's bottom nav capsule height based on CSS design constants.
-     * The capsule is an APP-LEVEL UI element (the 7-tab glass navigation bar).
-     * Its height is determined by CSS, NOT by system nav bar insets.
-     * System nav bar insets are handled by native parent padding in MainActivity.
-     * On narrow screens (<430px), CSS adds extra padding-block-start to the capsule.
-     * On devices with tall 3-button nav bars (paddingBottom >= 300dp), the viewport
-     * is significantly reduced; compress the capsule to base height to prevent the
-     * floating stack from consuming most of the viewport and overlapping content.
-     * @param {Object} insets Current insets (used for viewport width and paddingBottom)
-     * @returns {number} Capsule height in px (CSS px == DP in WebView)
-     */
-    _computeCapsuleHeight: function (insets) {
-      // Base capsule height from CSS design: ~56px (button area 44px + 12px vertical padding)
-      // This is the height of .bottom-nav-capsule on wide screens (>= 430px)
-      var baseCapsuleHeight = 56;
+     /** Computes the app's bottom nav capsule height based on CSS design constants.
+      * The capsule is an APP-LEVEL UI element (the 7-tab glass navigation bar).
+      * Its height is determined by CSS, NOT by system nav bar insets.
+      * System nav bar insets are handled by native parent padding in MainActivity.
+      * The capsule uses a fixed height (56px base) controlled by --df-capsule-height.
+      * On devices with tall 3-button nav bars (paddingBottom >= 300dp), the viewport
+      * is significantly reduced; keep capsule at base height to prevent the
+      * floating stack from consuming most of the viewport and overlapping content.
+      * @param {Object} insets Current insets (used for viewport width and paddingBottom)
+      * @returns {number} Capsule height in px (CSS px == DP in WebView)
+      */
+     _computeCapsuleHeight: function (insets) {
+       // Base capsule height from CSS design: ~56px (button area 44px + 12px vertical padding)
+       // This is the height of .bottom-nav-capsule controlled by --df-capsule-height (white_2100.css).
+       // The capsule height is FIXED and does not expand for narrow screens.
+       // The old assumption that CSS adds padding-block-start on narrow screens is obsolete;
+       // white_2100.css uses height: var(--df-capsule-height) with vertical centering via align-items.
+       var baseCapsuleHeight = 56;
 
-      // Detect tall system nav bar: paddingBottom >= 300dp indicates 3-button nav bar
-      // that reduces the WebView viewport. Compress capsule to base height to keep
-      // the floating stack (capsule + Studios pill + FAB) from overlapping content.
-      var hasTallNavBar = (insets.paddingBottom || insets.bottom || 0) >= 300;
+       // Detect tall system nav bar: paddingBottom >= 300dp indicates 3-button nav bar
+       // that reduces the WebView viewport. Keep capsule at base height to compress stack.
+       var hasTallNavBar = (insets.paddingBottom || insets.bottom || 0) >= 300;
 
-      // Ensure viewport width is available — insets can arrive before DOMContentLoaded
-      // when _viewportWidth is still 0. Read directly from window/document as fallback.
-      var vpWidth = this._viewportWidth;
-      if (!vpWidth || vpWidth <= 0) {
-        vpWidth = (typeof window !== 'undefined' && window.innerWidth) ||
-                  (typeof document !== 'undefined' && document.documentElement.clientWidth) ||
-                  360;
-        this._viewportWidth = vpWidth;
-      }
+       // Ensure viewport width is available — insets can arrive before DOMContentLoaded
+       // when _viewportWidth is still 0. Read directly from window/document as fallback.
+       var vpWidth = this._viewportWidth;
+       if (!vpWidth || vpWidth <= 0) {
+         vpWidth = (typeof window !== 'undefined' && window.innerWidth) ||
+                   (typeof document !== 'undefined' && document.documentElement.clientWidth) ||
+                   360;
+         this._viewportWidth = vpWidth;
+       }
 
-      // Account for narrow-screen extra padding in CSS (media query max-width: 430px)
-      // CSS adds padding-block-start: clamp(40px, 2.5rem, 80px) to .bottom-nav-capsule
-      // With extra padding: 96px to 136px total
-      // But if tall nav bar detected, skip narrow-screen expansion to compress stack.
-      if (!hasTallNavBar && vpWidth > 0 && vpWidth < 430) {
-        var extraPadding = Math.min(80, Math.max(40, vpWidth * 0.0625)); // clamp(40px, 2.5rem, 80px) approx
-        var narrowCapsuleHeight = baseCapsuleHeight + extraPadding; // ~96-136px
-        return narrowCapsuleHeight;
-      }
-
-      // Wide screens or tall nav bar: use base capsule height
-      return baseCapsuleHeight;
-    },
+       // Capsule height is always the base height (56px). No narrow-screen expansion.
+       // The tall nav bar case also uses base height (already the default).
+       return baseCapsuleHeight;
+     },
 
     /**
          /** Computes the Studios pill bottom position (above capsule, no overlap).
