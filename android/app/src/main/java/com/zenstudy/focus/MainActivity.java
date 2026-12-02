@@ -127,12 +127,12 @@ public class MainActivity extends AppCompatActivity {
 
             // Status bar top: max of status bars top and display cutout top (statusBars() is the
             // authoritative source for status bar height; systemBars().top is not reliable on Xiaomi).
-            // Apply a minimum floor (120dp) in case the system under-reports on Xiaomi Android 15
+            // Apply a minimum floor (150dp) in case the system under-reports on Xiaomi Android 15
             // where status bar can be taller due to larger fonts, notch, dynamic island cutouts,
-            // or system UI density. 120dp covers tall status bars on HyperOS with 200% font scaling
+            // or system UI density. 150dp covers tall status bars on HyperOS with 200%+ font scaling
             // and provides extra safety margin for Android 15 edge-to-edge enforcement.
             int paddingTop = Math.max(statusBars.top, displayCutout.top);
-            int minStatusBarDp = 120;
+            int minStatusBarDp = 150;
             int minStatusBarPx = Math.round(minStatusBarDp * density);
             if (paddingTop < minStatusBarPx) paddingTop = minStatusBarPx;
 
@@ -214,12 +214,12 @@ public class MainActivity extends AppCompatActivity {
             // minimum floor. This handles edge cases where detection fails and the
             // reported insets are zero or too small. The cost is extra padding (harmless
             // empty space); the benefit is never clipping content or overlapping the
-            // Studios pill/FAB. Xiaomi HyperOS 3-button nav bars can reach ~500dp on Android 15
-            // with large fonts/accessibility scaling; use 600dp floor to guarantee the WebView
+            // Studios pill/FAB. Xiaomi HyperOS 3-button nav bars can reach ~800dp on Android 15
+            // with large fonts/accessibility scaling; use 800dp floor to guarantee the WebView
             // viewport never intrudes into the nav bar area. DO NOT apply for gesture navigation
             // (handle ~32dp).
             if (isXiaomi && !isGestureNav) {
-                int absoluteMinNavDp = 600; // Covers 3-button bars up to ~600dp on HyperOS Android 15
+                int absoluteMinNavDp = 800; // Covers 3-button bars up to ~800dp on HyperOS Android 15
                 int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                 if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
             }

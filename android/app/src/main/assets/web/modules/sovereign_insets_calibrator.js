@@ -228,11 +228,11 @@
                            //    paddingBottom is large (> 350) AND actualNavBottom is also large (> 200).
                            //    The native padding matches the real nav bar; in-flow clearance must match native padding
                            //    so content ends above the nav bar.
-                           // 3. Xiaomi defensive floor: paddingBottom ~500-700dp (HyperOS 600dp floor) BUT actualNavBottom < 200dp.
+                           // 3. Xiaomi defensive floor: paddingBottom >= 500dp (HyperOS 800dp floor) BUT actualNavBottom < 200dp.
                            //    The native padding over-reports; use 350px minimum clearance to avoid gap.
-                           //    Range starts at 500dp to avoid overlap with typical IME heights (200-450dp).
+                           //    No upper bound on paddingBottom to cover extreme accessibility scaling (up to 800dp+).
                            var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
-                           var isXiaomiFloor = paddingBottom >= 500 && paddingBottom <= 700 && actualNavBottom < 200;
+                           var isXiaomiFloor = paddingBottom >= 500 && actualNavBottom < 200;
                            var isImeOpen = !isXiaomiFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                            var inflowClearance;
@@ -266,9 +266,9 @@
                         _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom) {
                            // Only expand for IME: paddingBottom >> actualNavBottom (keyboard taller than nav bar)
                            // and not a Xiaomi floor or tall nav bar case.
-                           // Xiaomi floor range: 500-700dp (600dp floor) to avoid IME overlap (200-450dp).
+                           // Xiaomi floor: paddingBottom >= 500dp (HyperOS 800dp floor) with actualNavBottom < 200dp.
                            var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
-                           var isXiaomiFloor = paddingBottom >= 500 && paddingBottom <= 700 && actualNavBottom < 200;
+                           var isXiaomiFloor = paddingBottom >= 500 && actualNavBottom < 200;
                            var isImeOpen = !isXiaomiFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                            if (isImeOpen) {
@@ -282,7 +282,7 @@
              /** Injects CSS variables onto documentElement with !important to override conflicting rules.
                               * Design (Android 15 / Xiaomi edge-to-edge): MainActivity pads the WebView's PARENT
                               * FrameLayout with the FLOORED system-bar insets (including defensive floors for Xiaomi
-                              * HyperOS 3-button nav up to 500dp), so the WebView's layout viewport
+                              * HyperOS 3-button nav up to 800dp), so the WebView's layout viewport
                               * already ends above the status bar, cutout and 3-button nav bar. Native padding
                               * is the single owner of the insets — if CSS re-added them (via --df-safe-top /
                               * --df-safe-bottom / --df-webview-padding-bottom) every dock offset and body
