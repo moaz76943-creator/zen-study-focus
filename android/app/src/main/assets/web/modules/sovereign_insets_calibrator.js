@@ -24,6 +24,7 @@
 
     _hasRealInsets: false,
     _viewportWidth: 0,
+    _viewportHeight: 0,
 
     /** Initializes the calibrator and listener hooks. The native parent padding owns the
          * insets before Android's callback fires, so no CSS fallback inset is needed;
@@ -72,6 +73,7 @@
            }
            if (typeof window !== 'undefined') {
              this._viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
+             this._viewportHeight = window.innerHeight || document.documentElement.clientHeight || 640;
              window.addEventListener('resize', this.onViewportChange.bind(this));
            }
            return true;
@@ -320,6 +322,20 @@
                        // double-counting the Xiaomi 3-button floor already applied in native parent padding.
                        var paddingBottom = insets.paddingBottom || insets.bottom || 120;
                        var inflowClearance = this._computeBottomNavClearance(capsuleHeight, insets.bottom, paddingBottom);
+
+                       // VIEWPORT PROTECTION: Cap inflow clearance to viewport height minus minimum
+                       // content area (200px). If native padding (e.g. 800dp Xiaomi floor) makes the
+                       // viewport very short, an inflow clearance larger than viewport height would push
+                       // the floating stack (Studios pill at ~76px, FAB at ~138px) over content cards.
+                       // The floating stack positions are fixed relative to viewport bottom; body padding
+                       // must leave room for content above them. Cap at viewportHeight - 200px.
+                       if (this._viewportHeight > 0) {
+                         var maxInflowClearance = Math.max(baseClearance, this._viewportHeight - 200);
+                         if (inflowClearance > maxInflowClearance) {
+                           inflowClearance = maxInflowClearance;
+                         }
+                       }
+
                        root.style.setProperty('--df-bottom-nav-clearance', inflowClearance + 'px', 'important');
 
                        // Floating stack expansion: ONLY for IME (keyboard). The floating stack (capsule,
@@ -356,6 +372,7 @@
       // Re-apply insets on orientation change or keyboard toggle
       if (typeof window !== 'undefined') {
         this._viewportWidth = window.innerWidth || document.documentElement.clientWidth || this._viewportWidth;
+        this._viewportHeight = window.innerHeight || document.documentElement.clientHeight || this._viewportHeight;
       }
       this.applyCSSVariables(this.currentInsets);
     },
