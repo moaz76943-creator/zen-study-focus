@@ -883,18 +883,14 @@ async function playCompletionTone(toneKey) {
         const buffer = await window.AudioCore.loadOggBuffer(file);
         if (buffer) {
           // Play as one-shot (no loop) with fast fade-in/out
-          const voice = window.AudioCore.createVoice(buffer, false);
+          // Use VOICE_PEAK_CEILING * level for consistent gain staging
+          const targetGain = Math.max(0.0001, window.AudioCore.VOICE_PEAK_CEILING * tone.level);
+          const voice = window.AudioCore.createVoice(buffer, false, targetGain);
           if (voice) {
             toneVoice = voice;
-            // Scale volume to stay under limiter ceiling
-            const targetGain = Math.max(0.0001, Math.min(1, tone.level * 2) * (window.AudioCore.LIMITER_LINEAR || 0.5));
-            const now = ctx.currentTime;
-            voice.gain.gain.cancelScheduledValues(now);
-            voice.gain.gain.setValueAtTime(0.0001, now);
-            voice.gain.gain.linearRampToValueAtTime(targetGain, now + 0.03);
             // Auto-stop after decay
             const stopAtSec = Math.min(3, Math.max(0.4, tone.decay));
-            voice.source.stop(now + stopAtSec + 0.005);
+            voice.source.stop(ctx.currentTime + stopAtSec + 0.005);
             return;
           }
         }
@@ -5565,14 +5561,10 @@ function createBinauralSource(ctx, presetKey, gainValue = 0.15) {
   if (!buffer) return null;
   // Use AudioCore's voice management for consistent behavior
   if (window.AudioCore && window.AudioCore.createVoice) {
-    const voice = window.AudioCore.createVoice(buffer, true);
+    // Use VOICE_PEAK_CEILING * gainValue for consistent gain staging
+    const targetGain = Math.max(0.0001, window.AudioCore.VOICE_PEAK_CEILING * gainValue);
+    const voice = window.AudioCore.createVoice(buffer, true, targetGain);
     if (voice) {
-      // Scale voice gain to respect limiter ceiling — use proper fade-in from 0.0001
-      const targetGain = gainValue * (window.AudioCore.LIMITER_LINEAR || 0.5);
-      const now = ctx.currentTime;
-      voice.gain.gain.cancelScheduledValues(now);
-      voice.gain.gain.setValueAtTime(0.0001, now);
-      voice.gain.gain.linearRampToValueAtTime(targetGain, now + 0.03);
       // AudioCore tracks this voice internally — no need to add to activeNoiseSources
       return voice;
     }
@@ -5582,8 +5574,9 @@ function createBinauralSource(ctx, presetKey, gainValue = 0.15) {
   source.buffer = buffer;
   source.loop = true;
   const gain = ctx.createGain();
+  const targetGain = Math.max(0.0001, (window.AudioCore ? window.AudioCore.VOICE_PEAK_CEILING : 0.35) * gainValue);
   gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(gainValue, ctx.currentTime + 0.03);
+  gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.03);
   // DC-blocking high-pass filter (40 Hz — protects transducer coils & brown noise rumble)
   const dcBlock = ctx.createBiquadFilter();
   dcBlock.type = 'highpass';
@@ -5975,15 +5968,12 @@ function createOggPlayer(buffer, loop, volume) {
 
   // Prefer AudioCore's voice management (production path — always available in app).
   // AudioCore.createVoice connects to masterGain (start of chain), ensuring
-  // DC-blocking and limiter are applied.
+  // DC-blocking and limiter are applied. Use VOICE_PEAK_CEILING * volume for
+  // consistent gain staging across all audio engines.
   if (window.AudioCore && window.AudioCore.createVoice) {
-    const voice = window.AudioCore.createVoice(buffer, !!loop);
+    const targetGain = Math.max(0.0001, window.AudioCore.VOICE_PEAK_CEILING * volume);
+    const voice = window.AudioCore.createVoice(buffer, !!loop, targetGain);
     if (voice) {
-      const targetGain = volume * (window.AudioCore.LIMITER_LINEAR || 0.5);
-      const now = ctx.currentTime;
-      voice.gain.gain.cancelScheduledValues(now);
-      voice.gain.gain.setValueAtTime(0.0001, now);
-      voice.gain.gain.linearRampToValueAtTime(targetGain, now + 0.03);
       return {
         source: voice.source,
         gain: voice.gain,
@@ -5991,8 +5981,9 @@ function createOggPlayer(buffer, loop, volume) {
         stop() { voice.stop(); },
         setVol(v) {
           if (ctx) {
+            const newTargetGain = Math.max(0.0001, window.AudioCore.VOICE_PEAK_CEILING * v);
             voice.gain.gain.cancelScheduledValues(ctx.currentTime);
-            voice.gain.gain.setTargetAtTime(v * (window.AudioCore.LIMITER_LINEAR || 0.5), ctx.currentTime, 0.03);
+            voice.gain.gain.setTargetAtTime(newTargetGain, ctx.currentTime, 0.03);
           }
         }
       };
@@ -6008,9 +5999,10 @@ function createOggPlayer(buffer, loop, volume) {
   source.buffer = buffer;
   source.loop = !!loop;
   const gain = ctx.createGain();
-  // Fast fade-in: 30ms (AudioCore standard)
+  // Fast fade-in: 30ms (AudioCore standard) — use VOICE_PEAK_CEILING * volume
+  const targetGain = Math.max(0.0001, (window.AudioCore ? window.AudioCore.VOICE_PEAK_CEILING : 0.35) * volume);
   gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.03);
+  gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.03);
   // DC-blocking high-pass filter (40 Hz — protects transducer coils & brown noise rumble)
   const dcBlock = ctx.createBiquadFilter();
   dcBlock.type = 'highpass';
@@ -6046,8 +6038,9 @@ function createOggPlayer(buffer, loop, volume) {
     },
     setVol(v) {
       if (ctx) {
+        const newTargetGain = Math.max(0.0001, (window.AudioCore ? window.AudioCore.VOICE_PEAK_CEILING : 0.35) * v);
         gain.gain.cancelScheduledValues(ctx.currentTime);
-        gain.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
+        gain.gain.setTargetAtTime(newTargetGain, ctx.currentTime, 0.03);
       }
     }
   };

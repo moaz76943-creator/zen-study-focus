@@ -1,7 +1,8 @@
 /**
- * DEEP FOCUS — Modular Audio DSP Subsystem (v2.4)
+ * DEEP FOCUS — Modular Audio DSP Subsystem (v2.5)
  * Uses AudioCore for all Web Audio operations.
  * Zero-static brown noise, seamless looping, gesture-gated, instant stop.
+ * All voices created via AudioCore.createVoice for unified tracking.
  */
 (function() {
   if (typeof window === 'undefined') return;

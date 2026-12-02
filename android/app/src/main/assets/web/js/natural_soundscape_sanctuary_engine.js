@@ -2,8 +2,8 @@
  * DEEP FOCUS — High-Fidelity Natural Soundscape Sanctuary Engine (Mission #180)
  * Realistic Brownian/Pink noise filtering for Rain, Waves, Wind, Campfire, and Streams.
  * CC0 offline buffer preference with instantaneous synthetic fallback. Zero music.
- * v2.4: Uses AudioCore for single shared AudioContext, zero static/hiss, instant stop, gesture-gated.
- * Fixed: this-binding bug in stop() closure, removed dead peak tracking code, fixed catch block syntax.
+ * v2.5: Uses AudioCore for single shared AudioContext, zero static/hiss, instant stop, gesture-gated.
+ * All voices created via AudioCore.createVoice for unified tracking and gain staging.
  */
 (function(root) {
   'use strict';
@@ -131,19 +131,7 @@
 
           // Build complete filter chain BEFORE starting source to avoid clicks/static
           // Chain: source -> shaperFilter -> gain -> AudioCore master output
-          // REMOVED: Per-voice dcBlock — AudioCore's master chain has a 40 Hz DC block.
-          const source = this.ctx.createBufferSource();
-          source.buffer = noiseBuffer;
-          source.loop = true;
-
-          // Per-voice gain (fast ramp for click-free start)
-          // Target gain is VOICE_PEAK_CEILING scaled by volume (0..1).
-          // The buffer's intrinsic peak is ≤0.95, so actual peak ≈ VOICE_PEAK_CEILING * volume * 0.95.
-          const gain = this.ctx.createGain();
-          gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(VOICE_PEAK_CEILING * volume, this.ctx.currentTime + FADE_IN_MS / 1000);
-
-          // Spectral shaping filter based on sound type
+          // REMOVED: Per-voice dcBlock — AudioCore's createVoice adds one, master chain has one.
           const shaperFilter = this.ctx.createBiquadFilter();
           if (bufferType === 'rain') {
             shaperFilter.type = 'lowpass';
@@ -157,51 +145,19 @@
             shaperFilter.frequency.value = 800;
           }
 
-          // Connect chain: source -> shaperFilter -> gain -> master
-          source.connect(shaperFilter);
-          shaperFilter.connect(gain);
-          gain.connect(audioCore.getMasterOutput());
+          // Use AudioCore.createVoice for consistent gain staging, DC blocking, and master connection.
+          // Target gain = VOICE_PEAK_CEILING * volume (0..1)
+          const targetGain = Math.max(0.0001, VOICE_PEAK_CEILING * volume);
+          const voice = audioCore.createVoice(noiseBuffer, true, targetGain, [shaperFilter]);
+          if (!voice) return;
 
           // A new preset = audible audio desired: restore AudioCore's master
           if (audioCore && typeof audioCore.unmuteMaster === 'function') {
             audioCore.unmuteMaster();
           }
 
-          source.start();
-
-          // Stop function with instant fade and full cleanup
-          const FADE_OUT_MS = audioCore ? audioCore.FADE_OUT_MS : 30;
-          const stopCtx = this.ctx; // Capture ctx for closure (this binding fix)
-          function stop() {
-            try {
-              const now = stopCtx.currentTime;
-              const fade = FADE_OUT_MS / 1000;
-              gain.gain.cancelScheduledValues(now);
-              gain.gain.setValueAtTime(gain.gain.value, now);
-              gain.gain.linearRampToValueAtTime(0, now + fade);
-              source.stop(now + fade + 0.005);
-              // Defer disconnect until fade completes via onended
-              source.onended = () => {
-                try { source.disconnect(); } catch (_) {}
-                try { shaperFilter.disconnect(); } catch (_) {}
-                try { gain.disconnect(); } catch (_) {}
-              };
-            } catch (e) {
-              try { source.stop(); } catch (_) {}
-              try { source.disconnect(); } catch (_) {}
-              try { shaperFilter.disconnect(); } catch (_) {}
-              try { gain.disconnect(); } catch (_) {}
-            }
-          }
-
-          // Apply target volume scaled by VOICE_PEAK_CEILING
-          const targetGain = Math.max(0.0001, VOICE_PEAK_CEILING * volume);
-          const now = this.ctx.currentTime;
-          gain.gain.cancelScheduledValues(now);
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(targetGain, now + 0.05);
-
-          this.activeTracks[soundKey] = { voice: { source, gain, stop }, filter: shaperFilter };
+          // Store track with voice reference for stop()
+          this.activeTracks[soundKey] = { voice, filter: shaperFilter };
         }
 
     setVolume(soundKey, volume) {

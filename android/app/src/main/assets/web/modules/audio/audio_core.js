@@ -1,5 +1,5 @@
 /**
- * DEEP FOCUS — Unified Audio Core (v1.0.0)
+ * DEEP FOCUS — Unified Audio Core (v2.0.0)
  * Single source of truth for all Web Audio operations.
  * Guarantees:
  *   - Exactly ONE AudioContext (created only on user gesture)
@@ -293,9 +293,11 @@
         // This gives -12dB/oct slope and dramatically reduces DC drift vs single pole.
         brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
         brown2 = 0.99 * brown2 + brown1 * 0.1;
+        // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
+        // no amplitude variation that breaks seamless loop crossfade.
+        const brownRaw = brown2 * BROWN_NOISE_AMP;
         // Real-time 1st-order DC-blocking highpass: y[n] = α * (y[n-1] + x[n] - x[n-1])
         // This prevents DC accumulation in the leaky integrator chain.
-        const brownRaw = brown2 * BROWN_NOISE_AMP;
         const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
         hpState = hpOut;
         prevInput = brownRaw;
@@ -305,7 +307,15 @@
   }
 
   // ── Voice Management ──────────────────────────────────────────────
-  function createVoice(buffer, loop = true, shapers = null) {
+  /**
+   * Creates a voice with proper gain staging, DC blocking, and master connection.
+   * @param {AudioBuffer} buffer
+   * @param {boolean} loop
+   * @param {number} targetGain - Target gain (0..1) scaled by VOICE_PEAK_CEILING. Default: VOICE_PEAK_CEILING (full volume).
+   * @param {Array<AudioNode>} shapers - Optional shaping nodes (filters, etc.) to insert before gain.
+   * @returns {Object} voice { source, gain, dcBlock, stop }
+   */
+  function createVoice(buffer, loop = true, targetGain = VOICE_PEAK_CEILING, shapers = null) {
     const ctx = getAudioContext();
     if (!ctx || !buffer) return null;
 
@@ -314,78 +324,77 @@
     source.loop = loop;
 
     // Per-voice gain (fast ramp for click-free start)
-    // Target gain is VOICE_PEAK_CEILING — the buffer's intrinsic peak is already
+    // Target gain is scaled by VOICE_PEAK_CEILING — the buffer's intrinsic peak is already
     // limited to ≤0.95 by createSeamlessBuffer/createSeamlessOggBuffer, so the
-    // actual output peak will be ≤ VOICE_PEAK_CEILING * 0.95 ≈ 0.33.
+    // actual output peak will be ≤ targetGain * 0.95.
     // This keeps summed voices well below the master limiter threshold.
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(VOICE_PEAK_CEILING, ctx.currentTime + FADE_IN_MS / 1000);
+    gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + FADE_IN_MS / 1000);
 
     // Per-voice DC block (belt-and-suspenders with master DC block)
-      const dcBlock = ctx.createBiquadFilter();
-      dcBlock.type = 'highpass';
-      dcBlock.frequency.setValueAtTime(DC_BLOCK_HZ, ctx.currentTime);
-      dcBlock.Q.setValueAtTime(0.707, ctx.currentTime);
+    const dcBlock = ctx.createBiquadFilter();
+    dcBlock.type = 'highpass';
+    dcBlock.frequency.setValueAtTime(DC_BLOCK_HZ, ctx.currentTime);
+    dcBlock.Q.setValueAtTime(0.707, ctx.currentTime);
 
-      // Connect: source → dcBlock → [shapers...] → gain → masterGain → (limiter → DC → analyser → dest)
-      let lastNode = source;
-      lastNode.connect(dcBlock);
-      lastNode = dcBlock;
+    // Connect: source → dcBlock → [shapers...] → gain → masterGain → (limiter → DC → analyser → dest)
+    let lastNode = source;
+    lastNode.connect(dcBlock);
+    lastNode = dcBlock;
 
-      if (shapers && shapers.length) {
-        shapers.forEach(s => {
-          lastNode.connect(s);
-          lastNode = s;
-        });
-      }
+    if (shapers && shapers.length) {
+      shapers.forEach(s => {
+        lastNode.connect(s);
+        lastNode = s;
+      });
+    }
 
-      lastNode.connect(gain);
-      gain.connect(getMasterOutput());
+    lastNode.connect(gain);
+    gain.connect(getMasterOutput());
 
-      // Voice start = audible audio is desired: restore the master level that
-      // stopAllVoices/stopAllAudio hard-muted to 0 (instant stop).
-      // getMasterOutput() already called unmuteMaster() which does a click-free 30ms ramp.
-      // Do NOT cancel that ramp here — the smooth ramp prevents clicks on resume.
+    // Voice start = audible audio desired: restore AudioCore's master
+    // getMasterOutput() already called unmuteMaster() which does a click-free 30ms ramp.
+    // Do NOT cancel that ramp here — the smooth ramp prevents clicks on resume.
 
-      source.start();
+    source.start();
 
-      // Stop function with instant fade - uses onended to disconnect AFTER fade completes
-      function stop() {
-        activeVoices.delete(voice);
-        try {
-          const now = ctx.currentTime;
-          const fade = FADE_OUT_MS / 1000;
-          gain.gain.cancelScheduledValues(now);
-          gain.gain.setValueAtTime(gain.gain.value, now);
-          gain.gain.linearRampToValueAtTime(0, now + fade);
-          source.stop(now + fade + 0.005);
-          // Defer disconnect until fade completes via onended — disconnecting immediately
-          // would cut off the scheduled fade ramp and produce a click.
-          // Also disconnect any shapers that were inserted.
-          source.onended = () => {
-            try { source.disconnect(); } catch (_) {}
-            try { dcBlock.disconnect(); } catch (_) {}
-            if (shapers && shapers.length) {
-              shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
-            }
-            try { gain.disconnect(); } catch (_) {}
-          };
-        } catch (e) {
-          try { source.stop(); } catch (_) {}
+    // Stop function with instant fade - uses onended to disconnect AFTER fade completes
+    function stop() {
+      activeVoices.delete(voice);
+      try {
+        const now = ctx.currentTime;
+        const fade = FADE_OUT_MS / 1000;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0, now + fade);
+        source.stop(now + fade + 0.005);
+        // Defer disconnect until fade completes via onended — disconnecting immediately
+        // would cut off the scheduled fade ramp and produce a click.
+        // Also disconnect any shapers that were inserted.
+        source.onended = () => {
           try { source.disconnect(); } catch (_) {}
           try { dcBlock.disconnect(); } catch (_) {}
           if (shapers && shapers.length) {
             shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
           }
           try { gain.disconnect(); } catch (_) {}
+        };
+      } catch (e) {
+        try { source.stop(); } catch (_) {}
+        try { source.disconnect(); } catch (_) {}
+        try { dcBlock.disconnect(); } catch (_) {}
+        if (shapers && shapers.length) {
+          shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
         }
+        try { gain.disconnect(); } catch (_) {}
       }
-
-      const voice = { source, gain, dcBlock, stop };
-      activeVoices.add(voice);
-      return voice;
     }
+
+    const voice = { source, gain, dcBlock, stop };
+    activeVoices.add(voice);
+    return voice;
+  }
 
   function stopAllVoices() {
     // Fast but click-free: fade master over 30ms while voices fade out

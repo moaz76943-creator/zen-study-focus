@@ -1,5 +1,5 @@
 /**
- * DEEP FOCUS — Global Singleton Nature Audio Engine (v632.0.0)
+ * DEEP FOCUS — Global Singleton Nature Audio Engine (v633.0.0)
  * Uses AudioCore for all Web Audio operations.
  * Fixes:
  *   1. Never auto-plays on app startup (user gesture required)
@@ -14,6 +14,8 @@
  *   8. Click-free instant stop: 30ms linear gain ramp before source.stop().
  *   9. .ogg decode failure falls back to procedural pink/brown noise so nature
  *      audio stays reliable offline; HTMLAudio fallback only when Web Audio is absent.
+ *   10. ALL voice creation via AudioCore.createVoice for unified tracking and gain staging.
+ *   11. ALL OGG loading via AudioCore.loadOggBuffer — no duplicate crossfade logic.
  */
 (function (global) {
   'use strict';
@@ -83,85 +85,6 @@
       return audioCore.getMasterOutput();
     }
     return ctx.destination; // Should not happen if AudioCore loaded
-  }
-
-  function makeSeamlessLoop(ctx, buffer) {
-    const sampleRate = ctx.sampleRate;
-    const xfadeSamples = Math.max(1, Math.floor(sampleRate * XFADE_SEC));
-    const numChannels = Math.max(1, buffer.numberOfChannels || 1);
-    const srcLen = buffer.length || (buffer.getChannelData(0) ? buffer.getChannelData(0).length : 1);
-    const finalSize = srcLen;
-
-    if (srcLen <= xfadeSamples) {
-      // Too short to crossfade safely — copy through with DC removal only.
-      const passthrough = ctx.createBuffer(numChannels, finalSize, sampleRate);
-      for (let ch = 0; ch < numChannels; ch++) {
-        passthrough.getChannelData(ch).set(buffer.getChannelData(ch));
-      }
-      return passthrough;
-    }
-
-    // Standard seamless-loop approach (mirrors AudioCore.createSeamlessOggBuffer):
-    // 1. Extend the source with a copy of its head as the tail continuation.
-    // 2. Body = source[0 .. finalSize - xfadeSamples - 1] (head left intact).
-    // 3. Crossfade the original TAIL into the COPIED HEAD in the tail region.
-    // At the loop boundary, finalData[finalSize-1] ≈ copied_head[xfadeSamples-1]
-    // = srcData[xfadeSamples-1], and finalData[0] = srcData[0]. Because the
-    // continuation (copied head) naturally follows the original tail, the loop
-    // point is smooth — no jump, no click, no constant static.
-    const extendedSize = finalSize + xfadeSamples;
-    const extendedBuffer = ctx.createBuffer(numChannels, extendedSize, sampleRate);
-    for (let ch = 0; ch < numChannels; ch++) {
-      const srcData = buffer.getChannelData(ch);
-      const extData = extendedBuffer.getChannelData(ch);
-      extData.set(srcData, 0);
-      for (let i = 0; i < xfadeSamples; i++) extData[finalSize + i] = srcData[i];
-    }
-
-    const finalBuffer = ctx.createBuffer(numChannels, finalSize, sampleRate);
-    for (let ch = 0; ch < numChannels; ch++) {
-      const extData = extendedBuffer.getChannelData(ch);
-      const finalData = finalBuffer.getChannelData(ch);
-
-      // Body: copy main segment (excluding tail region that will be crossfaded)
-      finalData.set(extData.subarray(0, finalSize - xfadeSamples));
-
-      // Crossfade region: blend original tail into copied head
-      const loopStart = finalSize - xfadeSamples;
-      for (let i = 0; i < xfadeSamples; i++) {
-        const t = i / xfadeSamples;
-        const tailSample = extData[loopStart + i];
-        const headSample = extData[finalSize + i];
-        finalData[loopStart + i] = (1 - t) * tailSample + t * headSample;
-      }
-
-      // Post-process: DC removal → peak limiter (attenuate-only) → hard clamp
-      // 1. DC removal
-      let mean = 0;
-      for (let i = 0; i < finalSize; i++) mean += finalData[i];
-      mean /= finalSize;
-      for (let i = 0; i < finalSize; i++) finalData[i] -= mean;
-
-      // 2. Peak limiter: attenuate-only. Never AMPLIFY a quiet loop up to 0.9 —
-      //    that raised the OGG noise floor into constant audible hiss. Only clip
-      //    genuine overshoot above 0.95.
-      let peak = 0;
-      for (let i = 0; i < finalSize; i++) {
-        const a = Math.abs(finalData[i]);
-        if (a > peak) peak = a;
-      }
-      if (peak > 0.95) {
-        const norm = 0.95 / peak;
-        for (let i = 0; i < finalSize; i++) finalData[i] *= norm;
-      }
-
-      // 3. Hard safety clamp
-      for (let i = 0; i < finalSize; i++) {
-        if (finalData[i] > 1.0) finalData[i] = 1.0;
-        else if (finalData[i] < -1.0) finalData[i] = -1.0;
-      }
-    }
-    return finalBuffer;
   }
 
   // ---------- Real noise synthesis (white / pink / brown) ----------
@@ -304,11 +227,15 @@
       return promise;
     }
     // Fallback: direct fetch/decode with local makeSeamlessLoop (legacy path)
+    // NOTE: This path should not be used in production since AudioCore is always loaded.
     const promise = fetch(file)
       .then(function (r) { return r.arrayBuffer(); })
       .then(function (ab) { return ctx.decodeAudioData(ab); })
       .then(function (decoded) {
-        const seamless = makeSeamlessLoop(ctx, decoded);
+        // Use AudioCore's createSeamlessOggBuffer if available, otherwise local
+        const seamless = (audioCore && audioCore.createSeamlessOggBuffer)
+          ? audioCore.createSeamlessOggBuffer(ctx, decoded)
+          : makeSeamlessLoopLegacy(ctx, decoded);
         S.bufferCache[cacheKey] = seamless;
         return seamless;
       })
@@ -319,6 +246,70 @@
       });
     S.bufferLoading[cacheKey] = promise;
     return promise;
+  }
+
+  // Legacy crossfade for fallback path only (should not be used in production)
+  function makeSeamlessLoopLegacy(ctx, buffer) {
+    const sampleRate = ctx.sampleRate;
+    const xfadeSamples = Math.max(1, Math.floor(sampleRate * XFADE_SEC));
+    const numChannels = Math.max(1, buffer.numberOfChannels || 1);
+    const srcLen = buffer.length || (buffer.getChannelData(0) ? buffer.getChannelData(0).length : 1);
+    const finalSize = srcLen;
+
+    if (srcLen <= xfadeSamples) {
+      const passthrough = ctx.createBuffer(numChannels, finalSize, sampleRate);
+      for (let ch = 0; ch < numChannels; ch++) {
+        passthrough.getChannelData(ch).set(buffer.getChannelData(ch));
+      }
+      return passthrough;
+    }
+
+    const extendedSize = finalSize + xfadeSamples;
+    const extendedBuffer = ctx.createBuffer(numChannels, extendedSize, sampleRate);
+    for (let ch = 0; ch < numChannels; ch++) {
+      const srcData = buffer.getChannelData(ch);
+      const extData = extendedBuffer.getChannelData(ch);
+      extData.set(srcData, 0);
+      for (let i = 0; i < xfadeSamples; i++) extData[finalSize + i] = srcData[i];
+    }
+
+    const finalBuffer = ctx.createBuffer(numChannels, finalSize, sampleRate);
+    for (let ch = 0; ch < numChannels; ch++) {
+      const extData = extendedBuffer.getChannelData(ch);
+      const finalData = finalBuffer.getChannelData(ch);
+
+      finalData.set(extData.subarray(0, finalSize - xfadeSamples));
+
+      const loopStart = finalSize - xfadeSamples;
+      for (let i = 0; i < xfadeSamples; i++) {
+        const t = i / xfadeSamples;
+        const tailSample = extData[loopStart + i];
+        const headSample = extData[finalSize + i];
+        finalData[loopStart + i] = (1 - t) * tailSample + t * headSample;
+      }
+
+      // Post-process: DC removal → peak limiter (attenuate-only) → hard clamp
+      let mean = 0;
+      for (let i = 0; i < finalSize; i++) mean += finalData[i];
+      mean /= finalSize;
+      for (let i = 0; i < finalSize; i++) finalData[i] -= mean;
+
+      let peak = 0;
+      for (let i = 0; i < finalSize; i++) {
+        const a = Math.abs(finalData[i]);
+        if (a > peak) peak = a;
+      }
+      if (peak > 0.95) {
+        const norm = 0.95 / peak;
+        for (let i = 0; i < finalSize; i++) finalData[i] *= norm;
+      }
+
+      for (let i = 0; i < finalSize; i++) {
+        if (finalData[i] > 1.0) finalData[i] = 1.0;
+        else if (finalData[i] < -1.0) finalData[i] = -1.0;
+      }
+    }
+    return finalBuffer;
   }
 
   function clearFadeTimers() {
@@ -385,14 +376,8 @@
       if (!buffer) return;
       // Use AudioCore's createVoice for consistent gain staging, DC blocking, and master connection.
       // createVoice handles: per-voice DC block (40 Hz), VOICE_PEAK_CEILING gain, fade-in, master connection.
-      const voice = audioCore.createVoice(buffer, !!loop);
+      const voice = audioCore.createVoice(buffer, !!loop, VOICE_PEAK_CEILING * finalVol(targetVol));
       if (!voice) return;
-      // Scale the voice gain to target volume (createVoice ramps to VOICE_PEAK_CEILING at full volume)
-      const targetGain = Math.max(0.0001, VOICE_PEAK_CEILING * finalVol(targetVol));
-      const now = ctx.currentTime;
-      voice.gain.gain.cancelScheduledValues(now);
-      voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
-      voice.gain.gain.linearRampToValueAtTime(targetGain, now + FADE_IN_SEC);
       S.activeSource = voice.source;
       S.activeGain = voice.gain;
       S.activeDC = voice.dcBlock;
@@ -408,7 +393,7 @@
   }
 
   const SovereignRealAudio = {
-    version: '632.0.0',
+    version: '633.0.0',
     volume: S.volume,
     muted: S.muted,
     cues: {
@@ -515,7 +500,7 @@
   };
 
   global.SovereignAudioSuite = {
-    version: '632.0.0',
+    version: '633.0.0',
     ensureContext: function () {
       // Never throw into lifecycle/visibility handlers: AudioCore.getContext()
       // throws when no user gesture has happened yet.
@@ -528,7 +513,7 @@
   };
 
   global.SovereignAmbientDSP = {
-    version: '632.0.0',
+    version: '633.0.0',
     activeNoiseType: null,
     generateNoiseBuffer: function (type, durationSec, sampleRate) {
       const len = Math.floor(Math.max(1, durationSec || 1) * (sampleRate || 44100));

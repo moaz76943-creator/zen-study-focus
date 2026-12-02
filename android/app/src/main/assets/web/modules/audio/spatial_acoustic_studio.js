@@ -1,7 +1,7 @@
 /**
  * DEEP FOCUS — Exhaustive 3D Spatial Acoustic Studio & 10-Band Parametric EQ
  * Module: modules/audio/spatial_acoustic_studio.js
- * Version: v452.0.0
+ * Version: v453.0.0
  *
  * Zero-static procedural synthesis engine. Every sound source is a pre-rendered
  * AudioBuffer played through BufferSourceNode — no oscillators, no
@@ -64,7 +64,8 @@
       this.sourceNode = null;
       this.analyser = null;
       this.spatialPanner = null;
-      // Gesture detection is handled by AudioCore - no local binding needed
+      this.voiceGain = null;
+      this.activeVoice = null; // Track the AudioCore voice for proper cleanup
 
       this.eqGains = new Array(EQ_FREQUENCIES.length).fill(0);
       this.loadSavedEq();
@@ -180,11 +181,8 @@
       }, 1, false);
     }
 
-  /**
-   /** Ocean: brownian rumble with the shoreline swell baked directly into the
+  /** Ocean: brownian rumble with the shoreline swell baked directly into the
       * buffer, so no LFO node has to be kept alive. Zero-static version.
-      * Uses a bounded leaky-integrator of white noise: no DC drift,
-      * no clipping static, peak-normalized below the limiter ceiling.
       * Uses AudioCore's improved two-pole brown noise generator for better DC rejection.
       */
      generateOceanBuffer(durationSec = 5) {
@@ -291,45 +289,28 @@
       };
     }
 
-    /** Start a looping buffer source through an optional shaping chain. */
+    /** Start a looping buffer source through the EQ/spatial chain using AudioCore.createVoice. */
     _startBufferSource(buffer, shapers) {
-      const source = this.audioCtx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-
-      // Per-voice gain for consistent gain staging with AudioCore.
-      // Buffers are generated at fixed amplitudes (see generators); we use unity gain
-      // here and rely on AudioCore's master volume for overall level control.
+      // Use AudioCore's voice management for consistent gain staging, DC blocking, and master connection.
+      // createVoice handles: per-voice DC block (40 Hz), VOICE_PEAK_CEILING gain, fade-in, master connection.
+      // We use unity gain here (VOICE_PEAK_CEILING) and rely on AudioCore's master volume for overall level control.
       // This preserves the intentional loudness balance between presets.
-      const voiceGain = this.audioCtx.createGain();
-      // Click-free fade-in (30ms, AudioCore standard): prevents an instant
-      // unity-gain onset from producing a click/static transient on voice start.
-      voiceGain.gain.setValueAtTime(0.0001, this.audioCtx.currentTime);
-      voiceGain.gain.linearRampToValueAtTime(1.0, this.audioCtx.currentTime + audioCore.FADE_IN_MS / 1000);
+      const voice = audioCore.createVoice(buffer, true, VOICE_PEAK_CEILING, shapers);
+      if (!voice) return null;
 
-      // Build the chain: source -> shapers -> spatialPanner -> EQ filters -> AudioCore master
-      let lastNode = source;
-      if (shapers && shapers.length) {
-        shapers.forEach(s => {
-          lastNode.connect(s);
-          lastNode = s;
-        });
-      }
-      lastNode.connect(voiceGain);
-      voiceGain.connect(this.spatialPanner);
-      // The EQ chain is already built and connected to AudioCore master output
-      // in buildEqChain. The spatialPanner is the entry point to the EQ chain.
-      // So we just connect source/shapers to spatialPanner.
+      // Store reference for stop()
+      this.activeVoice = voice;
+      this.sourceNode = voice.source;
+      this.voiceGain = voice.gain;
 
       // A new preset = audible audio desired: restore AudioCore's master
+      // createVoice already calls getMasterOutput() which calls unmuteMaster()
+      // But ensure it's called in case of any edge case
       if (audioCore && typeof audioCore.unmuteMaster === 'function') {
         audioCore.unmuteMaster();
       }
 
-      source.start();
-      this.sourceNode = source;
-      this.voiceGain = voiceGain; // Track for potential future volume control
-      return source;
+      return voice.source;
     }
 
     createPinkNoiseSource() {
@@ -374,20 +355,25 @@
     stop() {
       this.isPlaying = false;
 
+      // Stop the AudioCore-tracked voice (handles fade + disconnect)
+      if (this.activeVoice && this.activeVoice.stop) {
+        this.activeVoice.stop();
+        this.activeVoice = null;
+      }
+
+      // Fallback: direct cleanup if voice wasn't tracked
       if (this.sourceNode) {
         const source = this.sourceNode;
         this.sourceNode = null;
         try {
           const now = this.audioCtx.currentTime;
           const fade = FADE_OUT_SEC;
-          // Fade using the voiceGain node to avoid modifying the shared EQ chain.
           if (this.voiceGain) {
             this.voiceGain.gain.cancelScheduledValues(now);
             this.voiceGain.gain.setValueAtTime(this.voiceGain.gain.value, now);
             this.voiceGain.gain.linearRampToValueAtTime(0, now + fade);
           }
           source.stop(now + fade + 0.005);
-          // Clean up after fade completes
           source.onended = () => {
             try { source.disconnect(); } catch (_) {}
             if (this.voiceGain) {
