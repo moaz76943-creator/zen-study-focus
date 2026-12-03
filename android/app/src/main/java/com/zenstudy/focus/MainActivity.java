@@ -228,18 +228,18 @@ public class MainActivity extends AppCompatActivity {
             int minNavPx = Math.round(minNavDp * density);
             if (navBottom < minNavPx) navBottom = minNavPx;
             // ULTIMATE SAFETY NET: On Xiaomi devices with 3-BUTTON NAVIGATION, apply an absolute
-            // minimum floor ONLY when the system misreports the nav bar height as zero or
-            // suspiciously small (< 32dp, gesture handle height), indicating a detection failure.
-            // Normal 3-button bars (Material spec 56dp, typically 80-120dp on Xiaomi HyperOS)
-            // correctly report >= 50dp and use the 100dp floor. Applying 800dp for 56dp bars
-            // destroys the WebView viewport, clipping bottom cards.
+            // minimum floor ONLY when the system COMPLETELY MISSSES the nav bar (reports 0dp),
+            // indicating a total detection failure. Normal 3-button bars (Material spec 56dp,
+            // typically 80-120dp on Xiaomi HyperOS) correctly report >= 50dp and use the 100dp
+            // floor. Under-reporting (e.g. 30dp) is handled by the 100dp floor above.
+            // Applying 800dp for under-reporting destroys the WebView viewport, clipping
+            // bottom cards and causing floating pill (Studios/FAB) overlap.
             if (isXiaomi && !isGestureNav) {
                 int reportedNavBarDp = Math.round(navigationBars.bottom / density);
-                // Apply aggressive floor ONLY for detection failure: 0dp (missing) or
-                // < 32dp (gesture handle height mistaken for nav bar).
-                // 56dp Material 3-button bar correctly uses 100dp floor.
-                if (reportedNavBarDp == 0 || reportedNavBarDp < 32) {
-                    int absoluteMinNavDp = 800; // Safety net for detection failure cases only
+                // Apply aggressive floor ONLY for total detection failure: 0dp (completely missing).
+                // Values > 0 but < 32dp are under-reporting; the 100dp floor handles them.
+                if (reportedNavBarDp == 0) {
+                    int absoluteMinNavDp = 200; // Reasonable floor for total detection failure
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
                 }

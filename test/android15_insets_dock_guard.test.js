@@ -54,9 +54,11 @@ assert.ok(java.includes('Math.max(navBottom, ime.bottom)'),
   'padding bottom must cover max(nav bar, IME)');
 assert.ok(java.includes('isGestureNav ? 32 : 100'),
   'minimum nav-bar fallback (32dp gesture, 100dp 3-button for Xiaomi HyperOS) must be present');
-// Xiaomi 3-button absolute floor increased to 800dp for Android 15 HyperOS
-assert.ok(java.includes('reportedNavBarDp < 32'),
-  'Xiaomi 3-button absolute floor must trigger when reported nav bar < 32dp (gesture handle height, below 3-button spec)');
+// Xiaomi 3-button absolute floor: 200dp for total detection failure (reported 0dp only)
+assert.ok(java.includes('reportedNavBarDp == 0'),
+  'Xiaomi 3-button absolute floor must trigger ONLY when reported nav bar is 0dp (total detection failure)');
+assert.ok(java.includes('absoluteMinNavDp = 200'),
+  'Xiaomi 3-button absolute floor must be 200dp (not 800dp) to avoid viewport destruction');
 assert.ok(java.includes('bothInsetTypesPositive'),
   'Xiaomi detection must check both navigationBars and mandatorySystemGestures positive');
 assert.ok(java.includes('minStatusBarDp = 150'),

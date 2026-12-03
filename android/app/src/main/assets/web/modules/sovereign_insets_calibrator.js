@@ -221,7 +221,7 @@
                            //    paddingBottom is large (> 350) AND actualNavBottom is also large (> 200).
                            //    The native padding matches the real nav bar; in-flow clearance must match native padding
                            //    so content ends above the nav bar.
-                           // 3. Xiaomi defensive floor: paddingBottom >= 500dp (HyperOS 800dp floor) BUT actualNavBottom < 200dp.
+                           // 3. Xiaomi defensive floor: paddingBottom >= 500dp (HyperOS floor) BUT actualNavBottom < 200dp.
                            //    The native padding over-reports; use 350px minimum clearance to avoid gap.
                            //    No upper bound on paddingBottom to cover extreme accessibility scaling (up to 800dp+).
                            var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
@@ -243,6 +243,8 @@
                            }
 
                            // Minimum clearance: HTML fallback for --df-inflow-bottom is 350px; enforce as absolute floor.
+                           // This is the IDEAL clearance for comfortable content spacing. Viewport protection in
+                           // applyCSSVariables will cap it if the viewport is compressed (e.g. by large native padding).
                            return Math.max(baseClearance, inflowClearance, 350);
                          },
 
