@@ -69,8 +69,10 @@
                root.style.setProperty('--df-fab-bottom', fallbackFabBottom + 'px', 'important');
                root.style.setProperty('--df-scratchpad-bottom', fallbackScratchpadBottom + 'px', 'important');
                root.style.setProperty('--df-float-bottom', fallbackStudiosPillBottom + 'px', 'important');
-             }
-           }
+               root.style.setProperty('--df-studios-pill-right-dock', '12px', 'important');
+               root.style.setProperty('--df-scratchpad-left-dock', '24px', 'important');
+               }
+               }
            if (typeof window !== 'undefined') {
              this._viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
              this._viewportHeight = window.innerHeight || document.documentElement.clientHeight || 640;
@@ -363,6 +365,12 @@
 
                        // Dock bottom gap (capsule dock position from viewport bottom)
                        root.style.setProperty('--df-dock-bottom', '12px', 'important');
+
+                       // Studios pill horizontal dock gap from viewport right edge
+                       root.style.setProperty('--df-studios-pill-right-dock', '12px', 'important');
+
+                       // Scratchpad trigger horizontal dock gap from viewport left edge
+                       root.style.setProperty('--df-scratchpad-left-dock', '24px', 'important');
 
                        // Inflow bottom for body padding (resolves to bottom-nav-clearance since webview-padding-bottom is 0)
                        root.style.setProperty('--df-inflow-bottom', inflowClearance + 'px', 'important');
