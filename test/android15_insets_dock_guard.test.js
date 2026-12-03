@@ -55,8 +55,10 @@ assert.ok(java.includes('Math.max(navBottom, ime.bottom)'),
 assert.ok(java.includes('isGestureNav ? 32 : 100'),
   'minimum nav-bar fallback (32dp gesture, 100dp 3-button for Xiaomi HyperOS) must be present');
 // Xiaomi 3-button absolute floor increased to 800dp for Android 15 HyperOS
-assert.ok(java.includes('absoluteMinNavDp = 800'),
-  'Xiaomi 3-button absolute floor must be 800dp');
+assert.ok(java.includes('reportedNavBarDp < 60'),
+  'Xiaomi 3-button absolute floor must trigger when reported nav bar < 60dp (below 3-button spec)');
+assert.ok(java.includes('bothInsetTypesPositive'),
+  'Xiaomi detection must check both navigationBars and mandatorySystemGestures positive');
 assert.ok(java.includes('minStatusBarDp = 150'),
   'status bar minimum floor must be 150dp for large fonts/notches/dynamic island');
 console.log('✔ MainActivity consumes status bar, cutout, 3-button nav bar, gesture handle and IME; parent padding owns the inset; CONSUMED returned to prevent WebView double-padding.');

@@ -181,18 +181,26 @@ public class MainActivity extends AppCompatActivity {
 
             // Xiaomi-specific override: on HyperOS, mandatorySystemGestures.bottom may be > 0 even in 3-button mode,
             // and navigationBars may under-report (report 0 or a small value). We must distinguish:
-            // - Gesture nav: gesture handle ~32dp, navigationBars.bottom == 0 or very small (< 50dp)
-            // - 3-button nav: navigationBars.bottom > 50dp (real 3-button bar height on Xiaomi HyperOS)
-            // If navigationBars.bottom > 50dp on Xiaomi, it's a 3-button bar — apply 800dp floor.
-            // This covers the gap where navigationBars reports a small but non-zero value (32-100dp)
-            // that would otherwise be mistaken for gesture nav.
+            // - Gesture nav: gesture handle ~32dp, navigationBars.bottom == 0 (no 3-button bar)
+            // - 3-button nav: navigationBars.bottom > 0 (reports nav bar height, typically 56-96dp+ on Xiaomi HyperOS)
+            //   but may under-report as a small value (32-100dp) due to HyperOS quirks.
+            // CRITICAL: On Xiaomi, if BOTH navigationBars.bottom > 0 AND mandatorySystemGestures.bottom > 0,
+            // it is ALWAYS 3-button nav (gesture nav has navigationBars.bottom == 0).
+            // Apply 800dp absolute floor when reported height is suspiciously small (< 100dp),
+            // covering all under-reporting cases (0-99dp) for 3-button nav.
             if (isXiaomi) {
                 int navBarHeightPx = navigationBars.bottom;
                 int navBarHeightDp = Math.round(navBarHeightPx / density);
+                boolean bothInsetTypesPositive = hasVisibleNavBar && hasGestureHandle;
                 // 3-button nav bars on Xiaomi HyperOS are typically > 50dp (often 80-96dp+).
-                // Gesture handle is ~32dp. Use 50dp as the threshold.
+                // Gesture handle is ~32dp. Use 50dp as the strong threshold.
                 if (navBarHeightDp > 50) {
-                    // Detected 3-button nav bar on Xiaomi — force 3-button mode for 800dp floor.
+                    // Detected 3-button nav bar on Xiaomi (clear height report) — force 3-button mode.
+                    isGestureNav = false;
+                } else if (bothInsetTypesPositive) {
+                    // Xiaomi quirk: both navigationBars AND mandatorySystemGestures report > 0.
+                    // This ONLY happens on 3-button nav (gesture nav has navigationBars.bottom == 0).
+                    // Treat as 3-button nav regardless of reported height.
                     isGestureNav = false;
                 } else if (hasGestureHandle && !hasVisibleNavBar) {
                     // No visible nav bar but gesture handle present = treat as 3-button nav (misreported 0).
@@ -222,14 +230,18 @@ public class MainActivity extends AppCompatActivity {
             if (navBottom < minNavPx) navBottom = minNavPx;
             // ULTIMATE SAFETY NET: On Xiaomi devices with 3-BUTTON NAVIGATION, apply an absolute
             // minimum floor ONLY when the system misreports the nav bar height as zero or
-            // suspiciously small (< 50dp), indicating a detection failure. On normal Xiaomi
-            // 3-button devices where navigationBars.bottom reports a reasonable height (e.g. 80-120dp),
-            // the standard 100dp floor above is sufficient. Applying 800dp unconditionally
-            // destroys the WebView viewport on typical devices, clipping bottom cards.
+            // suspiciously small (< 60dp, below Material 3-button minimum of 56dp), indicating a
+            // detection failure. On normal Xiaomi 3-button devices where navigationBars.bottom
+            // reports a reasonable height (e.g. 80-120dp), the standard 100dp floor above is
+            // sufficient. Applying 800dp unconditionally destroys the WebView viewport on typical
+            // devices, clipping bottom cards.
             if (isXiaomi && !isGestureNav) {
                 int reportedNavBarDp = Math.round(navigationBars.bottom / density);
-                // Only apply the aggressive floor when detection has failed (0 or < 50dp).
-                if (reportedNavBarDp == 0 || reportedNavBarDp < 50) {
+                // Apply the aggressive floor when detection has failed (0 or < 60dp).
+                // Covers under-reporting cases: 0dp (misreported), 32dp (gesture handle height
+                // mistaken for nav bar), and 40-59dp (partial under-report). Normal 3-button
+                // bars (56dp+) correctly report >= 60dp and use the 100dp floor.
+                if (reportedNavBarDp == 0 || reportedNavBarDp < 60) {
                     int absoluteMinNavDp = 800; // Safety net for detection failure cases only
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
