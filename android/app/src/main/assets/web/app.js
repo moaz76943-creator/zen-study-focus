@@ -5613,7 +5613,7 @@ function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1) {
   const extraSec = SEAMLESS_XFADE_MS / 1000;
   const finalSize = Math.floor(ctx.sampleRate * durationSec);
   const xfadeSamples = Math.max(1, Math.floor(ctx.sampleRate * extraSec));
-  const bufferSize = finalSize + xfadeSamples;
+  const bufferSize = finalSize + 2 * xfadeSamples; // head + body + tail for seamless crossfade
   const totalSec = bufferSize / ctx.sampleRate;
   const tempBuffer = ctx.createBuffer(numChannels, bufferSize, ctx.sampleRate);
   const channelData = [];
@@ -5655,15 +5655,14 @@ function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1) {
   for (let ch = 0; ch < numChannels; ch++) {
     const finalData = finalBuffer.getChannelData(ch);
     const tempChData = channelData[ch];
-    // Copy the main body; the tail samples remain as-is.
-    finalData.set(tempChData.subarray(0, finalSize));
-    // Crossfade the genuine tail continuation into the head so the loop wrap
-    // is click-free. Weighting makes final[0] == tail-start and
-    // final[xfade-1] == head, which is continuous with the generator output
-    // across the loop boundary (temp[finalSize-1] -> temp[finalSize]).
+    // Copy the BODY region (skipping head xfadeSamples, taking finalSize samples)
+    finalData.set(tempChData.subarray(xfadeSamples, xfadeSamples + finalSize));
+    // Crossfade: blend TAIL (after body) into HEAD (start of body) for seamless loop
+    // tail = tempChData[xfadeSamples + finalSize .. xfadeSamples + finalSize + xfadeSamples - 1]
+    // head = tempChData[xfadeSamples .. xfadeSamples + xfadeSamples - 1]
     for (let i = 0; i < xfadeSamples; i++) {
       const t = i / xfadeSamples;
-      finalData[i] = (1 - t) * tempChData[finalSize + i] + t * tempChData[i];
+      finalData[i] = (1 - t) * tempChData[xfadeSamples + finalSize + i] + t * tempChData[xfadeSamples + i];
     }
   }
   return finalBuffer;
