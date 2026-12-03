@@ -1,0 +1,107 @@
+Total languages: 100
+Missing keys total: 0
+English fallbacks total: 1201
+Issue lines: 101
+
+--- ISSUES ---
+1. [RTL] ar is RTL - manual alignment check
+2. ENGLISH FALLBACKS in en: 688 e.g. + Add | + Add Branch | + Add Note to Date
+3. ENGLISH FALLBACKS in es: 6 e.g. Original | Total | min
+4. ENGLISH FALLBACKS in zh: 1 e.g. {0} WPM
+5. ENGLISH FALLBACKS in hi: 1 e.g. {0} WPM
+6. ENGLISH FALLBACKS in fr: 18 e.g. Date | Description | Minutes ({0}-{1})
+7. ENGLISH FALLBACKS in de: 10 e.g. Deep Work | November {0} | Original
+8. ENGLISH FALLBACKS in ru: 2 e.g. {0} WPM | 📥 TXT
+9. ENGLISH FALLBACKS in pt: 9 e.g. Original | Status | Total
+10. ENGLISH FALLBACKS in ja: 1 e.g. {0} WPM
+11. ENGLISH FALLBACKS in id: 10 e.g. Edit | Filter | November {0}
+12. ENGLISH FALLBACKS in tr: 1 e.g. {0} WPM
+13. ENGLISH FALLBACKS in ko: 1 e.g. {0} WPM
+14. ENGLISH FALLBACKS in vi: 2 e.g. {0} WPM | 📥 TXT
+15. ENGLISH FALLBACKS in it: 8 e.g. Sport | Sport: {0} min | Timer
+16. ENGLISH FALLBACKS in bn: 1 e.g. 📥 TXT
+17. [RTL] ur is RTL - manual alignment check
+18. [RTL] fa is RTL - manual alignment check
+19. ENGLISH FALLBACKS in pl: 10 e.g. Reset | Sport | Sport: {0} min
+20. ENGLISH FALLBACKS in nl: 18 e.g. Checklist | Deep work {0}/{1} | Filters
+21. ENGLISH FALLBACKS in th: 1 e.g. {0} WPM
+22. ENGLISH FALLBACKS in sv: 12 e.g. Flashcards | November {0} | Original
+23. ENGLISH FALLBACKS in el: 1 e.g. 📥 TXT
+24. ENGLISH FALLBACKS in cs: 4 e.g. Sport | Sport: {0} min | min
+25. ENGLISH FALLBACKS in ro: 9 e.g. Calendar | Original | Sport
+26. ENGLISH FALLBACKS in hu: 3 e.g. November {0} | Sport | 📥 TXT
+27. ENGLISH FALLBACKS in da: 19 e.g. Flashcards | Multiple choice | Note #{0}
+28. ENGLISH FALLBACKS in fi: 2 e.g. min | 📥 TXT
+29. ENGLISH FALLBACKS in no: 10 e.g. Flashcards | November {0} | Original
+30. ENGLISH FALLBACKS in sk: 4 e.g. November {0} | min | ✨ Mix
+31. ENGLISH FALLBACKS in uk: 1 e.g. 📥 TXT
+32. ENGLISH FALLBACKS in bg: 1 e.g. 📥 TXT
+33. ENGLISH FALLBACKS in hr: 4 e.g. Sport | Sport: {0} min | min
+34. ENGLISH FALLBACKS in sr: 1 e.g. 📥 TXT
+35. ENGLISH FALLBACKS in sl: 3 e.g. November {0} | min | 📥 TXT
+36. ENGLISH FALLBACKS in lt: 1 e.g. 📥 TXT
+37. ENGLISH FALLBACKS in lv: 3 e.g. Progress | min | 📥 TXT
+38. ENGLISH FALLBACKS in et: 5 e.g. November {0} | Sport | Sport: {0} min
+39. ENGLISH FALLBACKS in sw: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+40. ENGLISH FALLBACKS in fil: 23 e.g. Analytics | Checklist | Cool-down stretch.
+41. ENGLISH FALLBACKS in ta: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+42. ENGLISH FALLBACKS in te: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+43. ENGLISH FALLBACKS in mr: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+44. ENGLISH FALLBACKS in gu: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+45. ENGLISH FALLBACKS in kn: 4 e.g. Zen Study Suite | {0} WPM | {0}Hz AMOLED
+46. ENGLISH FALLBACKS in ml: 4 e.g. Zen Study Suite | {0} WPM | {0}Hz AMOLED
+47. ENGLISH FALLBACKS in pa: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+48. ENGLISH FALLBACKS in am: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+49. ENGLISH FALLBACKS in az: 5 e.g. Status | Zen Study Suite | {0} WPM
+50. ENGLISH FALLBACKS in uz: 6 e.g. Import | Sport | Zen Study Suite
+51. ENGLISH FALLBACKS in kk: 4 e.g. Zen Study Suite | {0} WPM | {0}Hz AMOLED
+52. ENGLISH FALLBACKS in ka: 4 e.g. Zen Study Suite | {0} WPM | {0}Hz AMOLED
+53. ENGLISH FALLBACKS in hy: 2 e.g. {0} WPM | 📥 TXT
+54. ENGLISH FALLBACKS in ne: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+55. ENGLISH FALLBACKS in si: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+56. ENGLISH FALLBACKS in my: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+57. ENGLISH FALLBACKS in km: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+58. ENGLISH FALLBACKS in lo: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+59. ENGLISH FALLBACKS in mn: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+60. ENGLISH FALLBACKS in af: 16 e.g. Filters | Medium | November {0}
+61. ENGLISH FALLBACKS in sq: 6 e.g. Sport | Sport: {0} min | min
+62. ENGLISH FALLBACKS in eu: 4 e.g. min | {0} WPM | {0}Hz AMOLED
+63. ENGLISH FALLBACKS in ca: 10 e.g. Intervals {0}/{1} | Notes | Original
+64. ENGLISH FALLBACKS in gl: 7 e.g. Total | min | subvocal
+65. ENGLISH FALLBACKS in is: 5 e.g. Sun | Sun {0}-{1}-{2} | {0} WPM
+66. ENGLISH FALLBACKS in ga: 5 e.g. Stop | {0} WPM | {0}Hz AMOLED
+67. ENGLISH FALLBACKS in mk: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+68. ENGLISH FALLBACKS in mt: 22 e.g. Flashcards | Preview | Progress
+69. ENGLISH FALLBACKS in cy: 5 e.g. Tag | {0} WPM | {0}Hz AMOLED
+70. ENGLISH FALLBACKS in be: 2 e.g. {0} WPM | 📥 TXT
+71. ENGLISH FALLBACKS in bs: 9 e.g. Filter | Original | Sport
+72. ENGLISH FALLBACKS in ky: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+73. ENGLISH FALLBACKS in tg: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+74. ENGLISH FALLBACKS in tk: 6 e.g. Sport | Sport: {0} min | min
+75. ENGLISH FALLBACKS in ps: 1 e.g. {0}Hz AMOLED
+76. [RTL] ps is RTL - manual alignment check
+77. ENGLISH FALLBACKS in ku: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+78. ENGLISH FALLBACKS in so: 4 e.g. Timer | {0} WPM | {0}Hz AMOLED
+79. ENGLISH FALLBACKS in ha: 5 e.g. min | {0} WPM | {0}Hz AMOLED
+80. ENGLISH FALLBACKS in yo: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+81. ENGLISH FALLBACKS in ig: 4 e.g. Timer | {0} WPM | {0}Hz AMOLED
+82. ENGLISH FALLBACKS in zu: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+83. ENGLISH FALLBACKS in xh: 6 e.g. Type LaTeX or formula (e.g. x = \frac{-b \pm \sqrt{b^{0} - {1}ac}}{{2}a})... | {0} WPM | {0}Hz AMOLED
+84. ENGLISH FALLBACKS in sn: 4 e.g. Timer | {0} WPM | {0}Hz AMOLED
+85. ENGLISH FALLBACKS in st: 5 e.g. Timer | min | {0} WPM
+86. ENGLISH FALLBACKS in tn: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
+87. ENGLISH FALLBACKS in rw: 5 e.g. Timer | min | {0} WPM
+88. ENGLISH FALLBACKS in mg: 4 e.g. min | {0} WPM | {0}Hz AMOLED
+89. ENGLISH FALLBACKS in ny: 4 e.g. Timer | {0} WPM | {0}Hz AMOLED
+90. ENGLISH FALLBACKS in eo: 4 e.g. min | {0} WPM | {0}Hz AMOLED
+91. ENGLISH FALLBACKS in la: 6 e.g. Medium | Status | min
+92. ENGLISH FALLBACKS in gd: 5 e.g. Tag | Type LaTeX or formula (e.g. x = \frac{-b \pm \sqrt{b^{0} - {1}ac}}{{2}a})... | {0} WPM
+93. ENGLISH FALLBACKS in co: 8 e.g. Flashcards | Sport | Sport: {0} min
+94. ENGLISH FALLBACKS in fy: 7 e.g. Sport | Sport: {0} min | Timer
+95. ENGLISH FALLBACKS in haw: 6 e.g. Nature | min | {0} WPM
+96. ENGLISH FALLBACKS in hmn: 4 e.g. Timer | {0} WPM | {0}Hz AMOLED
+97. ENGLISH FALLBACKS in sm: 8 e.g. Zen Study Suite | e.g., Action Potential, Dijkstra Algorithm, Photosynthesis, SVD... | min
+98. ENGLISH FALLBACKS in su: 10 e.g. Reset | Status | Tag
+99. ENGLISH FALLBACKS in jv: 6 e.g. Reset | Timer | {0} WPM
+100. ENGLISH FALLBACKS in ms: 12 e.g. Edit | Import | November {0}
+101. ENGLISH FALLBACKS in om: 3 e.g. {0} WPM | {0}Hz AMOLED | 📥 TXT
