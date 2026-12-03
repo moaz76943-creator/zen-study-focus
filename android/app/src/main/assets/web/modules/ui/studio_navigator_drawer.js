@@ -560,7 +560,8 @@
             // and park the pill at the very edge. A constant 12px guarantees a visible gap on all devices
             // including Xiaomi HyperOS where display-cutout right may be 0 but the pill must not touch
             // the screen bezel or overlap the centred .app-shell content box.
-            pill.style.right = "12px";
+            // Use calibrator variable for horizontal dock position: --df-studios-pill-right-dock (12px default).
+            pill.style.right = "var(--df-studios-pill-right-dock, 12px)";
             pill.style.left = "auto";
             pill.style.transform = "none";
             // High contrast on AMOLED/dark content; WCAG-large text, 48px tap target.
