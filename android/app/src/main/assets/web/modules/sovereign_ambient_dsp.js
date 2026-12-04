@@ -44,7 +44,7 @@
   const BROWN_NOISE_AMP = (audioCore && audioCore.BROWN_NOISE_AMP) ? audioCore.BROWN_NOISE_AMP : 0.020;
   const WHITE_NOISE_AMP = audioCore ? audioCore.WHITE_NOISE_AMP : 0.05;
   const PINK_NOISE_AMP = audioCore ? audioCore.PINK_NOISE_AMP : 0.065;
-  const DC_BLOCK_HZ = audioCore ? audioCore.DC_BLOCK_HZ : 40;
+  const DC_BLOCK_HZ = audioCore ? audioCore.MASTER_DC_BLOCK_HZ : 60;
   const VOICE_PEAK_CEILING = audioCore ? audioCore.VOICE_PEAK_CEILING : 0.25;
   const LIMITER_LINEAR = audioCore ? audioCore.LIMITER_LINEAR : Math.pow(10, -6/20);
 

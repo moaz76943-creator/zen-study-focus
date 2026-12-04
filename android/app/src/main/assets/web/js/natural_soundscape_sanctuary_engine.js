@@ -17,7 +17,7 @@
   const VOICE_PEAK_CEILING = audioCore ? audioCore.VOICE_PEAK_CEILING : 0.25;
   const FADE_IN_MS = audioCore ? audioCore.FADE_IN_MS : 30;
   const FADE_OUT_MS = audioCore ? audioCore.FADE_OUT_MS : 30;
-  const DC_BLOCK_HZ = audioCore ? audioCore.DC_BLOCK_HZ : 40;
+  const DC_BLOCK_HZ = audioCore ? audioCore.MASTER_DC_BLOCK_HZ : 60;
 
   // Get the single shared master AudioContext (created only on user gesture)
   function getSharedContext() {

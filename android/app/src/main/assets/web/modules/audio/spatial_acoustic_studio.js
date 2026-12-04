@@ -42,8 +42,8 @@
   const audioCore = typeof window !== 'undefined' ? window.AudioCore : null;
   const FADE_OUT_SEC = audioCore ? audioCore.FADE_OUT_MS / 1000 : 0.03;
   const XFADE_MS = audioCore ? audioCore.XFADE_MS : 50;
-  const DC_BLOCK_HZ = (audioCore && audioCore.DC_BLOCK_HZ) ? audioCore.DC_BLOCK_HZ : 40;
-  const DC_BLOCK_Q = (audioCore && audioCore.DC_BLOCK_Q) ? audioCore.DC_BLOCK_Q : 1.0;
+  const DC_BLOCK_HZ = (audioCore && audioCore.MASTER_DC_BLOCK_HZ) ? audioCore.MASTER_DC_BLOCK_HZ : 60;
+  const DC_BLOCK_Q = (audioCore && audioCore.MASTER_DC_BLOCK_Q) ? audioCore.MASTER_DC_BLOCK_Q : 0.7071;
   const BROWN_POLE = audioCore ? audioCore.BROWN_POLE : 0.997;
   const BROWN_GAIN = audioCore ? audioCore.BROWN_GAIN : 0.4;
   const WHITE_NOISE_AMP = audioCore ? audioCore.WHITE_NOISE_AMP : 0.05;
@@ -228,16 +228,17 @@
        }, 1, false);
      }
 
-  /** Binaural beat baked into a stereo buffer (leftHz, rightHz). Uses AudioCore's createSeamlessBuffer for zero-click loops. */
+  /** Binaural beat baked into a stereo buffer (leftHz, rightHz). Uses AudioCore's createPeriodicBuffer for zero-click loops (exact integer cycles, no crossfade). */
   generateBinauralBuffer(presetKey = 'gamma_40hz') {
     const preset = BINAURAL_PRESETS[presetKey];
     if (!preset) return null;
 
     const ctx = this.initAudioContext();
-    if (!audioCore || !audioCore.createSeamlessBuffer) return null;
+    if (!audioCore || !audioCore.createPeriodicBuffer) return null;
 
-    // Use createSeamlessBuffer for proper DC removal, peak limiting, clamp, and crossfade
-    return audioCore.createSeamlessBuffer(ctx, preset.durationSec, (channelData, sampleRate, totalSec) => {
+    // Use createPeriodicBuffer for periodic signals — exact integer cycles, NO crossfade.
+    // The BINAURAL_PRESETS durations are chosen so all frequencies complete integer cycles.
+    return audioCore.createPeriodicBuffer(ctx, preset.durationSec, (channelData, sampleRate, totalSec) => {
       const left = channelData[0];
       const right = channelData[1];
       const bufferSize = Math.floor(sampleRate * totalSec);
@@ -245,13 +246,13 @@
       const amp = 0.18;
       const TWO_PI = Math.PI * 2;
       // Sine waves have zero DC offset by construction — no DC block needed.
-      // But createSeamlessBuffer will still apply DC removal, peak limiting, clamp, and crossfade for safety.
+      // createPeriodicBuffer still applies DC removal, peak limiting, clamp for safety.
       for (let i = 0; i < bufferSize; i++) {
         const t = i / sampleRate;
         left[i] = Math.sin(TWO_PI * preset.leftHz * t) * amp;
         right[i] = Math.sin(TWO_PI * preset.rightHz * t) * amp;
       }
-    }, 2, false);
+    }, 2);
   }
 
   /** @deprecated Use generateBinauralBuffer('gamma_40hz') */
@@ -298,11 +299,16 @@
 
     /** Start a looping buffer source through the EQ/spatial chain using AudioCore.createVoice. */
     _startBufferSource(buffer, shapers) {
+      // Route voice through AcousticStudio's EQ/spatial chain (spatialPanner → EQ → masterGain)
+      // instead of directly to masterGain. This enables 10-band EQ and HRTF spatialization.
+      // The spatialPanner is the entry point of our chain.
+      const destination = this.spatialPanner || (audioCore ? audioCore.getMasterOutput() : null);
+      if (!destination) return null;
+
       // Use AudioCore's voice management for consistent gain staging, DC blocking, and master connection.
       // createVoice handles: per-voice DC block (40 Hz), VOICE_PEAK_CEILING gain, fade-in, master connection.
-      // We use unity gain here (VOICE_PEAK_CEILING) and rely on AudioCore's master volume for overall level control.
-      // This preserves the intentional loudness balance between presets.
-      const voice = audioCore.createVoice(buffer, true, VOICE_PEAK_CEILING, shapers);
+      // We pass our spatialPanner as destination so the signal flows: source → shapers → gain → spatialPanner → EQ → masterGain
+      const voice = audioCore.createVoice(buffer, true, VOICE_PEAK_CEILING, shapers, destination);
       if (!voice) return null;
 
       // Store reference for stop()

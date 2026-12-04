@@ -75,16 +75,18 @@ check('Master mute on hidden tab', () => {
   assert(!autoUnmuteOnVisible.test(appJs), 'Must NOT have visibilitychange handler that auto-unmutes on visible tab');
 });
 
-// 3. DC block at 40Hz
-check('DC block at 40Hz in AudioCore', () => {
+// 3. DC block at 60Hz (two cascaded stages = 4th order, -24dB/octave)
+// Combined with brown noise generator's real-time 60Hz HP (two 1st-order = -12dB/octave)
+// gives -36dB/octave rolloff below 60Hz, eliminating sub-bass rumble.
+check('DC block at 60Hz in AudioCore', () => {
   const audioCore = fs.readFileSync(AUDIO_CORE, 'utf8');
-  assert(audioCore.includes('DC_BLOCK_HZ = 40'), 'AudioCore DC_BLOCK_HZ must be 40');
+  assert(audioCore.includes('MASTER_DC_BLOCK_HZ = 60'), 'AudioCore MASTER_DC_BLOCK_HZ must be 60');
 });
 
-check('DC block at 40Hz in spatial_acoustic_studio', () => {
+check('DC block at 60Hz in spatial_acoustic_studio', () => {
   const spatial = fs.readFileSync(SPATIAL_STUDIO, 'utf8');
-  assert(spatial.includes('DC_BLOCK_HZ'), 'spatial_acoustic_studio must reference DC_BLOCK_HZ');
-  assert(spatial.includes(': 40'), 'spatial_acoustic_studio must default DC_BLOCK_HZ to 40');
+  assert(spatial.includes('MASTER_DC_BLOCK_HZ'), 'spatial_acoustic_studio must reference MASTER_DC_BLOCK_HZ');
+  assert(spatial.includes(': 60'), 'spatial_acoustic_studio must default DC_BLOCK_HZ to 60');
 });
 
 // 4. Truly instant stop in AudioCore (synchronous disconnect, no setTimeout deferral)

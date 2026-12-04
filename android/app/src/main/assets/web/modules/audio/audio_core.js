@@ -20,8 +20,11 @@
   const XFADE_MS = 50;                                         // crossfade for seamless loops (increased from 20ms for brown noise low-freq continuity)
   const FADE_IN_MS = 30;                                       // fast click-free onset
   const FADE_OUT_MS = 30;                                      // instant stop
-  const DC_BLOCK_HZ = 40;                                      // protects transducer coils & brown noise rumble
-  const DC_BLOCK_Q = 1.0;                                      // steeper rolloff (was 0.707) — avoids resonance from cascaded stages
+  // Master DC block: two cascaded 2nd-order highpass @ 60Hz = 4th order (-24dB/octave).
+  // Matches brown noise generator's real-time 60Hz HP (two 1st-order = -12dB/octave)
+  // for combined -36dB/octave rolloff below 60Hz, eliminating sub-bass rumble.
+  const MASTER_DC_BLOCK_HZ = 60;
+  const MASTER_DC_BLOCK_Q = 0.7071; // Butterworth Q for maximally flat passband
   const BROWN_POLE = 0.997;                                    // leakier = less DC drift
   const BROWN_GAIN = 0.4;                                      // input gain for brown noise
   // Fixed output scale — reduced from 0.045 for extra headroom against
@@ -48,7 +51,8 @@
   let gestureReceived = false;
   let masterGain = null;
   let masterLimiter = null;
-  let masterDCBlock = null;
+  let masterDCBlock1 = null;
+  let masterDCBlock2 = null;
   let analyser = null;
   // User-chosen master volume (0..1). The master chain is hard-muted to 0 by
   // stopAllVoices/muteMaster; every re-open path must restore THIS value, not a
@@ -125,22 +129,30 @@
     masterLimiter.attack.setValueAtTime(0.001, ctx.currentTime);
     masterLimiter.release.setValueAtTime(0.1, ctx.currentTime);
 
-    // Global DC block (catches any residual DC from any voice)
-    // Uses Q=1.0 for steeper rolloff without resonance from cascaded stages
-    // (per-voice DC blocks removed — rely on master + generator real-time DC rejection)
-    masterDCBlock = ctx.createBiquadFilter();
-    masterDCBlock.type = 'highpass';
-    masterDCBlock.frequency.setValueAtTime(DC_BLOCK_HZ, ctx.currentTime);
-    masterDCBlock.Q.setValueAtTime(DC_BLOCK_Q, ctx.currentTime);
+    // Global DC block: TWO cascaded 2nd-order highpass @ 60Hz (Butterworth Q=0.7071)
+    // = 4th order (-24dB/octave). Combined with brown noise generator's real-time
+    // 60Hz HP (two 1st-order = -12dB/octave) gives -36dB/octave rolloff below 60Hz,
+    // eliminating sub-bass rumble that previously leaked through single-stage DC block.
+    // First stage
+    masterDCBlock1 = ctx.createBiquadFilter();
+    masterDCBlock1.type = 'highpass';
+    masterDCBlock1.frequency.setValueAtTime(MASTER_DC_BLOCK_HZ, ctx.currentTime);
+    masterDCBlock1.Q.setValueAtTime(MASTER_DC_BLOCK_Q, ctx.currentTime);
+    // Second stage
+    masterDCBlock2 = ctx.createBiquadFilter();
+    masterDCBlock2.type = 'highpass';
+    masterDCBlock2.frequency.setValueAtTime(MASTER_DC_BLOCK_HZ, ctx.currentTime);
+    masterDCBlock2.Q.setValueAtTime(MASTER_DC_BLOCK_Q, ctx.currentTime);
 
     // Analyser for visualizers
     analyser = ctx.createAnalyser();
     analyser.fftSize = 64;
 
-    // Chain: masterGain → limiter → DC block → analyser → destination
+    // Chain: masterGain → limiter → DC block 1 → DC block 2 → analyser → destination
     masterGain.connect(masterLimiter);
-    masterLimiter.connect(masterDCBlock);
-    masterDCBlock.connect(analyser);
+    masterLimiter.connect(masterDCBlock1);
+    masterDCBlock1.connect(masterDCBlock2);
+    masterDCBlock2.connect(analyser);
     analyser.connect(ctx.destination);
   }
 
@@ -161,11 +173,11 @@
    * @param {number} durationSec - final loop duration
    * @param {Function} generatorFn(channelData, sampleRate, totalSec) - fills temp buffer
    * @param {number} numChannels - 1 (mono) or 2 (stereo)
-   * @param {boolean} normalize - DEPRECATED: attenuate-only peak limiter now ALWAYS runs
-   *    (never amplifies; only catches genuine overshoot from leaky integrators etc.)
+   * @param {Object} options - { crossfade: boolean (default true), normalize: deprecated }
    * @returns {AudioBuffer} ready for BufferSourceNode.loop = true
    */
-  function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, normalize = true) {
+  function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, options = {}) {
+    const { crossfade = true } = options;
     const extraSec = XFADE_MS / 1000;
     const finalSize = Math.floor(ctx.sampleRate * durationSec);
     const xfadeSamples = Math.max(1, Math.floor(ctx.sampleRate * extraSec));
@@ -211,12 +223,6 @@
       }
     }
 
-    // 4. Seamless-loop crossfade — blends the LAST xfadeSamples of the body
-    //    with the FIRST xfadeSamples of the body (indices 0..xfadeSamples-1).
-    //    At i = xfadeSamples-1 (t≈1): finalData[finalSize-1] ≈ body_head[xfadeSamples-1].
-    //    Loop boundary: finalData[finalSize-1] (≈ head[xfadeSamples-1]) → finalData[0] (head[0]).
-    //    For noise with correlation time << xfadeSamples, this jump is inaudible.
-    //    This is the standard technique for seamless stochastic looping.
     const finalBuffer = ctx.createBuffer(numChannels, finalSize, ctx.sampleRate);
     for (let ch = 0; ch < numChannels; ch++) {
       const finalData = finalBuffer.getChannelData(ch);
@@ -225,24 +231,85 @@
       // Main body: tempData[xfadeSamples .. xfadeSamples + finalSize - 1]
       finalData.set(tempData.subarray(xfadeSamples, xfadeSamples + finalSize));
 
-      // Crossfade the tail (last xfadeSamples of body) into the head (first xfadeSamples of body).
-      // body_tail[i] = tempData[xfadeSamples + finalSize - xfadeSamples + i] = body[finalSize-xfadeSamples+i]
-      // body_head[i] = tempData[xfadeSamples + i] = body[i]
-      for (let i = 0; i < xfadeSamples; i++) {
-        const t = i / xfadeSamples;
-        const tailSample = tempData[xfadeSamples + finalSize - xfadeSamples + i]; // body[finalSize-xfadeSamples+i]
-        const headSample = tempData[xfadeSamples + i];                             // body[i]
-        finalData[finalSize - xfadeSamples + i] = (1 - t) * tailSample + t * headSample;
+      if (crossfade) {
+        // 4. Seamless-loop crossfade — blends the LAST xfadeSamples of the body
+        //    with the FIRST xfadeSamples of the body (indices 0..xfadeSamples-1).
+        //    At i = xfadeSamples-1 (t≈1): finalData[finalSize-1] ≈ body_head[xfadeSamples-1].
+        //    Loop boundary: finalData[finalSize-1] (≈ head[xfadeSamples-1]) → finalData[0] (head[0]).
+        //    For noise with correlation time << xfadeSamples, this jump is inaudible.
+        //    This is the standard technique for seamless stochastic looping.
+        //    For periodic signals (sine waves), crossfade is DISABLED via options.crossfade=false
+        //    because the buffer is generated with exact integer cycles — the natural
+        //    loop boundary (end → start) is already phase-continuous.
+        for (let i = 0; i < xfadeSamples; i++) {
+          const t = i / xfadeSamples;
+          const tailSample = tempData[xfadeSamples + finalSize - xfadeSamples + i]; // body[finalSize-xfadeSamples+i]
+          const headSample = tempData[xfadeSamples + i];                             // body[i]
+          finalData[finalSize - xfadeSamples + i] = (1 - t) * tailSample + t * headSample;
+        }
       }
+      // If crossfade=false, the buffer ends at finalSize-1 and loops to 0 naturally.
+      // The generator MUST produce exact integer cycles for this to be click-free.
 
-      // 5. Zero-mean after crossfade — guarantee no static/hiss at the loop
-      //    boundary caused by any residual DC offset in the blended region.
+      // 5. Zero-mean after crossfade (or after body copy if no crossfade) — guarantee no
+      //    static/hiss at the loop boundary caused by any residual DC offset.
       let finalMean = 0;
       for (let i = 0; i < finalSize; i++) finalMean += finalData[i];
       finalMean /= finalSize;
       for (let i = 0; i < finalSize; i++) finalData[i] -= finalMean;
     }
     return finalBuffer;
+  }
+
+  /**
+   * Creates a seamless buffer for periodic signals (sine waves, binaural beats).
+   * Generates exact integer cycles over durationSec — NO crossfade needed because
+   * the natural loop boundary (end → start) is phase-continuous.
+   * @param {AudioContext} ctx
+   * @param {number} durationSec - must be chosen so all frequencies complete integer cycles
+   * @param {Function} generatorFn(channelData, sampleRate, totalSec) - fills buffer (no extra head/tail)
+   * @param {number} numChannels - 1 (mono) or 2 (stereo)
+   * @returns {AudioBuffer} ready for BufferSourceNode.loop = true
+   */
+  function createPeriodicBuffer(ctx, durationSec, generatorFn, numChannels = 1) {
+    const finalSize = Math.floor(ctx.sampleRate * durationSec);
+    const buffer = ctx.createBuffer(numChannels, finalSize, ctx.sampleRate);
+    const channelData = [];
+    for (let ch = 0; ch < numChannels; ch++) {
+      channelData.push(buffer.getChannelData(ch));
+    }
+
+    // Generate exactly durationSec of audio — no extra head/tail for crossfade
+    generatorFn(channelData, ctx.sampleRate, durationSec);
+
+    // Post-process: DC removal → peak limiter (attenuate-only) → hard clamp
+    for (let ch = 0; ch < numChannels; ch++) {
+      const data = channelData[ch];
+
+      // 1. DC removal
+      let mean = 0;
+      for (let i = 0; i < finalSize; i++) mean += data[i];
+      mean /= finalSize;
+      for (let i = 0; i < finalSize; i++) data[i] -= mean;
+
+      // 2. Peak limiter: attenuate-only
+      let peak = 0;
+      for (let i = 0; i < finalSize; i++) {
+        const a = Math.abs(data[i]);
+        if (a > peak) peak = a;
+      }
+      if (peak > 0.95) {
+        const norm = 0.95 / peak;
+        for (let i = 0; i < finalSize; i++) data[i] *= norm;
+      }
+
+      // 3. Hard safety clamp
+      for (let i = 0; i < finalSize; i++) {
+        if (data[i] > 1.0) data[i] = 1.0;
+        else if (data[i] < -1.0) data[i] = -1.0;
+      }
+    }
+    return buffer;
   }
 
   // ── Noise Generators ──────────────────────────────────────────────
@@ -320,89 +387,91 @@
 
   // ── Voice Management ──────────────────────────────────────────────
   /**
-   * Creates a voice with proper gain staging and master connection.
-   * Per-voice DC block REMOVED — rely on master chain DC block (Q=1.0 @ 40Hz)
-   * and generator real-time DC rejection (brown noise) + createSeamlessBuffer
-   * post-process DC removal. Cascaded highpass stages caused phase distortion
-   * and audible artifacts at loop boundaries.
-   * @param {AudioBuffer} buffer
-   * @param {boolean} loop
-   * @param {number} targetGain - Target gain (0..1) scaled by VOICE_PEAK_CEILING. Default: VOICE_PEAK_CEILING (full volume).
-   * @param {Array<AudioNode>} shapers - Optional shaping nodes (filters, etc.) to insert before gain.
-   * @returns {Object} voice { source, gain, stop }
-   */
-  function createVoice(buffer, loop = true, targetGain = VOICE_PEAK_CEILING, shapers = null) {
-    const ctx = getAudioContext();
-    if (!ctx || !buffer) return null;
+   /** Creates a voice with proper gain staging and master connection.
+    * Per-voice DC block REMOVED — rely on master chain DC block (Q=1.0 @ 40Hz)
+    * and generator real-time DC rejection (brown noise) + createSeamlessBuffer
+    * post-process DC removal. Cascaded highpass stages caused phase distortion
+    * and audible artifacts at loop boundaries.
+    * @param {AudioBuffer} buffer
+    * @param {boolean} loop
+    * @param {number} targetGain - Target gain (0..1) scaled by VOICE_PEAK_CEILING. Default: VOICE_PEAK_CEILING (full volume).
+    * @param {Array<AudioNode>} shapers - Optional shaping nodes (filters, etc.) to insert before gain.
+    * @param {AudioNode} destination - Optional destination node (default: masterGain via getMasterOutput).
+    * @returns {Object} voice { source, gain, stop }
+    */
+   function createVoice(buffer, loop = true, targetGain = VOICE_PEAK_CEILING, shapers = null, destination = null) {
+     const ctx = getAudioContext();
+     if (!ctx || !buffer) return null;
 
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = loop;
+     const source = ctx.createBufferSource();
+     source.buffer = buffer;
+     source.loop = loop;
 
-    // Per-voice gain (fast ramp for click-free start)
-    // Target gain is scaled by VOICE_PEAK_CEILING — the buffer's intrinsic peak is already
-    // limited to ≤0.95 by createSeamlessBuffer/createSeamlessOggBuffer, so the
-    // actual output peak will be ≤ targetGain * 0.95.
-    // This keeps summed voices well below the master limiter threshold.
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + FADE_IN_MS / 1000);
+     // Per-voice gain (fast ramp for click-free start)
+     // Target gain is scaled by VOICE_PEAK_CEILING — the buffer's intrinsic peak is already
+     // limited to ≤0.95 by createSeamlessBuffer/createSeamlessOggBuffer, so the
+     // actual output peak will be ≤ targetGain * 0.95.
+     // This keeps summed voices well below the master limiter threshold.
+     const gain = ctx.createGain();
+     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+     gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + FADE_IN_MS / 1000);
 
-    // Connect: source → [shapers...] → gain → masterGain → (limiter → DC → analyser → dest)
-    // NO per-voice dcBlock — master chain has a single high-quality DC block (Q=1.0 @ 40Hz)
-    // and generators apply real-time DC rejection + createSeamlessBuffer post-process removal.
-    let lastNode = source;
+     // Connect: source → [shapers...] → gain → destination (or masterGain)
+     // NO per-voice dcBlock — master chain has a single high-quality DC block (Q=1.0 @ 40Hz)
+     // and generators apply real-time DC rejection + createSeamlessBuffer post-process removal.
+     let lastNode = source;
 
-    if (shapers && shapers.length) {
-      shapers.forEach(s => {
-        lastNode.connect(s);
-        lastNode = s;
-      });
-    }
+     if (shapers && shapers.length) {
+       shapers.forEach(s => {
+         lastNode.connect(s);
+         lastNode = s;
+       });
+     }
 
-    lastNode.connect(gain);
-    gain.connect(getMasterOutput());
+     lastNode.connect(gain);
+     const dest = destination || getMasterOutput();
+     gain.connect(dest);
 
-    // Voice start = audible audio desired: restore AudioCore's master
-    // getMasterOutput() already called unmuteMaster() which does a click-free 30ms ramp.
-    // Do NOT cancel that ramp here — the smooth ramp prevents clicks on resume.
+     // Voice start = audible audio desired: restore AudioCore's master
+     // getMasterOutput() already called unmuteMaster() which does a click-free 30ms ramp.
+     // Do NOT cancel that ramp here — the smooth ramp prevents clicks on resume.
 
-    source.start();
+     source.start();
 
-    // Stop function with instant fade - uses onended to disconnect AFTER fade completes
-    function stop() {
-      activeVoices.delete(voice);
-      try {
-        const now = ctx.currentTime;
-        const fade = FADE_OUT_MS / 1000;
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setValueAtTime(gain.gain.value, now);
-        gain.gain.linearRampToValueAtTime(0, now + fade);
-        source.stop(now + fade + 0.005);
-        // Defer disconnect until fade completes via onended — disconnecting immediately
-        // would cut off the scheduled fade ramp and produce a click.
-        // Also disconnect any shapers that were inserted.
-        source.onended = () => {
-          try { source.disconnect(); } catch (_) {}
-          if (shapers && shapers.length) {
-            shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
-          }
-          try { gain.disconnect(); } catch (_) {}
-        };
-      } catch (e) {
-        try { source.stop(); } catch (_) {}
-        try { source.disconnect(); } catch (_) {}
-        if (shapers && shapers.length) {
-          shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
-        }
-        try { gain.disconnect(); } catch (_) {}
-      }
-    }
+     // Stop function with instant fade - uses onended to disconnect AFTER fade completes
+     function stop() {
+       activeVoices.delete(voice);
+       try {
+         const now = ctx.currentTime;
+         const fade = FADE_OUT_MS / 1000;
+         gain.gain.cancelScheduledValues(now);
+         gain.gain.setValueAtTime(gain.gain.value, now);
+         gain.gain.linearRampToValueAtTime(0, now + fade);
+         source.stop(now + fade + 0.005);
+         // Defer disconnect until fade completes via onended — disconnecting immediately
+         // would cut off the scheduled fade ramp and produce a click.
+         // Also disconnect any shapers that were inserted.
+         source.onended = () => {
+           try { source.disconnect(); } catch (_) {}
+           if (shapers && shapers.length) {
+             shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
+           }
+           try { gain.disconnect(); } catch (_) {}
+         };
+       } catch (e) {
+         try { source.stop(); } catch (_) {}
+         try { source.disconnect(); } catch (_) {}
+         if (shapers && shapers.length) {
+           shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
+         }
+         try { gain.disconnect(); } catch (_) {}
+       }
+     }
 
-    const voice = { source, gain, stop };
-    activeVoices.add(voice);
-    return voice;
-  }
+     const voice = { source, gain, stop };
+     activeVoices.add(voice);
+     return voice;
+   }
 
   function stopAllVoices() {
     // Fast but click-free: fade master over 30ms while voices fade out
@@ -552,6 +621,7 @@
 
     // Buffer generation
     createSeamlessBuffer,
+    createPeriodicBuffer,
     generateWhiteNoise,
     generatePinkNoise,
     generateBrownNoise,
@@ -574,8 +644,8 @@
     // Constants (for other modules to use consistently)
     LIMITER_LINEAR,
     MASTER_HEADROOM,
-    DC_BLOCK_HZ,
-    DC_BLOCK_Q,
+    MASTER_DC_BLOCK_HZ,
+    MASTER_DC_BLOCK_Q,
     XFADE_MS,
     FADE_IN_MS,
     FADE_OUT_MS,
