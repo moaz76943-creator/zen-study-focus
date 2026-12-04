@@ -5520,14 +5520,14 @@ window.dfGetGlobalAudioContext = ensureProceduralAudioContext;
 // Zero-static, zero-click, seamless looping — no live oscillators
 // ============================================================
 const BINAURAL_PRESETS = {
-  gamma_40hz: { leftHz: 216, rightHz: 256, beatHz: 40, carrierHz: 236, durationSec: 5 },
-  alpha_10hz: { leftHz: 211, rightHz: 221, beatHz: 10, carrierHz: 216, durationSec: 5 },
-  theta_6hz: { leftHz: 191, rightHz: 197, beatHz: 6, carrierHz: 194, durationSec: 5 },
-  // Fixed: integer cycles in 5s (242*5=1210, 257*5=1285) — eliminates loop-boundary click
-  beta_15hz: { leftHz: 242, rightHz: 257, beatHz: 15, carrierHz: 249.5, durationSec: 5 },
+  gamma_40hz: { leftHz: 216, rightHz: 256, beatHz: 40, carrierHz: 236, durationSec: 10 },
+  alpha_10hz: { leftHz: 211, rightHz: 221, beatHz: 10, carrierHz: 216, durationSec: 10 },
+  theta_6hz: { leftHz: 191, rightHz: 197, beatHz: 6, carrierHz: 194, durationSec: 10 },
+  // Fixed: integer cycles in 10s (242*10=2420, 257*10=2570) — eliminates loop-boundary click
+  beta_15hz: { leftHz: 242, rightHz: 257, beatHz: 15, carrierHz: 249.5, durationSec: 10 },
   // Fixed: integer cycles in 10s (106.5*10=1065, 109*10=1090) — eliminates loop-boundary click
   delta_2_5hz: { leftHz: 106.5, rightHz: 109, beatHz: 2.5, carrierHz: 107.75, durationSec: 10 },
-  harmonic_432_8hz: { leftHz: 432, rightHz: 440, beatHz: 8, carrierHz: 436, durationSec: 5 }
+  harmonic_432_8hz: { leftHz: 432, rightHz: 440, beatHz: 8, carrierHz: 436, durationSec: 10 }
 };
 
 const binauralBufferCache = Object.create(null);
@@ -5604,7 +5604,7 @@ function createBinauralSource(ctx, presetKey, gainValue = 0.15) {
   };
   return binauralSource;
 }
-const SEAMLESS_XFADE_MS = 50;
+const SEAMLESS_XFADE_MS = 100;
 
 // Delegates to AudioCore for zero-static seamless buffer creation
 function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, options = {}) {
@@ -5613,10 +5613,10 @@ function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, op
     return window.AudioCore.createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels, { crossfade });
   }
   // Fallback (should never be used when AudioCore is loaded) - includes ALWAYS-ON peak limiter
-  const extraSec = SEAMLESS_XFADE_MS / 1000;
+  const xfadeSec = crossfade ? SEAMLESS_XFADE_MS / 1000 : 0;
   const finalSize = Math.floor(ctx.sampleRate * durationSec);
-  const xfadeSamples = Math.max(1, Math.floor(ctx.sampleRate * extraSec));
-  const bufferSize = finalSize + 2 * xfadeSamples; // head + body + tail for seamless crossfade
+  const xfadeSamples = crossfade ? Math.max(1, Math.floor(ctx.sampleRate * xfadeSec)) : 0;
+  const bufferSize = finalSize + xfadeSamples; // extra tail for crossfade
   const totalSec = bufferSize / ctx.sampleRate;
   const tempBuffer = ctx.createBuffer(numChannels, bufferSize, ctx.sampleRate);
   const channelData = [];
@@ -5658,14 +5658,16 @@ function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, op
   for (let ch = 0; ch < numChannels; ch++) {
     const finalData = finalBuffer.getChannelData(ch);
     const tempChData = channelData[ch];
-    // Copy the BODY region (skipping head xfadeSamples, taking finalSize samples)
-    finalData.set(tempChData.subarray(xfadeSamples, xfadeSamples + finalSize));
-    // Crossfade: blend TAIL (after body) into HEAD (start of body) for seamless loop
-    // tail = tempChData[xfadeSamples + finalSize .. xfadeSamples + finalSize + xfadeSamples - 1]
-    // head = tempChData[xfadeSamples .. xfadeSamples + xfadeSamples - 1]
-    for (let i = 0; i < xfadeSamples; i++) {
-      const t = i / xfadeSamples;
-      finalData[i] = (1 - t) * tempChData[xfadeSamples + finalSize + i] + t * tempChData[xfadeSamples + i];
+    // Main body: tempChData[0 .. finalSize-1]
+    finalData.set(tempChData.subarray(0, finalSize));
+    if (crossfade) {
+      // Loop-boundary crossfade: blend last xfadeSamples with first xfadeSamples
+      for (let i = 0; i < xfadeSamples; i++) {
+        const t = i / xfadeSamples;
+        const tailSample = tempChData[finalSize - xfadeSamples + i];
+        const headSample = tempChData[i];
+        finalData[finalSize - xfadeSamples + i] = (1 - t) * tailSample + t * headSample;
+      }
     }
   }
   return finalBuffer;
@@ -5689,8 +5691,8 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
     // Constants synchronized with AudioCore: WHITE_NOISE_AMP=0.05, PINK_NOISE_AMP=0.065, BROWN_NOISE_AMP=0.020
     generatorFn = (channelData, sampleRate, totalSec) => {
       const bufferSize = Math.floor(sampleRate * totalSec);
-      // Real-time 2nd-order 60 Hz DC block coefficient (matches AudioCore's brown noise generator)
-      const hpAlpha = Math.exp(-2 * Math.PI * 60 / sampleRate);
+      // Gentle 1st-order 10 Hz DC block coefficient (matches AudioCore's brown noise generator)
+      const hpAlpha = Math.exp(-2 * Math.PI * 10 / sampleRate);
       for (let ch = 0; ch < channelData.length; ch++) {
         const data = channelData[ch];
         if (color === 'white') {
@@ -5711,31 +5713,26 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
             data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.065;
           }
         } else if (color === 'brown') {
-          // Fallback generators matching AudioCore's improved two-pole implementation WITH real-time 2nd-order 60 Hz DC block
+          // Fallback generators matching AudioCore's improved two-pole implementation WITH real-time 1st-order 10 Hz DC block
           const BROWN_POLE = (window.AudioCore && window.AudioCore.BROWN_POLE) ? window.AudioCore.BROWN_POLE : 0.997;
           const BROWN_GAIN = (window.AudioCore && window.AudioCore.BROWN_GAIN) ? window.AudioCore.BROWN_GAIN : 0.4;
           const BROWN_NOISE_AMP = (window.AudioCore && window.AudioCore.BROWN_NOISE_AMP) ? window.AudioCore.BROWN_NOISE_AMP : 0.020;
           let brown1 = 0;
           let brown2 = 0;
-          // Two cascaded 1st-order highpass stages for 2nd-order response (-12dB/oct @ 60 Hz)
-          let hpState1 = 0, prevInput1 = 0;
-          let hpState2 = 0, prevInput2 = 0;
+          // 1st-order highpass @ 10Hz for DC rejection matched to brown noise -6dB/oct spectrum
+          let hpState = 0, prevInput = 0;
           for (let i = 0; i < bufferSize; i++) {
             const white = Math.random() * 2 - 1;
             // Two-pole leaky integrator for -12dB/oct slope and less DC drift
             brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
             brown2 = 0.99 * brown2 + brown1 * 0.1;
             const brownRaw = brown2 * BROWN_NOISE_AMP;
-            // Real-time 2nd-order DC-blocking highpass (two cascaded 1st-order @ 60 Hz):
-            // Stage 1: y1[n] = α * (y1[n-1] + x[n] - x[n-1])
-            const hpOut1 = hpAlpha * (hpState1 + brownRaw - prevInput1);
-            hpState1 = hpOut1;
-            prevInput1 = brownRaw;
-            // Stage 2: y2[n] = α * (y2[n-1] + y1[n] - y1[n-1])
-            const hpOut2 = hpAlpha * (hpState2 + hpOut1 - prevInput2);
-            hpState2 = hpOut2;
-            prevInput2 = hpOut1;
-            data[i] = hpOut2;
+            // Real-time 1st-order DC-blocking highpass @ 10 Hz:
+            // y[n] = α * (y[n-1] + x[n] - x[n-1])
+            const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
+            hpState = hpOut;
+            prevInput = brownRaw;
+            data[i] = hpOut;
           }
         }
       }
@@ -38545,9 +38542,9 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
       case 'pink': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generatePinkNoise, 1, { crossfade: true });
     }
   }
-  // Fallback matching AudioCore's improved two-pole implementation WITH 2nd-order 60 Hz DC block
+  // Fallback matching AudioCore's improved two-pole implementation WITH 1st-order 10 Hz DC block
   const durationSec = 2;
-  const XFADE_MS = 50;
+  const XFADE_MS = 100;
   const extraSec = XFADE_MS / 1000;
   const totalSec = durationSec + extraSec;
   const bufferSize = Math.floor(ctx.sampleRate * totalSec);
@@ -38558,12 +38555,11 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
   const BROWN_GAIN = 0.4;
   const BROWN_NOISE_AMP = 0.020;
   const WHITE_NOISE_AMP = 0.05;
-  // Real-time 2nd-order 60 Hz DC block for brown noise
-  const hpAlpha = Math.exp(-2 * Math.PI * 60 / ctx.sampleRate);
+  // Real-time 1st-order 10 Hz DC block for brown noise
+  const hpAlpha = Math.exp(-2 * Math.PI * 10 / ctx.sampleRate);
   let brown1 = 0;
   let brown2 = 0;
-  let hpState1 = 0, prevInput1 = 0;
-  let hpState2 = 0, prevInput2 = 0;
+  let hpState = 0, prevInput = 0;
   for (let i = 0; i < bufferSize; i++) {
     const white = Math.random() * 2 - 1;
     if (type === "brown") {
@@ -38571,14 +38567,11 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
       brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
       brown2 = 0.99 * brown2 + brown1 * 0.1;
       const brownRaw = brown2 * BROWN_NOISE_AMP;
-      // Real-time 2nd-order DC-blocking highpass (two cascaded 1st-order @ 60 Hz):
-      const hpOut1 = hpAlpha * (hpState1 + brownRaw - prevInput1);
-      hpState1 = hpOut1;
-      prevInput1 = brownRaw;
-      const hpOut2 = hpAlpha * (hpState2 + hpOut1 - prevInput2);
-      hpState2 = hpOut2;
-      prevInput2 = hpOut1;
-      tempData[i] = hpOut2;
+      // Real-time 1st-order DC-blocking highpass @ 10 Hz:
+      const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
+      hpState = hpOut;
+      prevInput = brownRaw;
+      tempData[i] = hpOut;
     } else {
       // White noise at AudioCore amplitude
       tempData[i] = white * WHITE_NOISE_AMP;
@@ -48734,7 +48727,7 @@ window.dfStudioAudio = {
     if (!ctx) return;
     this.stop();
 
-    // Use brown noise buffer via AudioCore (proper 2-pole + 2nd-order 60 Hz DC block)
+    // Use brown noise buffer via AudioCore (proper 2-pole + 1st-order 10 Hz DC block)
     const buffer = window.AudioCore.createSeamlessBuffer(ctx, 3, window.AudioCore.generateBrownNoise, 1, { crossfade: true });
 
     // Create voice through AudioCore (includes DC block, gain, master chain)

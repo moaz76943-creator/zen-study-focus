@@ -17,14 +17,19 @@
   const LIMITER_DB = -6.0;
   const LIMITER_LINEAR = Math.pow(10, LIMITER_DB / 20);        // ≈ 0.501
   const MASTER_HEADROOM = 0.85;                                // hard ceiling
-  const XFADE_MS = 50;                                         // crossfade for seamless loops (increased from 20ms for brown noise low-freq continuity)
+  const XFADE_MS = 100;                                        // crossfade for seamless loops (increased from 50ms for better low-freq continuity)
   const FADE_IN_MS = 30;                                       // fast click-free onset
   const FADE_OUT_MS = 30;                                      // instant stop
-  // Master DC block: two cascaded 2nd-order highpass @ 60Hz = 4th order (-24dB/octave).
-  // Matches brown noise generator's real-time 60Hz HP (two 1st-order = -12dB/octave)
-  // for combined -36dB/octave rolloff below 60Hz, eliminating sub-bass rumble.
-  const MASTER_DC_BLOCK_HZ = 60;
+  // Master DC block: single 2nd-order highpass @ 20Hz (Butterworth Q=0.7071).
+  // Gentle -12dB/octave rolloff removes DC/subsonic without coloring audible bass.
+  // Previous 60Hz 4th-order (-24dB/octave) over-filtered brown/pink noise and
+  // nature recordings, stripping low-frequency body and leaving perceived hiss.
+  const MASTER_DC_BLOCK_HZ = 20;
   const MASTER_DC_BLOCK_Q = 0.7071; // Butterworth Q for maximally flat passband
+  // Brown noise: two-pole leaky integrator (-12dB/octave slope).
+  // Real-time DC rejection uses a gentle 1st-order highpass @ 10Hz (matched to
+  // brown noise's -6dB/octave spectrum) — removes DC without coloring the rumble.
+  // Master chain's 20Hz 2nd-order HP provides additional subsonic cleanup.
   const BROWN_POLE = 0.997;                                    // leakier = less DC drift
   const BROWN_GAIN = 0.4;                                      // input gain for brown noise
   // Fixed output scale — reduced from 0.045 for extra headroom against
@@ -52,7 +57,6 @@
   let masterGain = null;
   let masterLimiter = null;
   let masterDCBlock1 = null;
-  let masterDCBlock2 = null;
   let analyser = null;
   // User-chosen master volume (0..1). The master chain is hard-muted to 0 by
   // stopAllVoices/muteMaster; every re-open path must restore THIS value, not a
@@ -129,30 +133,23 @@
     masterLimiter.attack.setValueAtTime(0.001, ctx.currentTime);
     masterLimiter.release.setValueAtTime(0.1, ctx.currentTime);
 
-    // Global DC block: TWO cascaded 2nd-order highpass @ 60Hz (Butterworth Q=0.7071)
-    // = 4th order (-24dB/octave). Combined with brown noise generator's real-time
-    // 60Hz HP (two 1st-order = -12dB/octave) gives -36dB/octave rolloff below 60Hz,
-    // eliminating sub-bass rumble that previously leaked through single-stage DC block.
-    // First stage
+    // Global DC block: single 2nd-order highpass @ 20Hz (Butterworth Q=0.7071)
+    // = -12dB/octave rolloff. Gentle removal of DC/subsonic without audible
+    // coloration of bass. Replaces previous 60Hz 4th-order that stripped low-end
+    // from brown/pink noise and OGG nature recordings, causing perceived hiss.
     masterDCBlock1 = ctx.createBiquadFilter();
     masterDCBlock1.type = 'highpass';
     masterDCBlock1.frequency.setValueAtTime(MASTER_DC_BLOCK_HZ, ctx.currentTime);
     masterDCBlock1.Q.setValueAtTime(MASTER_DC_BLOCK_Q, ctx.currentTime);
-    // Second stage
-    masterDCBlock2 = ctx.createBiquadFilter();
-    masterDCBlock2.type = 'highpass';
-    masterDCBlock2.frequency.setValueAtTime(MASTER_DC_BLOCK_HZ, ctx.currentTime);
-    masterDCBlock2.Q.setValueAtTime(MASTER_DC_BLOCK_Q, ctx.currentTime);
 
     // Analyser for visualizers
     analyser = ctx.createAnalyser();
     analyser.fftSize = 64;
 
-    // Chain: masterGain → limiter → DC block 1 → DC block 2 → analyser → destination
+    // Chain: masterGain → limiter → DC block → analyser → destination
     masterGain.connect(masterLimiter);
     masterLimiter.connect(masterDCBlock1);
-    masterDCBlock1.connect(masterDCBlock2);
-    masterDCBlock2.connect(analyser);
+    masterDCBlock1.connect(analyser);
     analyser.connect(ctx.destination);
   }
 
@@ -167,21 +164,21 @@
   // ── Seamless Buffer Generation ───────────────────────────────────
   /**
    * Creates a click-free looping buffer with guaranteed zero-static output.
-   * Uses dual crossfade: tail→head for seamless loop, plus head crossfade for
-   * generator state continuity. Works for both procedural noise and OGG assets.
+   * Uses loop-boundary crossfade: tail→head for seamless loop.
+   * Works for both procedural noise and OGG assets.
    * @param {AudioContext} ctx
    * @param {number} durationSec - final loop duration
    * @param {Function} generatorFn(channelData, sampleRate, totalSec) - fills temp buffer
    * @param {number} numChannels - 1 (mono) or 2 (stereo)
-   * @param {Object} options - { crossfade: boolean (default true), normalize: deprecated }
+   * @param {Object} options - { crossfade: boolean (default true) }
    * @returns {AudioBuffer} ready for BufferSourceNode.loop = true
    */
   function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, options = {}) {
     const { crossfade = true } = options;
-    const extraSec = XFADE_MS / 1000;
+    const xfadeSec = crossfade ? XFADE_MS / 1000 : 0;
     const finalSize = Math.floor(ctx.sampleRate * durationSec);
-    const xfadeSamples = Math.max(1, Math.floor(ctx.sampleRate * extraSec));
-    const bufferSize = finalSize + 2 * xfadeSamples; // extra head + tail for dual crossfade
+    const xfadeSamples = crossfade ? Math.max(1, Math.floor(ctx.sampleRate * xfadeSec)) : 0;
+    const bufferSize = finalSize + xfadeSamples; // extra tail for crossfade
     const totalSec = bufferSize / ctx.sampleRate;
 
     const tempBuffer = ctx.createBuffer(numChannels, bufferSize, ctx.sampleRate);
@@ -190,14 +187,14 @@
       channelData.push(tempBuffer.getChannelData(ch));
     }
 
-    // Generate continuous signal (includes extra head + tail for dual crossfade)
+    // Generate continuous signal (finalSize + xfadeSamples for crossfade tail)
     generatorFn(channelData, ctx.sampleRate, totalSec);
 
     // Post-process each channel: DC removal → peak norm (attenuate-only, ALWAYS) → hard clamp
     for (let ch = 0; ch < numChannels; ch++) {
       const data = channelData[ch];
 
-      // 1. DC removal (entire buffer including xfade regions)
+      // 1. DC removal (entire buffer including xfade tail)
       let mean = 0;
       for (let i = 0; i < bufferSize; i++) mean += data[i];
       mean /= bufferSize;
@@ -228,23 +225,21 @@
       const finalData = finalBuffer.getChannelData(ch);
       const tempData = channelData[ch];
 
-      // Main body: tempData[xfadeSamples .. xfadeSamples + finalSize - 1]
-      finalData.set(tempData.subarray(xfadeSamples, xfadeSamples + finalSize));
+      // Main body: tempData[0 .. finalSize-1]
+      finalData.set(tempData.subarray(0, finalSize));
 
       if (crossfade) {
-        // 4. Seamless-loop crossfade — blends the LAST xfadeSamples of the body
-        //    with the FIRST xfadeSamples of the body (indices 0..xfadeSamples-1).
-        //    At i = xfadeSamples-1 (t≈1): finalData[finalSize-1] ≈ body_head[xfadeSamples-1].
-        //    Loop boundary: finalData[finalSize-1] (≈ head[xfadeSamples-1]) → finalData[0] (head[0]).
-        //    For noise with correlation time << xfadeSamples, this jump is inaudible.
-        //    This is the standard technique for seamless stochastic looping.
-        //    For periodic signals (sine waves), crossfade is DISABLED via options.crossfade=false
-        //    because the buffer is generated with exact integer cycles — the natural
-        //    loop boundary (end → start) is already phase-continuous.
+        // 4. Seamless-loop crossfade — blends the LAST xfadeSamples of the buffer
+        //    with the FIRST xfadeSamples of the buffer.
+        //    At i = xfadeSamples-1 (t≈1): finalData[finalSize-1] ≈ tempData[xfadeSamples-1].
+        //    Loop boundary: finalData[finalSize-1] (≈ tempData[xfadeSamples-1]) → finalData[0] (tempData[0]).
+        //    For signals with correlation time > xfadeSamples, this jump is inaudible.
+        //    For noise with shorter correlation, the 50-100ms crossfade spreads the
+        //    transition over many samples, avoiding a hard click.
         for (let i = 0; i < xfadeSamples; i++) {
           const t = i / xfadeSamples;
-          const tailSample = tempData[xfadeSamples + finalSize - xfadeSamples + i]; // body[finalSize-xfadeSamples+i]
-          const headSample = tempData[xfadeSamples + i];                             // body[i]
+          const tailSample = tempData[finalSize - xfadeSamples + i];
+          const headSample = tempData[i];
           finalData[finalSize - xfadeSamples + i] = (1 - t) * tailSample + t * headSample;
         }
       }
@@ -344,43 +339,36 @@
 
   function generateBrownNoise(channelData, sampleRate, durationSec) {
     // Fixed-output-scale brown noise with real-time DC rejection.
-    // Two-pole leaky integrator (-12dB/oct) + 2nd-order highpass DC block (60 Hz)
-    // runs sample-by-sample to prevent DC drift accumulation before buffer post-processing.
+    // Two-pole leaky integrator (-12dB/oct) + gentle 1st-order highpass @ 10Hz
+    // removes DC without coloring the brown noise's -6dB/octave spectrum.
+    // Master chain's 20Hz 2nd-order HP provides additional subsonic cleanup.
     // Output scaled by BROWN_NOISE_AMP — never peak-normalized UP (amplifying
     // quiet noise produced constant hiss/rumble) and never clamped into rails.
     // DC removal is also handled by createSeamlessBuffer post-process pass (belt-and-suspenders).
-    // 2nd-order highpass coefficient for ~60 Hz: two cascaded 1st-order sections
-    // α = exp(-2π * 60 / sampleRate) — matches brown noise -12dB/oct slope for clean DC rejection
-    const hpAlpha = Math.exp(-2 * Math.PI * 60 / sampleRate);  // 60 Hz 2nd-order highpass
+    // 1st-order highpass coefficient for ~10 Hz: α = exp(-2π * 10 / sampleRate)
+    const hpAlpha = Math.exp(-2 * Math.PI * 10 / sampleRate);  // 10 Hz 1st-order highpass
     for (let ch = 0; ch < channelData.length; ch++) {
       const data = channelData[ch];
       const len = data.length;
       let brown1 = 0;
       let brown2 = 0;
-      // Two cascaded 1st-order highpass stages for 2nd-order response (-12dB/oct)
-      // This matches the brown noise spectral slope for optimal DC rejection without
-      // audible coloration of the noise texture.
-      let hpState1 = 0, prevInput1 = 0;
-      let hpState2 = 0, prevInput2 = 0;
+      // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
+      // This gives -12dB/oct slope and dramatically reduces DC drift vs single pole.
+      let hpState = 0, prevInput = 0;
       for (let i = 0; i < len; i++) {
         const white = Math.random() * 2 - 1;
-        // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
-        // This gives -12dB/oct slope and dramatically reduces DC drift vs single pole.
+        // Two-pole leaky integrator
         brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
         brown2 = 0.99 * brown2 + brown1 * 0.1;
         // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
         // no amplitude variation that breaks seamless loop crossfade.
         const brownRaw = brown2 * BROWN_NOISE_AMP;
-        // Real-time 2nd-order DC-blocking highpass (two cascaded 1st-order @ 60 Hz):
-        // Stage 1: y1[n] = α * (y1[n-1] + x[n] - x[n-1])
-        const hpOut1 = hpAlpha * (hpState1 + brownRaw - prevInput1);
-        hpState1 = hpOut1;
-        prevInput1 = brownRaw;
-        // Stage 2: y2[n] = α * (y2[n-1] + y1[n] - y1[n-1])
-        const hpOut2 = hpAlpha * (hpState2 + hpOut1 - prevInput2);
-        hpState2 = hpOut2;
-        prevInput2 = hpOut1;
-        data[i] = hpOut2;
+        // Real-time 1st-order DC-blocking highpass @ 10 Hz (matched to brown noise slope):
+        // y[n] = α * (y[n-1] + x[n] - x[n-1])
+        const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
+        hpState = hpOut;
+        prevInput = brownRaw;
+        data[i] = hpOut;
       }
     }
   }

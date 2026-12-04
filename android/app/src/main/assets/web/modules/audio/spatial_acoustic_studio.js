@@ -32,17 +32,18 @@
   // Binaural beat presets: { leftHz, rightHz, beatHz, carrierHz, durationSec }
   // Duration chosen so both left and right frequencies complete integer cycles
   // to avoid loop-boundary clicks (phase continuity at wrap).
+  // 10s duration works for all presets (all frequencies × 10 = integers).
   const BINAURAL_PRESETS = {
-    gamma_40hz: { leftHz: 216, rightHz: 256, beatHz: 40, carrierHz: 236, durationSec: 5 },   // 216*5=1080, 256*5=1280 (integers)
-    alpha_10hz: { leftHz: 211, rightHz: 221, beatHz: 10, carrierHz: 216, durationSec: 5 },   // 211*5=1055, 221*5=1105 (integers)
-    theta_6hz:  { leftHz: 191, rightHz: 197, beatHz: 6,  carrierHz: 194, durationSec: 5 },   // 191*5=955,  197*5=985  (integers)
-    beta_15hz:  { leftHz: 242, rightHz: 257, beatHz: 15, carrierHz: 249.5, durationSec: 5 }, // 242*5=1210, 257*5=1285 (integers)
+    gamma_40hz: { leftHz: 216, rightHz: 256, beatHz: 40, carrierHz: 236, durationSec: 10 },
+    alpha_10hz: { leftHz: 211, rightHz: 221, beatHz: 10, carrierHz: 216, durationSec: 10 },
+    theta_6hz:  { leftHz: 191, rightHz: 197, beatHz: 6,  carrierHz: 194, durationSec: 10 },
+    beta_15hz:  { leftHz: 242, rightHz: 257, beatHz: 15, carrierHz: 249.5, durationSec: 10 },
   };
 
   const audioCore = typeof window !== 'undefined' ? window.AudioCore : null;
   const FADE_OUT_SEC = audioCore ? audioCore.FADE_OUT_MS / 1000 : 0.03;
   const XFADE_MS = audioCore ? audioCore.XFADE_MS : 50;
-  const DC_BLOCK_HZ = (audioCore && audioCore.MASTER_DC_BLOCK_HZ) ? audioCore.MASTER_DC_BLOCK_HZ : 60;
+  const DC_BLOCK_HZ = (audioCore && audioCore.MASTER_DC_BLOCK_HZ) ? audioCore.MASTER_DC_BLOCK_HZ : 20;
   const DC_BLOCK_Q = (audioCore && audioCore.MASTER_DC_BLOCK_Q) ? audioCore.MASTER_DC_BLOCK_Q : 0.7071;
   const BROWN_POLE = audioCore ? audioCore.BROWN_POLE : 0.997;
   const BROWN_GAIN = audioCore ? audioCore.BROWN_GAIN : 0.4;
@@ -141,7 +142,7 @@
     }
 
     /** Paul Kellet pink-noise, pre-rendered, bounded well under the limiter. */
-    generatePinkNoiseBuffer(durationSec = 5) {
+    generatePinkNoiseBuffer(durationSec = 10) {
       const ctx = this.initAudioContext();
       if (!audioCore || !audioCore.createSeamlessBuffer) return null;
       return audioCore.createSeamlessBuffer(ctx, durationSec, (channelData, sampleRate, totalSec) => {
@@ -166,7 +167,7 @@
     }
 
   /** Rain: quiet white bed, all spectral shaping done by the biquad chain. */
-    generateRainBuffer(durationSec = 5) {
+    generateRainBuffer(durationSec = 10) {
       const ctx = this.initAudioContext();
       if (!audioCore || !audioCore.createSeamlessBuffer) return null;
       return audioCore.createSeamlessBuffer(ctx, durationSec, (channelData, sampleRate, totalSec) => {
@@ -184,9 +185,10 @@
 
   /** Ocean: brownian rumble with the shoreline swell baked directly into the
       * buffer, so no LFO node has to be kept alive. Zero-static version.
-      * Uses AudioCore's improved two-pole brown noise generator for better DC rejection.
+      * Uses AudioCore's improved two-pole brown noise generator with gentle 10Hz
+      * 1st-order DC rejection (matched to -6dB/oct spectrum) for clean rumble.
       */
-     generateOceanBuffer(durationSec = 5) {
+     generateOceanBuffer(durationSec = 10) {
        const ctx = this.initAudioContext();
        if (!audioCore || !audioCore.createSeamlessBuffer) return null;
        return audioCore.createSeamlessBuffer(ctx, durationSec, (channelData, sampleRate, totalSec) => {
@@ -197,14 +199,13 @@
          // Using AudioCore's BROWN_NOISE_AMP (0.020) for consistent fixed-output scale.
          // The old *0.05 with swell modulation caused loop-boundary discontinuities
          // perceived as static/hiss. Fixed gain with AudioCore's crossfade is clean.
-         // Real-time 2nd-order 60 Hz DC block (two cascaded 1st-order stages) matches
-         // brown noise -12dB/oct slope for optimal DC rejection without coloration.
+         // Real-time 1st-order 10 Hz DC block (matched to brown noise -6dB/oct slope)
+         // for optimal DC rejection without coloration of the rumble texture.
          let brown1 = 0;
          let brown2 = 0;
-         // Two cascaded 1st-order highpass stages for 2nd-order response (-12dB/oct)
-         let hpState1 = 0, prevInput1 = 0;
-         let hpState2 = 0, prevInput2 = 0;
-         const hpAlpha = Math.exp(-2 * Math.PI * 60 / sampleRate);  // 60 Hz 2nd-order highpass
+         // Gentle 1st-order highpass @ 10Hz for DC rejection matched to spectrum
+         let hpState = 0, prevInput = 0;
+         const hpAlpha = Math.exp(-2 * Math.PI * 10 / sampleRate);  // 10 Hz 1st-order highpass
          for (let i = 0; i < bufferSize; i++) {
            const white = Math.random() * 2 - 1;
            // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
@@ -213,16 +214,11 @@
            // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
            // no amplitude variation that breaks seamless loop crossfade.
            const brownRaw = brown2 * BROWN_NOISE_AMP;
-           // Real-time 2nd-order DC-blocking highpass (two cascaded 1st-order @ 60 Hz):
-           // Stage 1: y1[n] = α * (y1[n-1] + x[n] - x[n-1])
-           const hpOut1 = hpAlpha * (hpState1 + brownRaw - prevInput1);
-           hpState1 = hpOut1;
-           prevInput1 = brownRaw;
-           // Stage 2: y2[n] = α * (y2[n-1] + y1[n] - y1[n-1])
-           const hpOut2 = hpAlpha * (hpState2 + hpOut1 - prevInput2);
-           hpState2 = hpOut2;
-           prevInput2 = hpOut1;
-           data[i] = hpOut2;
+           // Real-time 1st-order DC-blocking highpass @ 10 Hz:
+           const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
+           hpState = hpOut;
+           prevInput = brownRaw;
+           data[i] = hpOut;
          }
          // AudioCore's createSeamlessBuffer handles DC removal, clamp, and 50ms crossfade.
        }, 1, { crossfade: true });
