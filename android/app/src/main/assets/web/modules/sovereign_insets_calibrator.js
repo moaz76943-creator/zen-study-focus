@@ -333,9 +333,12 @@
                        // the floating stack (Studios pill at ~76px, FAB at ~138px) over content cards.
                        // The floating stack positions are fixed relative to viewport bottom; body padding
                        // must leave room for content above them. Cap at viewportHeight - 200px.
+                       // ALSO shift the floating stack up by the same amount so it stays above content.
+                       var viewportCompressionShift = 0;
                        if (this._viewportHeight > 0) {
                          var maxInflowClearance = Math.max(baseClearance, this._viewportHeight - 200);
                          if (inflowClearance > maxInflowClearance) {
+                           viewportCompressionShift = inflowClearance - maxInflowClearance;
                            inflowClearance = maxInflowClearance;
                          }
                        }
@@ -345,7 +348,9 @@
                        // Floating stack expansion: ONLY for IME (keyboard). The floating stack (capsule,
                        // Studios pill, FAB) must NOT shift for tall nav bars — native parent padding
                        // already positions the WebView viewport above the nav bar.
+                       // ADDITIONAL: shift for viewport compression so floating stack never overlaps content.
                        var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom);
+                       floatingStackExpansion += viewportCompressionShift;
 
                        // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
                        // shifts up ONLY when IME opens (floatingStackExpansion > 0).
