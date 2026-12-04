@@ -229,8 +229,9 @@
                            //    Typical IME: 200-450dp. Non-Xiaomi floor: 100dp (3-button) or 32dp (gesture).
                            // 2. Genuinely tall 3-button nav bar (Xiaomi HyperOS large fonts/accessibility):
                            //    paddingBottom is large (> 350) AND actualNavBottom is also large (> 200).
-                           //    The native padding matches the real nav bar; in-flow clearance must match native padding
-                           //    so content ends above the nav bar.
+                           //    The native parent padding ALREADY constrains the WebView viewport above the nav bar.
+                           //    In-flow clearance only needs to clear the floating stack (capsule + Studios pill + FAB).
+                           //    Use baseClearance (capsuleHeight + 148) floored at 350px for comfortable spacing.
                            // 3. Xiaomi defensive floor: paddingBottom >= 500dp (HyperOS floor) BUT actualNavBottom < 200dp.
                            //    The native padding over-reports; use 350px minimum clearance to avoid gap.
                            //    No upper bound on paddingBottom to cover extreme accessibility scaling (up to 800dp+).
@@ -243,9 +244,9 @@
                              // Keyboard open: clearance expands to keyboard height (capped at 450dp).
                              inflowClearance = Math.min(paddingBottom, 450);
                            } else if (isTallNavBar) {
-                             // Genuinely tall nav bar: in-flow clearance must match native padding so content
-                             // ends above the nav bar.
-                             inflowClearance = paddingBottom;
+                             // Genuinely tall nav bar: native parent padding already shrinks WebView viewport.
+                             // In-flow clearance only needs to clear floating stack (baseClearance), floored at 350px.
+                             inflowClearance = baseClearance;
                            } else {
                              // Normal case (gesture nav or standard 3-button) or Xiaomi floor:
                              // use actual nav height (capped at 100dp) + small gap, floored at 350px.
@@ -343,7 +344,8 @@
                        // the floating stack (Studios pill at ~76px, FAB at ~138px) over content cards.
                        // The floating stack positions are fixed relative to viewport bottom; body padding
                        // must leave room for content above them. Cap at viewportHeight - 200px.
-                       // ALSO shift the floating stack up by the same amount so it stays above content.
+                       // The floating stack does NOT shift for viewport compression — it stays at base
+                       // positions (or IME-adjusted positions) within the capped clearance zone.
                        // CRITICAL: Read actual viewport height from window.innerHeight (layout viewport)
                        // instead of relying on _viewportHeight which may hold a stale fallback (640px)
                        // larger than the real compressed viewport on Xiaomi Android 15 with tall nav bars.
@@ -367,9 +369,8 @@
                        // Floating stack expansion: ONLY for IME (keyboard). The floating stack (capsule,
                        // Studios pill, FAB) must NOT shift for tall nav bars — native parent padding
                        // already positions the WebView viewport above the nav bar.
-                       // ADDITIONAL: shift for viewport compression so floating stack never overlaps content.
+                       // Viewport compression does NOT shift the floating stack; it stays at base positions.
                        var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom);
-                       floatingStackExpansion += viewportCompressionShift;
 
                        // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
                        // shifts up ONLY when IME opens (floatingStackExpansion > 0).
