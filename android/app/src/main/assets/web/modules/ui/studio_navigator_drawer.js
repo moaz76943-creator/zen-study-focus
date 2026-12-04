@@ -609,18 +609,24 @@
 
                         // Set CSS variable for Studios pill right clearance so body content never overlaps it.
                         // Measure after layout to get actual rendered width (content-sized, not maxWidth).
-                        requestAnimationFrame(() => {
-                            const pillWidth = pill.offsetWidth;
-                            const clearance = pillWidth + 12; // pill width + 12px right gap
+                        // Re-measure on viewport resize and when calibrator updates insets (which can change maxWidth via --df-safe-right).
+                        var updateClearance = function () {
+                            var pillWidth = pill.offsetWidth;
+                            var clearance = pillWidth + 12; // pill width + 12px right gap
                             document.documentElement.style.setProperty('--df-studios-pill-right-clearance', clearance + 'px', 'important');
                             // Also reserve left clearance for scratchpad trigger if present
-                            const scratchpad = document.getElementById('df-float-scratch-btn');
+                            var scratchpad = document.getElementById('df-float-scratch-btn');
                             if (scratchpad) {
-                                const scratchWidth = scratchpad.offsetWidth;
-                                const leftClearance = scratchWidth + 12;
+                                var scratchWidth = scratchpad.offsetWidth;
+                                var leftClearance = scratchWidth + 12;
                                 document.documentElement.style.setProperty('--df-scratchpad-left-clearance', leftClearance + 'px', 'important');
                             }
-                        });
+                        };
+                        requestAnimationFrame(updateClearance);
+                        if (typeof window !== 'undefined') {
+                            window.addEventListener('resize', updateClearance);
+                            window.addEventListener('df-insets-changed', updateClearance);
+                        }
                     },
 
         injectDrawerSheet: function () {
