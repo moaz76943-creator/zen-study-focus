@@ -1059,7 +1059,7 @@ function playPeacefulChime() {
         const freq = 528 * Math.exp(Math.log(264 / 528) * (t / 3.2));
         data[i] = Math.sin(TWO_PI * freq * t) * 0.35;
       }
-    }, 1, false);
+    }, 1, { crossfade: false });
 
     const voice = window.AudioCore.createVoice(buffer, false);
     if (voice) {
@@ -5607,9 +5607,10 @@ function createBinauralSource(ctx, presetKey, gainValue = 0.15) {
 const SEAMLESS_XFADE_MS = 50;
 
 // Delegates to AudioCore for zero-static seamless buffer creation
-function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1) {
+function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, options = {}) {
+  const { crossfade = false } = options; // Periodic signals (binaural, chimes) default to no crossfade
   if (window.AudioCore && window.AudioCore.createSeamlessBuffer) {
-    return window.AudioCore.createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels, false);
+    return window.AudioCore.createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels, { crossfade });
   }
   // Fallback (should never be used when AudioCore is loaded) - includes ALWAYS-ON peak limiter
   const extraSec = SEAMLESS_XFADE_MS / 1000;
@@ -5835,7 +5836,7 @@ function dfTriggerTibetanSingingBell(vol = 0.65) {
             const t = i / sampleRate;
             data[i] = Math.sin(TWO_PI * p.freq * t) * p.amp;
           }
-        }, 1);
+        }, 1, { crossfade: false });
         if (buffer) {
           const voice = window.AudioCore.createVoice(buffer, false);
           if (voice) {
@@ -38539,9 +38540,9 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
   // Delegate to AudioCore for zero-static noise generation (consistent parameters, DC removal, attenuate-only peak limiter)
   if (window.AudioCore) {
     switch (type) {
-      case 'brown': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generateBrownNoise, 1, false);
-      case 'white': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generateWhiteNoise, 1, false);
-      case 'pink': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generatePinkNoise, 1, false);
+      case 'brown': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generateBrownNoise, 1, { crossfade: true });
+      case 'white': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generateWhiteNoise, 1, { crossfade: true });
+      case 'pink': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generatePinkNoise, 1, { crossfade: true });
     }
   }
   // Fallback matching AudioCore's improved two-pole implementation WITH 2nd-order 60 Hz DC block
@@ -48734,7 +48735,7 @@ window.dfStudioAudio = {
     this.stop();
 
     // Use brown noise buffer via AudioCore (proper 2-pole + 2nd-order 60 Hz DC block)
-    const buffer = window.AudioCore.createSeamlessBuffer(ctx, 3, window.AudioCore.generateBrownNoise, 1, false);
+    const buffer = window.AudioCore.createSeamlessBuffer(ctx, 3, window.AudioCore.generateBrownNoise, 1, { crossfade: true });
 
     // Create voice through AudioCore (includes DC block, gain, master chain)
     const voice = window.AudioCore.createVoice(buffer, true);
@@ -48792,7 +48793,7 @@ window.dfStudioAudio = {
           rightData[i] = Math.sin(TWO_PI * rightFreq * t) * 0.25;
         }
       }
-    }, 2, false); // stereo, no normalize (amplitude controlled)
+    }, 2, { crossfade: false }); // stereo, periodic signals with integer cycles in 10s
 
     // Use AudioCore's voice management for consistent fade-in/out, DC block, limiter
     const voice = window.AudioCore.createVoice(buffer, true);

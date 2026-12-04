@@ -31,7 +31,7 @@
       if (ctx.state === 'suspended') ctx.resume();
 
       // Generate 4-second brown noise buffer via AudioCore
-      const buffer = audioCore.createSeamlessBuffer(ctx, 4, audioCore.generateBrownNoise, 1, false);
+      const buffer = audioCore.createSeamlessBuffer(ctx, 4, audioCore.generateBrownNoise, 1, { crossfade: true });
 
       const voice = audioCore.createVoice(buffer, true);
       if (voice) {
@@ -49,7 +49,7 @@
 
       if (ctx.state === 'suspended') ctx.resume();
 
-      const buffer = audioCore.createSeamlessBuffer(ctx, 4, audioCore.generatePinkNoise, 1, false);
+      const buffer = audioCore.createSeamlessBuffer(ctx, 4, audioCore.generatePinkNoise, 1, { crossfade: true });
       const voice = audioCore.createVoice(buffer, true);
       if (voice) {
         this.activeVoices.push(voice);
@@ -64,7 +64,7 @@
 
       if (ctx.state === 'suspended') ctx.resume();
 
-      const buffer = audioCore.createSeamlessBuffer(ctx, 3, audioCore.generateWhiteNoise, 1, false);
+      const buffer = audioCore.createSeamlessBuffer(ctx, 3, audioCore.generateWhiteNoise, 1, { crossfade: true });
       const voice = audioCore.createVoice(buffer, true);
       if (voice) {
         this.activeVoices.push(voice);

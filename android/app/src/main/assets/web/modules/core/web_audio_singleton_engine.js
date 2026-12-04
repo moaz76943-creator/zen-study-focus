@@ -31,7 +31,7 @@
                     const t = i / sampleRate;
                     data[i] = Math.sin(TWO_PI * frequency * t) * gainValue;
                 }
-            }, 1);
+            }, 1, { crossfade: false });
         }
         return null;
     }

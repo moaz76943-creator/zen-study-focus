@@ -116,7 +116,7 @@
             }
           }
           // AudioCore's createSeamlessBuffer handles DC removal, normalization, clamp
-        }, 1, false);
+        }, 1, { crossfade: true });
       }
       return null;
     }

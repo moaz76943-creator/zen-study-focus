@@ -162,7 +162,7 @@
           data[i] = pink * PINK_NOISE_AMP;
         }
         // AudioCore's createSeamlessBuffer handles DC removal, normalization, clamp
-      }, 1, false);
+      }, 1, { crossfade: true });
     }
 
   /** Rain: quiet white bed, all spectral shaping done by the biquad chain. */
@@ -179,7 +179,7 @@
           if (absV > peak) peak = absV;
         }
         // AudioCore's createSeamlessBuffer handles DC removal, normalization, clamp
-      }, 1, false);
+      }, 1, { crossfade: true });
     }
 
   /** Ocean: brownian rumble with the shoreline swell baked directly into the
@@ -225,7 +225,7 @@
            data[i] = hpOut2;
          }
          // AudioCore's createSeamlessBuffer handles DC removal, clamp, and 50ms crossfade.
-       }, 1, false);
+       }, 1, { crossfade: true });
      }
 
   /** Binaural beat baked into a stereo buffer (leftHz, rightHz). Uses AudioCore's createPeriodicBuffer for zero-click loops (exact integer cycles, no crossfade). */
