@@ -1895,8 +1895,8 @@ header, .app-header, .top-bar, .dynamic-hero-header {
 
       <div class="ecosystem-strip zen-ecosystem-strip">
         <span class="eco-badge zen-sovereign-badge">🔒 <span data-i18n="pillSecure">100% Sovereign Offline Data</span></span>
-        <span class="eco-badge eco-badge-subtle" onclick="openCloudBackupModal()" title="Cloud Backup">☁️ <span data-i18n="pillCloud">Backup</span></span>
-        <span class="eco-badge eco-badge-subtle" onclick="testCompletionSoundChime()" title="Sound Chime">🔔 <span data-i18n="pillSound">Chime</span></span>
+        <span class="eco-badge eco-badge-subtle" role="button" tabindex="0" onclick="openCloudBackupModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.target.click()}" aria-label="Cloud Backup" data-i18n-aria="pillCloud">☁️ <span data-i18n="pillCloud">Backup</span></span>
+        <span class="eco-badge eco-badge-subtle" role="button" tabindex="0" onclick="testCompletionSoundChime()" onkeydown="if(event.key==='Enter'||event.key===' '){event.target.click()}" aria-label="Sound Chime" data-i18n-aria="pillSound">🔔 <span data-i18n="pillSound">Chime</span></span>
       </div>
     </header>
 
@@ -1929,7 +1929,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
                 <div class="ring-plant" id="ringPlantEmoji">🌱</div>
                 <div class="ring-time" id="timerDigitsTxt">25:00</div>
                 <div class="ring-mode-txt" id="timerModeCaption" data-i18n="modeFocusCaption">Focus Session</div>
-                <div class="ring-task-pill" id="timerLinkedTask" onclick="switchTab('sec-tasks', document.getElementById('navTasks'))" data-i18n="startFocusAchieve">Plan • Execute • Achieve</div>
+                <div class="ring-task-pill" role="button" tabindex="0" id="timerLinkedTask" onclick="switchTab('sec-tasks', document.getElementById('navTasks'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.target.click()}" data-i18n="startFocusAchieve">Plan • Execute • Achieve</div>
               </div>
             </div>
           </div>
@@ -2095,19 +2095,19 @@ header, .app-header, .top-bar, .dynamic-hero-header {
           </div>
 
           <div class="quick-orbs-row">
-            <div class="orb-item" onclick="openBrainDumpModal()">
+            <div class="orb-item" role="button" tabindex="0" onclick="openBrainDumpModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.target.click()}" aria-label="Quick Idea" data-i18n-aria="orbDump">
               <div class="orb-circle orb-green">💭</div>
               <span class="orb-label" data-i18n="orbDump">Quick Idea</span>
             </div>
-            <div class="orb-item" onclick="addWaterCup()">
+            <div class="orb-item" role="button" tabindex="0" onclick="addWaterCup()" onkeydown="if(event.key==='Enter'||event.key===' '){event.target.click()}" aria-label="Add Water Cup" data-i18n-aria="orbWater">
               <div class="orb-circle orb-blue">💧</div>
               <span class="orb-label" id="orbWaterTxt">Water 0/8</span>
             </div>
-            <div class="orb-item" onclick="openCloudBackupModal()">
+            <div class="orb-item" role="button" tabindex="0" onclick="openCloudBackupModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.target.click()}" aria-label="Cloud Sync" data-i18n-aria="orbCloud">
               <div class="orb-circle orb-purple">☁️</div>
               <span class="orb-label" data-i18n="orbCloud">Cloud Sync</span>
             </div>
-            <div class="orb-item" onclick="toggleDeskClock(true)">
+            <div class="orb-item" role="button" tabindex="0" onclick="toggleDeskClock(true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.target.click()}" aria-label="Desk Clock" data-i18n-aria="orbDesk">
               <div class="orb-circle orb-amber">🖥️</div>
               <span class="orb-label" data-i18n="orbDesk">Desk Clock</span>
             </div>
