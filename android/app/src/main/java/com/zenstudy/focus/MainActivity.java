@@ -338,13 +338,14 @@ public class MainActivity extends AppCompatActivity {
         // the content parent to apply system-bar padding to ITSELF, and our insetFrame
         // was laid out within that already-reduced bounds. Now that we've disabled
         // fitsSystemWindows on the content parent, we must force a FULL re-dispatch
-        // from the window decor view so insets flow correctly: decor (fitsSystemWindows
-        // = false via WindowCompat) -> contentParent (now false) -> insetFrame (our
-        // listener applies padding). Requesting on insetFrame alone is insufficient
-        // because the decor/contentParent already consumed the insets during the
-        // initial layout. This fixes double-consumption and incorrect WebView layout
-        // viewport sizing on Xiaomi HyperOS Android 15.
+        // so insets flow correctly: decor (fitsSystemWindows=false via WindowCompat)
+        // -> contentParent (now false) -> insetFrame (our listener applies padding).
+        // Request on BOTH decor view AND content parent to ensure relayout on Xiaomi
+        // HyperOS Android 15 where decor-only dispatch may not propagate to children
+        // that were already laid out. Also request on insetFrame directly as a belt-and-suspenders.
         ViewCompat.requestApplyInsets(getWindow().getDecorView());
+        ViewCompat.requestApplyInsets(contentParent);
+        ViewCompat.requestApplyInsets(insetFrame);
 
         // Edge-to-edge system bar appearance: AMOLED black background behind bars
         // requires LIGHT (white) status-bar and navigation-bar icons. Use

@@ -145,6 +145,16 @@
          this._viewportWidth = vpWidth;
        }
 
+       // Also ensure viewport height is current for capsule height logic (tall nav bar detection).
+       var vpHeight = this._viewportHeight;
+       if (typeof window !== 'undefined' && window.innerHeight > 0) {
+         vpHeight = window.innerHeight;
+         this._viewportHeight = vpHeight;
+       } else if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
+         vpHeight = document.documentElement.clientHeight;
+         this._viewportHeight = vpHeight;
+       }
+
        // Capsule height is always the base height (56px). No narrow-screen expansion.
        // The tall nav bar case also uses base height (already the default).
        return baseCapsuleHeight;
@@ -334,13 +344,22 @@
                        // The floating stack positions are fixed relative to viewport bottom; body padding
                        // must leave room for content above them. Cap at viewportHeight - 200px.
                        // ALSO shift the floating stack up by the same amount so it stays above content.
+                       // CRITICAL: Read actual viewport height from window.innerHeight (layout viewport)
+                       // instead of relying on _viewportHeight which may hold a stale fallback (640px)
+                       // larger than the real compressed viewport on Xiaomi Android 15 with tall nav bars.
+                       var actualViewportHeight = this._viewportHeight;
+                       if (typeof window !== 'undefined' && window.innerHeight > 0) {
+                           actualViewportHeight = window.innerHeight;
+                       } else if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
+                           actualViewportHeight = document.documentElement.clientHeight;
+                       }
                        var viewportCompressionShift = 0;
-                       if (this._viewportHeight > 0) {
-                         var maxInflowClearance = Math.max(baseClearance, this._viewportHeight - 200);
-                         if (inflowClearance > maxInflowClearance) {
-                           viewportCompressionShift = inflowClearance - maxInflowClearance;
-                           inflowClearance = maxInflowClearance;
-                         }
+                       if (actualViewportHeight > 0) {
+                           var maxInflowClearance = Math.max(baseClearance, actualViewportHeight - 200);
+                           if (inflowClearance > maxInflowClearance) {
+                               viewportCompressionShift = inflowClearance - maxInflowClearance;
+                               inflowClearance = maxInflowClearance;
+                           }
                        }
 
                        root.style.setProperty('--df-bottom-nav-clearance', inflowClearance + 'px', 'important');
