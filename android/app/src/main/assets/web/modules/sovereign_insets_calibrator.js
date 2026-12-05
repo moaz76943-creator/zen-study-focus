@@ -259,31 +259,48 @@
                 return Math.max(baseClearance, inflowClearance, 380);
               },
 
-                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME only.
-                         * The floating stack (capsule, Studios pill, FAB) should ONLY shift up when the
-                         * keyboard opens (IME). It must NOT shift for tall nav bars because the native
-                         * parent padding already positions the WebView viewport above the nav bar.
-                         * @param {number} inflowClearance The computed in-flow clearance
-                         * @param {number} baseClearance The base clearance without IME
-                         * @param {number} paddingBottom Native parent padding-bottom in dp
-                         * @param {number} actualNavBottom Actual reported nav bar height in dp
-                         * @returns {number} Expansion in px (0 for no IME, >0 when keyboard open)
+                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME AND viewport compression.
+                         * The floating stack (capsule, Studios pill, FAB) shifts up when:
+                         * 1. IME opens (keyboard taller than nav bar) — existing behavior.
+                         * 2. Viewport is compressed by large native parent padding (Xiaomi 3-button with accessibility/large fonts)
+                         *    such that inflowClearance is capped below baseClearance. In this case the floating stack
+                         *    must shift up to stay above the in-flow content (last card), otherwise it overlaps cards.
+                         * @param {number} inflowClearance The computed in-flow clearance (capped)
+                         * @param {number} baseClearance The base clearance without IME (capsuleHeight + 148)
+                         * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
+                         * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
+                         * @param {number} actualViewportHeight Current WebView layout viewport height in dp
+                         * @returns {number} Expansion in px (0 for normal, >0 when IME open or viewport compressed)
                          */
-                        _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom) {
-                           // Only expand for IME: paddingBottom >> actualNavBottom (keyboard taller than nav bar)
-                           // and not a Xiaomi floor or tall nav bar case.
-                           // Xiaomi floor: paddingBottom >= 500dp (HyperOS 800dp floor) with actualNavBottom < 200dp.
-                           var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
-                           var isXiaomiFloor = paddingBottom >= 500 && actualNavBottom < 200;
-                           var isImeOpen = !isXiaomiFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+                        _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight) {
+                          // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
+                          var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
+                          var isXiaomiFloor = paddingBottom >= 500 && actualNavBottom < 200;
+                          var isImeOpen = !isXiaomiFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
-                           if (isImeOpen) {
-                             // Keyboard open: floating stack shifts up by the clearance expansion amount.
-                             return Math.max(0, inflowClearance - baseClearance);
-                           }
-                           // No expansion for tall nav bar, Xiaomi floor, or normal case.
-                           return 0;
-                         },
+                          if (isImeOpen) {
+                            // Keyboard open: floating stack shifts up by the clearance expansion amount.
+                            return Math.max(0, inflowClearance - baseClearance);
+                          }
+
+                          // Case 2: Viewport compression — native parent padding (e.g. Xiaomi 3-button 500-800dp floor)
+                          // shrinks WebView layout viewport so much that inflowClearance is capped below baseClearance.
+                          // The floating stack base position assumes inflowClearance >= baseClearance (FAB top = baseClearance - 12).
+                          // When inflowClearance < baseClearance, the floating stack would overlap the last in-flow card.
+                          // Shift the floating stack up by the deficit so FAB top aligns with inflowClearance.
+                          // Only apply when viewport is actually compressed (actualViewportHeight < baseClearance + 200).
+                          if (actualViewportHeight > 0 && inflowClearance < baseClearance) {
+                            var viewportCompressionDeficit = baseClearance - inflowClearance;
+                            // Cap the shift so floating stack doesn't fly off the top of the viewport.
+                            // Minimum viewport space for floating stack: capsuleHeight + 20 (Studios pill bottom).
+                            var minViewportForStack = 56 + 20; // capsuleHeight + 20
+                            var maxAllowedShift = Math.max(0, actualViewportHeight - minViewportForStack);
+                            return Math.min(viewportCompressionDeficit, maxAllowedShift);
+                          }
+
+                          // No expansion for tall nav bar, Xiaomi floor, or normal case.
+                          return 0;
+                        },
 
             /** Injects CSS variables onto documentElement with !important to override conflicting rules.
              * Design (Android 15 / Xiaomi edge-to-edge): MainActivity pads the WebView's PARENT
@@ -351,8 +368,11 @@
               // toward baseClearance, but the floating stack should NOT shift during this range — it
               // stays anchored at its base position (capsuleHeight + 20 for Studios pill). Only when
               // inflowClearance would drop BELOW baseClearance (which maxInflowClearance prevents)
-              // would a shift be needed. Therefore viewportCompressionShift for the floating stack is
-              // always 0; only IME expansion (floatingStackExpansion) shifts the floating stack.
+              // would a shift be needed. However, if the viewport is EXTREMELY compressed such that
+              // even baseClearance doesn't fit (actualViewportHeight < baseClearance + 200), then
+              // inflowClearance is capped below baseClearance and the floating stack MUST shift up
+              // to avoid overlapping the last in-flow card. This shift is handled by
+              // _computeFloatingStackExpansion (viewport compression case).
               // CRITICAL: Read actual viewport height from window.innerHeight (layout viewport)
               // instead of relying on _viewportHeight which may hold a stale fallback (640px)
               // larger than the real compressed viewport on Xiaomi Android 15 with tall nav bars.
@@ -362,28 +382,24 @@
               } else if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
                   actualViewportHeight = document.documentElement.clientHeight;
               }
-              var viewportCompressionShift = 0;
               if (actualViewportHeight > 0) {
                   var maxInflowClearance = Math.max(baseClearance, actualViewportHeight - 200);
                   if (inflowClearance > maxInflowClearance) {
-                      // Cap inflow clearance for body padding, but do NOT shift floating stack.
-                      // Floating stack base position assumes inflowClearance >= baseClearance.
-                      // The 380px floor is for content comfort only; floating stack stays at
-                      // base position (capsuleHeight + 20) as long as inflowClearance >= baseClearance.
+                      // Cap inflow clearance for body padding. Floating stack shift for viewport
+                      // compression is now handled by _computeFloatingStackExpansion.
                       inflowClearance = maxInflowClearance;
-                      // viewportCompressionShift remains 0 — floating stack does not shift for
-                      // comfort-floor compression, only for IME (handled by floatingStackExpansion).
                   }
               }
 
               root.style.setProperty('--df-bottom-nav-clearance', inflowClearance + 'px', 'important');
 
-              // Floating stack expansion: ONLY for IME (keyboard), NOT for viewport compression
-              // from the 380px comfort floor. The floating stack (capsule, Studios pill, FAB)
-              // shifts up when IME opens. It does NOT shift when inflowClearance drops from the
-              // 380px floor toward baseClearance — it stays at base position.
-              var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom);
-              // viewportCompressionShift is 0; floating stack only shifts for IME.
+              // Floating stack expansion: for IME (keyboard) AND viewport compression.
+              // The floating stack (capsule, Studios pill, FAB) shifts up when:
+              // 1. IME opens (keyboard taller than nav bar).
+              // 2. Viewport is compressed by large native parent padding (Xiaomi 3-button with
+              //    accessibility/large fonts) such that inflowClearance is capped below baseClearance.
+              //    In this case the floating stack must shift up to stay above the in-flow content.
+              var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom, actualViewportHeight);
               var totalFloatingStackShift = floatingStackExpansion;
 
               // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
