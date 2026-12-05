@@ -355,6 +355,9 @@ public class MainActivity extends AppCompatActivity {
         // the WebView bounds are correctly updated to the padded insetFrame content area.
         insetFrame.requestLayout();
         webView.requestLayout();
+        // Also request layout on contentParent to clear any stale padding from the initial
+        // dispatch when fitsSystemWindows was still true (critical on Xiaomi HyperOS Android 15).
+        contentParent.requestLayout();
 
         // Edge-to-edge system bar appearance: AMOLED black background behind bars
         // requires LIGHT (white) status-bar and navigation-bar icons. Use
