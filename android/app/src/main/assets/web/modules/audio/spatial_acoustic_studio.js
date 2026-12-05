@@ -224,7 +224,7 @@
        }, 1, { crossfade: true });
      }
 
-  /** Binaural beat baked into a stereo buffer (leftHz, rightHz). Uses AudioCore's createPeriodicBuffer for zero-click loops (exact integer cycles, no crossfade). */
+  /** Binaural beat baked into a stereo buffer (leftHz, rightHz). Uses AudioCore's createPeriodicBuffer with crossfade for zero-click loops (frequencies don't divide sampleRate evenly). */
   generateBinauralBuffer(presetKey = 'gamma_40hz') {
     const preset = BINAURAL_PRESETS[presetKey];
     if (!preset) return null;
@@ -232,8 +232,9 @@
     const ctx = this.initAudioContext();
     if (!audioCore || !audioCore.createPeriodicBuffer) return null;
 
-    // Use createPeriodicBuffer for periodic signals — exact integer cycles, NO crossfade.
-    // The BINAURAL_PRESETS durations are chosen so all frequencies complete integer cycles.
+    // Use createPeriodicBuffer with crossfade=true to eliminate loop-boundary clicks.
+    // Binaural frequencies don't divide 44100Hz evenly, so exact integer cycles in the
+    // discrete buffer is impossible. Crossfade smooths the phase discontinuity at wrap.
     return audioCore.createPeriodicBuffer(ctx, preset.durationSec, (channelData, sampleRate, totalSec) => {
       const left = channelData[0];
       const right = channelData[1];
@@ -248,7 +249,7 @@
         left[i] = Math.sin(TWO_PI * preset.leftHz * t) * amp;
         right[i] = Math.sin(TWO_PI * preset.rightHz * t) * amp;
       }
-    }, 2);
+    }, 2, { crossfade: true, xfadeMs: 100 });
   }
 
   /** @deprecated Use generateBinauralBuffer('gamma_40hz') */

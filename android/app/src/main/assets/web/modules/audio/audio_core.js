@@ -235,14 +235,18 @@
         //    → finalData[0]) smooth even when signal correlation time < xfadeSamples.
         //    At i=0: finalData[0] = (1-0)*tempData[finalSize] + 0*tempData[0] = tempData[finalSize].
         //    At i=xfadeSamples-1: finalData[xfadeSamples-1] ≈ tempData[finalSize+xfadeSamples-1].
-        //    The extra tail naturally continues from the end, making the wrap seamless.
+        //    The loop boundary is between finalData[finalSize-1] (=tempData[finalSize-1])
+        //    and finalData[0] (=tempData[finalSize]), which are adjacent samples in the
+        //    generated signal — naturally continuous for noise. No forced wrap needed.
         for (let i = 0; i < xfadeSamples; i++) {
           const t = i / xfadeSamples;
           finalData[i] = (1 - t) * tempData[finalSize + i] + t * tempData[i];
         }
       }
-      // 5a. Force wrap continuity for seamless loop
-      if (crossfade) finalData[0] = finalData[finalSize - 1];
+      // REMOVED: forced finalData[0] = finalData[finalSize - 1] — it created a kink
+      // at sample 0 by overriding the crossfade blend. The crossfade already ensures
+      // loop-boundary continuity because tempData[finalSize] follows tempData[finalSize-1]
+      // in the continuous generated signal.
       // If crossfade=false, the buffer ends at finalSize-1 and loops to 0 naturally.
       // The generator MUST produce exact integer cycles for this to be click-free.
 
@@ -260,51 +264,86 @@
    * Creates a seamless buffer for periodic signals (sine waves, binaural beats).
    * Generates exact integer cycles over durationSec — NO crossfade needed because
    * the natural loop boundary (end → start) is phase-continuous.
+   * For signals that CANNOT guarantee integer cycles (e.g., binaural beats with
+   * multiple incommensurate frequencies), use the crossfade option to eliminate
+   * loop-boundary clicks.
    * @param {AudioContext} ctx
-   * @param {number} durationSec - must be chosen so all frequencies complete integer cycles
+   * @param {number} durationSec - must be chosen so all frequencies complete integer cycles (if crossfade=false)
    * @param {Function} generatorFn(channelData, sampleRate, totalSec) - fills buffer (no extra head/tail)
    * @param {number} numChannels - 1 (mono) or 2 (stereo)
+   * @param {Object} options - { crossfade: boolean (default false), xfadeMs: number (default 100) }
    * @returns {AudioBuffer} ready for BufferSourceNode.loop = true
    */
-  function createPeriodicBuffer(ctx, durationSec, generatorFn, numChannels = 1) {
+  function createPeriodicBuffer(ctx, durationSec, generatorFn, numChannels = 1, options = {}) {
+    const { crossfade = false, xfadeMs = XFADE_MS } = options;
     const finalSize = Math.floor(ctx.sampleRate * durationSec);
-    const buffer = ctx.createBuffer(numChannels, finalSize, ctx.sampleRate);
+    const xfadeSamples = crossfade ? Math.max(1, Math.floor(ctx.sampleRate * xfadeMs / 1000)) : 0;
+    const bufferSize = finalSize + xfadeSamples;
+    const buffer = ctx.createBuffer(numChannels, bufferSize, ctx.sampleRate);
     const channelData = [];
     for (let ch = 0; ch < numChannels; ch++) {
       channelData.push(buffer.getChannelData(ch));
     }
 
-    // Generate exactly durationSec of audio — no extra head/tail for crossfade
-    generatorFn(channelData, ctx.sampleRate, durationSec);
+    // Generate audio — extra xfadeSamples at end for crossfade tail
+    generatorFn(channelData, ctx.sampleRate, bufferSize / ctx.sampleRate);
 
-    // Post-process: DC removal → peak limiter (attenuate-only) → hard clamp
+    // Post-process each channel: DC removal → peak limiter (attenuate-only) → hard clamp
     for (let ch = 0; ch < numChannels; ch++) {
       const data = channelData[ch];
 
-      // 1. DC removal
+      // 1. DC removal (entire buffer including xfade tail)
       let mean = 0;
-      for (let i = 0; i < finalSize; i++) mean += data[i];
-      mean /= finalSize;
-      for (let i = 0; i < finalSize; i++) data[i] -= mean;
+      for (let i = 0; i < bufferSize; i++) mean += data[i];
+      mean /= bufferSize;
+      for (let i = 0; i < bufferSize; i++) data[i] -= mean;
 
       // 2. Peak limiter: attenuate-only
       let peak = 0;
-      for (let i = 0; i < finalSize; i++) {
+      for (let i = 0; i < bufferSize; i++) {
         const a = Math.abs(data[i]);
         if (a > peak) peak = a;
       }
       if (peak > 0.95) {
         const norm = 0.95 / peak;
-        for (let i = 0; i < finalSize; i++) data[i] *= norm;
+        for (let i = 0; i < bufferSize; i++) data[i] *= norm;
       }
 
       // 3. Hard safety clamp
-      for (let i = 0; i < finalSize; i++) {
+      for (let i = 0; i < bufferSize; i++) {
         if (data[i] > 1.0) data[i] = 1.0;
         else if (data[i] < -1.0) data[i] = -1.0;
       }
     }
-    return buffer;
+
+    if (!crossfade) {
+      // No crossfade: return buffer as-is (caller must ensure integer cycles)
+      return buffer;
+    }
+
+    // Crossfade: blend tail into head for seamless loop
+    const finalBuffer = ctx.createBuffer(numChannels, finalSize, ctx.sampleRate);
+    for (let ch = 0; ch < numChannels; ch++) {
+      const finalData = finalBuffer.getChannelData(ch);
+      const tempData = channelData[ch];
+
+      // Main body: tempData[0 .. finalSize-1]
+      finalData.set(tempData.subarray(0, finalSize));
+
+      // Crossfade: blend extra tail (tempData[finalSize .. finalSize+xfadeSamples-1])
+      // into beginning (tempData[0 .. xfadeSamples-1])
+      for (let i = 0; i < xfadeSamples; i++) {
+        const t = i / xfadeSamples;
+        finalData[i] = (1 - t) * tempData[finalSize + i] + t * tempData[i];
+      }
+
+      // Zero-mean after crossfade — guarantee no DC offset at loop boundary
+      let finalMean = 0;
+      for (let i = 0; i < finalSize; i++) finalMean += finalData[i];
+      finalMean /= finalSize;
+      for (let i = 0; i < finalSize; i++) finalData[i] -= finalMean;
+    }
+    return finalBuffer;
   }
 
   // ── Noise Generators ──────────────────────────────────────────────
