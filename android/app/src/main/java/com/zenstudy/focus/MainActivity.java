@@ -263,6 +263,11 @@ public class MainActivity extends AppCompatActivity {
 
             v.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
             // Parent FrameLayout padding shrinks the WebView; nothing to clip inside it.
+            // Explicitly request layout on both the insetFrame and WebView to ensure
+            // the WebView relayouts correctly when padding changes (critical on Xiaomi HyperOS
+            // where FrameLayout padding changes may not automatically trigger WebView relayout).
+            v.requestLayout();
+            webView.requestLayout();
 
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
@@ -346,6 +351,10 @@ public class MainActivity extends AppCompatActivity {
         ViewCompat.requestApplyInsets(getWindow().getDecorView());
         ViewCompat.requestApplyInsets(contentParent);
         ViewCompat.requestApplyInsets(insetFrame);
+        // Force layout on insetFrame and WebView after insets re-dispatch to ensure
+        // the WebView bounds are correctly updated to the padded insetFrame content area.
+        insetFrame.requestLayout();
+        webView.requestLayout();
 
         // Edge-to-edge system bar appearance: AMOLED black background behind bars
         // requires LIGHT (white) status-bar and navigation-bar icons. Use

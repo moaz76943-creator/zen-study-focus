@@ -73,9 +73,9 @@ for (const v of ['--df-safe-top', '--df-safe-bottom', '--df-safe-left', '--df-sa
 }
 assert.ok(calibrator.includes("--df-bottom-nav-clearance"),
   'calibrator must publish the bottom-nav clearance reserve');
-// Calibrator must enforce 350px minimum clearance (HTML fallback) and updated Xiaomi floor detection
-assert.ok(calibrator.includes('minSafeClearance = 350') || calibrator.includes('Math.max(floatingLayerClearance, imeClearance, 350)'),
-  'calibrator must enforce 350px minimum clearance floor');
+// Calibrator must enforce 380px minimum clearance (HTML fallback) and updated Xiaomi floor detection
+assert.ok(calibrator.includes('minSafeClearance = 380') || calibrator.includes('Math.max(floatingLayerClearance, imeClearance, 380)'),
+  'calibrator must enforce 380px minimum clearance floor');
 // Xiaomi floor detection now covers paddingBottom >= 500dp with no upper bound (covers up to 800dp+ for extreme accessibility)
 assert.ok(calibrator.includes('paddingBottom >= 500 && actualNavBottom < 200'),
   'calibrator Xiaomi floor detection must cover paddingBottom >= 500dp with no upper bound');
@@ -103,7 +103,7 @@ console.log('✔ Calibrator pins safe-area variables to 0px and publishes the do
 // Body must reserve clearance above the native inset edge using --df-inflow-bottom
 // (which resolves to --df-bottom-nav-clearance since --df-webview-padding-bottom is 0px).
 // The pillar7 rule (later, !important) and the weak rule up top must both stay on the same formula.
-const bodyReserve = /padding-bottom:\s*var\(--df-inflow-bottom,\s*350px\)/g;
+const bodyReserve = /padding-bottom:\s*var\(--df-inflow-bottom,\s*380px\)/g;
 assert.ok((html.match(bodyReserve) || []).length >= 2,
   'body must reserve --df-inflow-bottom above the native inset edge (all body rules)');
 console.log('✔ index.html body reserves clearance via calibrated variables.');
