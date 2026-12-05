@@ -229,18 +229,16 @@
       finalData.set(tempData.subarray(0, finalSize));
 
       if (crossfade) {
-        // 4. Seamless-loop crossfade — blends the LAST xfadeSamples of the buffer
-        //    with the FIRST xfadeSamples of the buffer.
-        //    At i = xfadeSamples-1 (t≈1): finalData[finalSize-1] ≈ tempData[xfadeSamples-1].
-        //    Loop boundary: finalData[finalSize-1] (≈ tempData[xfadeSamples-1]) → finalData[0] (tempData[0]).
-        //    For signals with correlation time > xfadeSamples, this jump is inaudible.
-        //    For noise with shorter correlation, the 50-100ms crossfade spreads the
-        //    transition over many samples, avoiding a hard click.
+        // 4. Seamless-loop crossfade — blend the EXTRA tail (samples beyond finalSize)
+        //    into the BEGINNING so that finalData[0] is a natural continuation of
+        //    tempData[finalSize]. This keeps the loop boundary (finalData[finalSize-1]
+        //    → finalData[0]) smooth even when signal correlation time < xfadeSamples.
+        //    At i=0: finalData[0] = (1-0)*tempData[finalSize] + 0*tempData[0] = tempData[finalSize].
+        //    At i=xfadeSamples-1: finalData[xfadeSamples-1] ≈ tempData[finalSize+xfadeSamples-1].
+        //    The extra tail naturally continues from the end, making the wrap seamless.
         for (let i = 0; i < xfadeSamples; i++) {
           const t = i / xfadeSamples;
-          const tailSample = tempData[finalSize - xfadeSamples + i];
-          const headSample = tempData[i];
-          finalData[finalSize - xfadeSamples + i] = (1 - t) * tailSample + t * headSample;
+          finalData[i] = (1 - t) * tempData[finalSize + i] + t * tempData[i];
         }
       }
       // If crossfade=false, the buffer ends at finalSize-1 and loops to 0 naturally.

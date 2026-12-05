@@ -5661,12 +5661,12 @@ function createSeamlessBuffer(ctx, durationSec, generatorFn, numChannels = 1, op
     // Main body: tempChData[0 .. finalSize-1]
     finalData.set(tempChData.subarray(0, finalSize));
     if (crossfade) {
-      // Loop-boundary crossfade: blend last xfadeSamples with first xfadeSamples
+      // Loop-boundary crossfade: blend extra tail into beginning so
+      // finalData[0] continues naturally from tempData[finalSize], keeping
+      // the loop boundary seamless even when correlation time < xfadeSamples.
       for (let i = 0; i < xfadeSamples; i++) {
         const t = i / xfadeSamples;
-        const tailSample = tempChData[finalSize - xfadeSamples + i];
-        const headSample = tempChData[i];
-        finalData[finalSize - xfadeSamples + i] = (1 - t) * tailSample + t * headSample;
+        finalData[i] = (1 - t) * tempChData[finalSize + i] + t * tempChData[i];
       }
     }
   }
