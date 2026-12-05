@@ -285,129 +285,137 @@
                            return 0;
                          },
 
-             /** Injects CSS variables onto documentElement with !important to override conflicting rules.
-                              * Design (Android 15 / Xiaomi edge-to-edge): MainActivity pads the WebView's PARENT
-                              * FrameLayout with the FLOORED system-bar insets (including defensive floors for Xiaomi
-                              * HyperOS 3-button nav up to 800dp), so the WebView's layout viewport
-                              * already ends above the status bar, cutout and 3-button nav bar. Native padding
-                              * is the single owner of the insets — if CSS re-added them (via --df-safe-top /
-                              * --df-safe-bottom / --df-webview-padding-bottom) every dock offset and body
-                              * reserve would double-count, pushing the Studios pill over content and leaving
-                              * a thick empty band above the nav bar. These variables are therefore pinned to 0px;
-                              * raw device values remain available to JS via getInsets().
-                              * --df-bottom-nav-clearance: fixed reserve (dp) that clears the docked bottom capsule
-                              * plus FAB / Studios pill for in-flow content, measured from the safe content edge.
-                              * --df-studios-pill-bottom: explicit position for the Studios pill above the capsule.
-                              * --df-scratchpad-bottom: explicit position for the scratchpad trigger between Studios pill and FAB.
-                              * --df-fab-bottom: explicit position for the FAB above the Studios pill.
-                              * Capsule height is DYNAMIC based on actual nav bar insets and viewport width — the system
-                              * nav bar height is already handled by native parent padding. The capsule is an app-level
-                              * nav bar that sits just above the viewport bottom (12px dock gap) on both gesture and
-                              * 3-button navigation. Dock positions derive from this dynamic capsule height.
-                              */
-                             applyCSSVariables: function (insets) {
-                       if (typeof document === 'undefined' || !document.documentElement) return;
+            /** Injects CSS variables onto documentElement with !important to override conflicting rules.
+             * Design (Android 15 / Xiaomi edge-to-edge): MainActivity pads the WebView's PARENT
+             * FrameLayout with the FLOORED system-bar insets (including defensive floors for Xiaomi
+             * HyperOS 3-button nav up to 800dp), so the WebView's layout viewport
+             * already ends above the status bar, cutout and 3-button nav bar. Native padding
+             * is the single owner of the insets — if CSS re-added them (via --df-safe-top /
+             * --df-safe-bottom / --df-webview-padding-bottom) every dock offset and body
+             * reserve would double-count, pushing the Studios pill over content and leaving
+             * a thick empty band above the nav bar. These variables are therefore pinned to 0px;
+             * raw device values remain available to JS via getInsets().
+             * --df-bottom-nav-clearance: fixed reserve (dp) that clears the docked bottom capsule
+             * plus FAB / Studios pill for in-flow content, measured from the safe content edge.
+             * --df-studios-pill-bottom: explicit position for the Studios pill above the capsule.
+             * --df-scratchpad-bottom: explicit position for the scratchpad trigger between Studios pill and FAB.
+             * --df-fab-bottom: explicit position for the FAB above the Studios pill.
+             * Capsule height is DYNAMIC based on actual nav bar insets and viewport width — the system
+             * nav bar height is already handled by native parent padding. The capsule is an app-level
+             * nav bar that sits just above the viewport bottom (12px dock gap) on both gesture and
+             * 3-button navigation. Dock positions derive from this dynamic capsule height.
+             */
+            applyCSSVariables: function (insets) {
+              if (typeof document === 'undefined' || !document.documentElement) return;
 
-                       var root = document.documentElement;
+              var root = document.documentElement;
 
-                       // 0px: the native parent padding already keeps content clear of every bar.
-                       root.style.setProperty('--df-safe-top', '0px', 'important');
-                       root.style.setProperty('--df-safe-bottom', '0px', 'important');
-                       root.style.setProperty('--df-safe-left', '0px', 'important');
-                       root.style.setProperty('--df-safe-right', '0px', 'important');
-                       root.style.setProperty('--df-webview-padding-bottom', '0px', 'important');
+              // 0px: the native parent padding already keeps content clear of every bar.
+              root.style.setProperty('--df-safe-top', '0px', 'important');
+              root.style.setProperty('--df-safe-bottom', '0px', 'important');
+              root.style.setProperty('--df-safe-left', '0px', 'important');
+              root.style.setProperty('--df-safe-right', '0px', 'important');
+              root.style.setProperty('--df-webview-padding-bottom', '0px', 'important');
 
-                       // Dynamic capsule height based on actual nav bar insets and viewport width
-                       var capsuleHeight = this._computeCapsuleHeight(insets);
-                       root.style.setProperty('--df-capsule-height', capsuleHeight + 'px', 'important');
+              // Dynamic capsule height based on actual nav bar insets and viewport width
+              var capsuleHeight = this._computeCapsuleHeight(insets);
+              root.style.setProperty('--df-capsule-height', capsuleHeight + 'px', 'important');
 
-                       // Base clearance (without IME) = capsuleHeight + 148 (covers capsule + Studios pill + FAB + gaps).
-                       var baseClearance = capsuleHeight + 148;
+              // Base clearance (without IME) = capsuleHeight + 148 (covers capsule + Studios pill + FAB + gaps).
+              var baseClearance = capsuleHeight + 148;
 
-                       // Bottom nav clearance for in-flow content: must clear the highest floating layer
-                       // (FAB top = fabBottom + FABHeight(54)) + gap(12).
-                       // Also handle IME: insets.paddingBottom = max(flooredNavBottom, IME height).
-                       // When keyboard opens, content must clear the keyboard.
-                       // Xiaomi 3-button nav floor is 600dp; typical IME is 200-500dp.
-                       // If paddingBottom > 500dp, treat as nav bar floor (not IME) and use fixed minimum.
-                       // The clearance is additional body padding INSIDE the WebView viewport (which is
-                       // already reduced by native parent padding). It must always be at least
-                       // baseClearance to clear the FAB/Studios pill.
-                       // Pass actual nav height (insets.bottom, NO floors) for non-IME clearance to avoid
-                       // double-counting the Xiaomi 3-button floor already applied in native parent padding.
-                       var paddingBottom = insets.paddingBottom || insets.bottom || 120;
-                       var inflowClearance = this._computeBottomNavClearance(capsuleHeight, insets.bottom, paddingBottom);
+              // Bottom nav clearance for in-flow content: must clear the highest floating layer
+              // (FAB top = fabBottom + FABHeight(54)) + gap(12).
+              // Also handle IME: insets.paddingBottom = max(flooredNavBottom, IME height).
+              // When keyboard opens, content must clear the keyboard.
+              // Xiaomi 3-button nav floor is 600dp; typical IME is 200-500dp.
+              // If paddingBottom > 500dp, treat as nav bar floor (not IME) and use fixed minimum.
+              // The clearance is additional body padding INSIDE the WebView viewport (which is
+              // already reduced by native parent padding). It must always be at least
+              // baseClearance to clear the FAB/Studios pill.
+              // Pass actual nav height (insets.bottom, NO floors) for non-IME clearance to avoid
+              // double-counting the Xiaomi 3-button floor already applied in native parent padding.
+              var paddingBottom = insets.paddingBottom || insets.bottom || 120;
+              var inflowClearance = this._computeBottomNavClearance(capsuleHeight, insets.bottom, paddingBottom);
 
-                       // VIEWPORT PROTECTION: Cap inflow clearance to viewport height minus minimum
-                       // content area (200px). If native padding (e.g. 800dp Xiaomi floor) makes the
-                       // viewport very short, an inflow clearance larger than viewport height would push
-                       // the floating stack (Studios pill at ~76px, FAB at ~138px) over content cards.
-                       // The floating stack positions are fixed relative to viewport bottom; body padding
-                       // must leave room for content above them. Cap at viewportHeight - 200px.
-                       // CRITICAL FIX: Also shift the floating stack UP by the compression amount so it
-                       // stays anchored relative to the content edge, not the viewport bottom. This
-                       // prevents Studios pill / FAB overlap on Xiaomi Android 15 with tall 3-button nav bars.
-                       // CRITICAL: Read actual viewport height from window.innerHeight (layout viewport)
-                       // instead of relying on _viewportHeight which may hold a stale fallback (640px)
-                       // larger than the real compressed viewport on Xiaomi Android 15 with tall nav bars.
-                       var actualViewportHeight = this._viewportHeight;
-                       if (typeof window !== 'undefined' && window.innerHeight > 0) {
-                           actualViewportHeight = window.innerHeight;
-                       } else if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
-                           actualViewportHeight = document.documentElement.clientHeight;
-                       }
-                       var viewportCompressionShift = 0;
-                       if (actualViewportHeight > 0) {
-                           var maxInflowClearance = Math.max(baseClearance, actualViewportHeight - 200);
-                           if (inflowClearance > maxInflowClearance) {
-                               viewportCompressionShift = inflowClearance - maxInflowClearance;
-                               inflowClearance = maxInflowClearance;
-                           }
-                       }
+              // VIEWPORT PROTECTION: Cap inflow clearance to viewport height minus minimum
+              // content area (200px). If native padding (e.g. 800dp Xiaomi floor) makes the
+              // viewport very short, an inflow clearance larger than viewport height would push
+              // the floating stack (Studios pill at ~76px, FAB at ~138px) over content cards.
+              // The floating stack positions are fixed relative to viewport bottom; body padding
+              // must leave room for content above them. Cap at viewportHeight - 200px.
+              // CRITICAL FIX: The floating stack (capsule, Studios pill, FAB) base positions are
+              // defined relative to baseClearance (capsuleHeight + 148), NOT the 380px comfort floor.
+              // The 380px floor only applies to inflowClearance (body padding) for comfortable content
+              // spacing on tall viewports. When viewport compresses, inflowClearance drops from 380px
+              // toward baseClearance, but the floating stack should NOT shift during this range — it
+              // stays anchored at its base position (capsuleHeight + 20 for Studios pill). Only when
+              // inflowClearance would drop BELOW baseClearance (which maxInflowClearance prevents)
+              // would a shift be needed. Therefore viewportCompressionShift for the floating stack is
+              // always 0; only IME expansion (floatingStackExpansion) shifts the floating stack.
+              // CRITICAL: Read actual viewport height from window.innerHeight (layout viewport)
+              // instead of relying on _viewportHeight which may hold a stale fallback (640px)
+              // larger than the real compressed viewport on Xiaomi Android 15 with tall nav bars.
+              var actualViewportHeight = this._viewportHeight;
+              if (typeof window !== 'undefined' && window.innerHeight > 0) {
+                  actualViewportHeight = window.innerHeight;
+              } else if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
+                  actualViewportHeight = document.documentElement.clientHeight;
+              }
+              var viewportCompressionShift = 0;
+              if (actualViewportHeight > 0) {
+                  var maxInflowClearance = Math.max(baseClearance, actualViewportHeight - 200);
+                  if (inflowClearance > maxInflowClearance) {
+                      // Cap inflow clearance for body padding, but do NOT shift floating stack.
+                      // Floating stack base position assumes inflowClearance >= baseClearance.
+                      // The 380px floor is for content comfort only; floating stack stays at
+                      // base position (capsuleHeight + 20) as long as inflowClearance >= baseClearance.
+                      inflowClearance = maxInflowClearance;
+                      // viewportCompressionShift remains 0 — floating stack does not shift for
+                      // comfort-floor compression, only for IME (handled by floatingStackExpansion).
+                  }
+              }
 
-                       root.style.setProperty('--df-bottom-nav-clearance', inflowClearance + 'px', 'important');
+              root.style.setProperty('--df-bottom-nav-clearance', inflowClearance + 'px', 'important');
 
-                       // Floating stack expansion: for IME (keyboard) AND viewport compression.
-                       // The floating stack (capsule, Studios pill, FAB) shifts up when IME opens.
-                       // It ALSO shifts up when viewport compression caps the inflow clearance,
-                       // so the Studios pill / FAB stay above the content edge.
-                       // Native parent padding already positions the WebView viewport above the nav bar;
-                       // this shift keeps the floating stack anchored to the safe content edge.
-                       var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom);
-                       // Add viewport compression shift to floating stack expansion so Studios pill / FAB
-                       // move up with the content edge when the viewport is compressed.
-                       var totalFloatingStackShift = floatingStackExpansion + viewportCompressionShift;
+              // Floating stack expansion: ONLY for IME (keyboard), NOT for viewport compression
+              // from the 380px comfort floor. The floating stack (capsule, Studios pill, FAB)
+              // shifts up when IME opens. It does NOT shift when inflowClearance drops from the
+              // 380px floor toward baseClearance — it stays at base position.
+              var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom);
+              // viewportCompressionShift is 0; floating stack only shifts for IME.
+              var totalFloatingStackShift = floatingStackExpansion;
 
-                       // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
-                       // shifts up when IME opens OR when viewport is compressed.
-                       var studiosPillBottom = capsuleHeight + 20 + totalFloatingStackShift;
-                       root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
+              // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
+              // shifts up ONLY when IME opens (floatingStackExpansion).
+              var studiosPillBottom = capsuleHeight + 20 + totalFloatingStackShift;
+              root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
 
-                       // FAB position: above Studios pill with 8px gap.
-                       // bottom = studiosPillBottom + gap(8) + FABHeight(54) = studiosPillBottom + 62.
-                       var fabBottom = studiosPillBottom + 62;
-                       root.style.setProperty('--df-fab-bottom', fabBottom + 'px', 'important');
+              // FAB position: above Studios pill with 8px gap.
+              // bottom = studiosPillBottom + gap(8) + FABHeight(54) = studiosPillBottom + 62.
+              var fabBottom = studiosPillBottom + 62;
+              root.style.setProperty('--df-fab-bottom', fabBottom + 'px', 'important');
 
-                       // Scratchpad trigger position: midway between Studios pill and FAB to avoid
-                       // horizontal overlap with Studios pill on narrow screens.
-                       var scratchpadBottom = Math.round((studiosPillBottom + fabBottom) / 2);
-                       root.style.setProperty('--df-scratchpad-bottom', scratchpadBottom + 'px', 'important');
+              // Scratchpad trigger position: midway between Studios pill and FAB to avoid
+              // horizontal overlap with Studios pill on narrow screens.
+              var scratchpadBottom = Math.round((studiosPillBottom + fabBottom) / 2);
+              root.style.setProperty('--df-scratchpad-bottom', scratchpadBottom + 'px', 'important');
 
-                       // Legacy float-bottom for backward compat (points to Studios pill position)
-                       root.style.setProperty('--df-float-bottom', studiosPillBottom + 'px', 'important');
+              // Legacy float-bottom for backward compat (points to Studios pill position)
+              root.style.setProperty('--df-float-bottom', studiosPillBottom + 'px', 'important');
 
-                       // Dock bottom gap (capsule dock position from viewport bottom)
-                       root.style.setProperty('--df-dock-bottom', '12px', 'important');
+              // Dock bottom gap (capsule dock position from viewport bottom)
+              root.style.setProperty('--df-dock-bottom', '12px', 'important');
 
-                       // Studios pill horizontal dock gap from viewport right edge
-                       root.style.setProperty('--df-studios-pill-right-dock', '12px', 'important');
+              // Studios pill horizontal dock gap from viewport right edge
+              root.style.setProperty('--df-studios-pill-right-dock', '12px', 'important');
 
-                       // Scratchpad trigger horizontal dock gap from viewport left edge
-                       root.style.setProperty('--df-scratchpad-left-dock', '24px', 'important');
+              // Scratchpad trigger horizontal dock gap from viewport left edge
+              root.style.setProperty('--df-scratchpad-left-dock', '24px', 'important');
 
-                       // Inflow bottom for body padding (resolves to bottom-nav-clearance since webview-padding-bottom is 0)
-                       root.style.setProperty('--df-inflow-bottom', inflowClearance + 'px', 'important');
-                     },
+              // Inflow bottom for body padding (resolves to bottom-nav-clearance since webview-padding-bottom is 0)
+              root.style.setProperty('--df-inflow-bottom', inflowClearance + 'px', 'important');
+            },
 
     onViewportChange: function () {
       // Re-apply insets on orientation change or keyboard toggle
