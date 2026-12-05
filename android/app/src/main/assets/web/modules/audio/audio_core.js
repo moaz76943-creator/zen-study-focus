@@ -241,6 +241,8 @@
           finalData[i] = (1 - t) * tempData[finalSize + i] + t * tempData[i];
         }
       }
+      // 5a. Force wrap continuity for seamless loop
+      if (crossfade) finalData[0] = finalData[finalSize - 1];
       // If crossfade=false, the buffer ends at finalSize-1 and loops to 0 naturally.
       // The generator MUST produce exact integer cycles for this to be click-free.
 
