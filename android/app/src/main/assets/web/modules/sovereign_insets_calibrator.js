@@ -263,17 +263,18 @@
               },
 
                         /** Computes the floating stack expansion (Studios pill, FAB shift) for IME AND viewport compression.
-                         * The floating stack (capsule, Studios pill, FAB) shifts up when:
-                         * 1. IME opens (keyboard taller than nav bar) — existing behavior.
-                         * 2. Viewport is compressed by large native parent padding (Xiaomi 3-button with accessibility/large fonts)
-                         *    such that inflowClearance is capped below baseClearance. In this case the floating stack
-                         *    must shift up to stay above the in-flow content (last card), otherwise it overlaps cards.
+                         * The floating stack (Studios pill, FAB) shifts:
+                         * 1. UP when IME opens (keyboard taller than nav bar) — moves stack away from keyboard.
+                         * 2. DOWN when viewport is compressed by large native parent padding (Xiaomi 3-button with
+                         *    accessibility/large fonts) such that inflowClearance is capped below baseClearance.
+                         *    The stack moves down toward the capsule to fit within the reduced clearance,
+                         *    closing the 8px gap between capsule and Studios pill (max 8px down shift).
                          * @param {number} inflowClearance The computed in-flow clearance (capped)
                          * @param {number} baseClearance The base clearance without IME (capsuleHeight + 148)
                          * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
                          * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
                          * @param {number} actualViewportHeight Current WebView layout viewport height in dp
-                         * @returns {number} Expansion in px (0 for normal, >0 when IME open or viewport compressed)
+                         * @returns {number} Expansion in px (positive = up for IME, negative = down for viewport compression)
                          */
                         _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight) {
                           // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
@@ -290,21 +291,16 @@
                           // shrinks WebView layout viewport so much that inflowClearance is capped below baseClearance.
                           // The floating stack base position assumes inflowClearance >= baseClearance (FAB top = baseClearance - 12).
                           // When inflowClearance < baseClearance, the floating stack would overlap the last in-flow card.
-                          // Shift the floating stack up by the deficit so FAB top aligns with inflowClearance.
-                          // Only apply when viewport is actually compressed (actualViewportHeight < baseClearance + 200).
+                          // Shift the floating stack DOWN (negative expansion) by the deficit, up to 8px max
+                          // (closing the gap between capsule top and Studios pill bottom).
                           if (actualViewportHeight > 0 && inflowClearance < baseClearance) {
                             var viewportCompressionDeficit = baseClearance - inflowClearance;
-                            // Cap the shift so floating stack doesn't fly off the top of the viewport.
-                            // Minimum viewport space for floating stack: must accommodate FAB top at base position.
-                            // FAB top = capsuleHeight + 130 (base). Capsule height is available in closure via baseClearance.
-                            // baseClearance = capsuleHeight + 148, so capsuleHeight = baseClearance - 148.
-                            // FAB top = (baseClearance - 148) + 130 = baseClearance - 18.
-                            // To keep FAB fully in viewport, need viewportHeight > FAB top + FAB height(54) = baseClearance + 36.
-                            // To keep FAB partially visible (not completely off-screen), need viewportHeight > FAB top = baseClearance - 18.
-                            // Use baseClearance - 18 as minimum (FAB top at base position).
-                            var minViewportForStack = baseClearance - 18;
-                            var maxAllowedShift = Math.max(0, actualViewportHeight - minViewportForStack);
-                            return Math.min(viewportCompressionDeficit, maxAllowedShift);
+                            // Maximum down shift = 8px (closes the 8px gap between capsule top and Studios pill).
+                            // Capsule top = capsuleHeight + 12. Studios pill base bottom = capsuleHeight + 20. Gap = 8px.
+                            // We can reduce Studios pill bottom to capsuleHeight + 12 (touching capsule top).
+                            var maxDownShift = 8;
+                            // Shift down by the deficit, capped at 8px. Negative = down.
+                            return -Math.min(viewportCompressionDeficit, maxDownShift);
                           }
 
                           // No expansion for tall nav bar, Xiaomi floor, or normal case.
