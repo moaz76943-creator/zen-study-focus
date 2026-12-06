@@ -8,7 +8,7 @@ const source=fs.readFileSync(path.resolve(__dirname,'../../../android/app/src/ma
 test('Hawaiian, Hmong and legacy-jw Javanese packs do not use English placeholders',()=>{
  const {keys,packs}=vm.runInNewContext(source+'\n({keys:QUICK_KEYS,packs:QUICK_TRANSLATIONS})');
  assert.equal(keys.length,36);
- for(const lang of ['haw','hmn','jw']){
+ for(const lang of ['haw','hmn','jv']){
   assert.ok(Object.hasOwn(packs,lang),'missing '+lang);
   assert.equal(packs[lang].length,36);
   assert.ok(packs[lang].every(t=>typeof t==='string'&&t.trim()),lang+' blanks');

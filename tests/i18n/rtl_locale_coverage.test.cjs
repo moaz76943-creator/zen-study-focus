@@ -1,6 +1,6 @@
 'use strict';
 // RTL alignment & translation integrity regression cover for the four Arabic-script RTL
-// languages plus the Dari (prs) catalog variant. Complements tests/i18n/audit_100_languages.test.cjs
+// languages. Complements tests/i18n/audit_100_languages.test.cjs
 // (cross-language gate) and tests/i18n/rtl_alignment_bugs.test.cjs (label dedupe / Hebrew scan).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,7 +28,7 @@ const catBy = new Map(catalog.map((c) => [c.code, c]));
 const guard = require(path.join(web, 'js/localization_fallback_guard.js'));
 
 const RTL_OFFICIAL = ['ar', 'fa', 'ps', 'ur'];
-const RTL_CATALOG = ['ar', 'fa', 'prs', 'ps', 'ur'];
+const RTL_CATALOG = ['ar', 'fa', 'ps', 'ur'];
 const STATUSES = new Set([
   'source', 'human-reviewed', 'native-speaker-reviewed', 'expert-reviewed',
   'ai-pending-review', 'machine-unverified',

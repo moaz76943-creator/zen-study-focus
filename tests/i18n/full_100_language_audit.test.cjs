@@ -108,11 +108,11 @@ test('Full 100-language audit', () => {
 
   // 3. Catalog direction consistency
   const catalogRTL = Array.from(catalogBy.values()).filter(c => c.dir === 'rtl').map(c => c.code).sort();
-  assert.deepEqual(catalogRTL, ['ar', 'fa', 'prs', 'ps', 'ur'], 'Catalog RTL set must match registry');
+  assert.deepEqual(catalogRTL, ['ar', 'fa', 'ps', 'ur'], 'Catalog RTL set must match registry');
 
   // 4. Guard direction consistency
   const guardRTL = Array.from(guard.RTL_LOCALES).sort();
-  assert.deepEqual(guardRTL, ['ar', 'fa', 'prs', 'ps', 'ur'], 'Guard RTL set must match catalog');
+  assert.deepEqual(guardRTL, ['ar', 'fa', 'ps', 'ur'], 'Guard RTL set must match catalog');
 
   // 5. Exclude excluded languages from registry
   for (const code of EXCLUDED) {
@@ -224,7 +224,7 @@ test('Full 100-language audit', () => {
 
   // 14. RTL direction in catalog matches RTL_OFFICIAL + prs alias
   const rtlCatalogCodes = Array.from(catalogBy.values()).filter(c => c.dir === 'rtl').map(c => c.code).sort();
-  assert.deepEqual(rtlCatalogCodes, ['ar', 'fa', 'prs', 'ps', 'ur'], 'Catalog RTL set must be ar, fa, prs, ps, ur');
+  assert.deepEqual(rtlCatalogCodes, ['ar', 'fa', 'ps', 'ur'], 'Catalog RTL set must be ar, fa, ps, ur');
 
   // 15. No duplicate labels like "English • English" in app.js source (already asserted in duplicate_label_and_direction.test.cjs)
   // No further action needed; tests already cover this.

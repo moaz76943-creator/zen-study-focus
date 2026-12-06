@@ -3710,7 +3710,7 @@ Object.assign(QUICK_TRANSLATIONS, {
     "Kev cob qhia tiav lawm!",
     "Cov sijhawm luv"
   ],
-  "jw": [
+  "jv": [
     "✦ Panggonan fokus",
     "Siap kanggo fokus",
     "Lagi lumaku",

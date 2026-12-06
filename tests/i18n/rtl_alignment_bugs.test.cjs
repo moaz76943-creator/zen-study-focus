@@ -30,8 +30,8 @@ test('picker row duplicate-line hide pattern is present in app source', () => {
   assert.ok(appSource.includes(dupNativePattern), 'picker row duplicate-line hide pattern missing from app.js');
 });
 
-test('jv catalog code resolves to jw variant in registry mapping', () => {
-  assert.strictEqual(catalogOf(official.find((l) => l.code === 'jv')), 'jw');
+test('jv catalog code resolves to jv variant in registry mapping', () => {
+  assert.strictEqual(catalogOf(official.find((l) => l.code === 'jv')), 'jv');
 });
 
 test('every shipped pack has a valid status', () => {
