@@ -144,6 +144,10 @@ async function sounds(b, base) {
   const ctx = await b.newContext(); const p = await ctx.newPage(); const reqs = [];
   p.on('request', (r) => { if (/\.ogg/.test(r.url())) reqs.push(path.basename(r.url())); });
   await p.goto(base + '/index.html'); await p.waitForTimeout(1500);
+  // Simulate a user gesture so AudioCore.gestureReceived is true —
+  // without this the sound gate blocks playback on a fresh page load.
+  await p.click('body');
+  await p.waitForTimeout(200);
   const ids = await p.evaluate(() => { renderSoundsStudio(); return [...document.querySelectorAll('[data-sound-toggle]')].map((n) => n.getAttribute('data-sound-toggle')); });
   if (ids.length < 5) fail('sound tiles: ' + ids.length);
   for (const id of ids) { await p.evaluate((i) => toggleSoundTile(i), id); await p.waitForTimeout(150); await p.evaluate((i) => toggleSoundTile(i), id); }
