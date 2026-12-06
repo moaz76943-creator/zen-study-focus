@@ -5681,7 +5681,7 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
   }
   if (!generatorFn) {
     // Fallback generators (matching AudioCore's implementation exactly) — accept channelData array
-    // Constants synchronized with AudioCore: WHITE_NOISE_AMP=0.05, PINK_NOISE_AMP=0.065, BROWN_NOISE_AMP=0.020
+    // Constants synchronized with AudioCore: WHITE_NOISE_AMP=0.05, PINK_NOISE_AMP=0.065, BROWN_NOISE_AMP=0.014
     generatorFn = (channelData, sampleRate, totalSec) => {
       const bufferSize = Math.floor(sampleRate * totalSec);
       // Gentle 1st-order 10 Hz DC block coefficient (matches AudioCore's brown noise generator)

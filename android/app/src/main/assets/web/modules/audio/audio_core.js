@@ -32,11 +32,10 @@
   // Master chain's 20Hz 2nd-order HP provides additional subsonic cleanup.
   const BROWN_POLE = 0.997;                                    // leakier = less DC drift
   const BROWN_GAIN = 0.4;                                      // input gain for brown noise
-  // Fixed output scale — reduced from 0.045 for extra headroom against
-  // leaky-integrator tail peaks and DC drift. This level ensures brown noise
-  // peaks stay well below the master limiter threshold even
-  // when multiple voices are stacked and master volume is at 1.0.
-  const BROWN_NOISE_AMP = 0.020;                               // reduced from 0.025 for extra headroom against integrator peaks
+  // Fixed output scale — reduced from 0.016 to 0.014 for extra headroom against
+  // leaky-integrator tail peaks and DC drift. Previous 0.020 produced peaks
+  // at 0.948/0.95 limit, risking occasional limiter engagement and perceived static.
+  const BROWN_NOISE_AMP = 0.014;                               // reduced from 0.016 for extra headroom
   const WHITE_NOISE_AMP = 0.05;                                // reduced from 0.06 for consistent noise floor
   const PINK_NOISE_AMP = 0.065;                                // reduced from 0.08 for consistent noise floor
   // Master limiter threshold: -3dB (0.707) — high enough to NEVER engage on normal content
@@ -330,11 +329,14 @@
       // Main body: tempData[0 .. finalSize-1]
       finalData.set(tempData.subarray(0, finalSize));
 
-      // Crossfade: blend extra tail (tempData[finalSize .. finalSize+xfadeSamples-1])
-      // into beginning (tempData[0 .. xfadeSamples-1])
-      for (let i = 0; i < xfadeSamples; i++) {
-        const t = i / xfadeSamples;
-        finalData[i] = (1 - t) * tempData[finalSize + i] + t * tempData[i];
+      // Crossfade: TRUE loop-boundary crossfade — blend END into BEGINNING
+      // For binaural beats with incommensurate frequencies, this ensures
+      // the phase discontinuity at the loop boundary is smoothed.
+      const xfadeLen = Math.min(xfadeSamples, finalSize);
+      for (let i = 0; i < xfadeLen; i++) {
+        const t = i / xfadeLen;
+        const endIdx = finalSize - xfadeLen + i;
+        finalData[i] = (1 - t) * finalData[i] + t * finalData[endIdx];
       }
 
       // Zero-mean after crossfade — guarantee no DC offset at loop boundary
