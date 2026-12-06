@@ -75,7 +75,10 @@
            }
            if (typeof window !== 'undefined') {
              this._viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
-             this._viewportHeight = window.innerHeight || document.documentElement.clientHeight || 640;
+             // Prefer layout viewport (clientHeight) for initial measurement on Android WebView edge-to-edge.
+             this._viewportHeight = (typeof document !== 'undefined' && document.documentElement.clientHeight > 0)
+                 ? document.documentElement.clientHeight
+                 : (window.innerHeight || 640);
              window.addEventListener('resize', this.onViewportChange.bind(this));
            }
            return true;
@@ -373,20 +376,24 @@
               // inflowClearance is capped below baseClearance and the floating stack MUST shift up
               // to avoid overlapping the last in-flow card. This shift is handled by
               // _computeFloatingStackExpansion (viewport compression case).
-              // CRITICAL: Read actual viewport height from window.innerHeight (layout viewport)
-              // instead of relying on _viewportHeight which may hold a stale fallback (640px)
-              // larger than the real compressed viewport on Xiaomi Android 15 with tall nav bars.
+              // CRITICAL: Read actual viewport height from document.documentElement.clientHeight (LAYOUT VIEWPORT)
+              // which reflects the WebView bounds AFTER native parent FrameLayout padding (the single owner of insets).
+              // window.innerHeight returns the VISUAL VIEWPORT (includes area behind system bars on edge-to-edge),
+              // which is larger than the layout viewport and causes inflowClearance to not compress when it should.
+              // _viewportHeight cache may hold stale fallback (640px) larger than real compressed viewport.
               var actualViewportHeight = this._viewportHeight;
-              if (typeof window !== 'undefined' && window.innerHeight > 0) {
-                  actualViewportHeight = window.innerHeight;
-              } else if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
+              if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
                   actualViewportHeight = document.documentElement.clientHeight;
+              } else if (typeof window !== 'undefined' && window.innerHeight > 0) {
+                  actualViewportHeight = window.innerHeight;
               }
               if (actualViewportHeight > 0) {
-                  var maxInflowClearance = Math.max(baseClearance, actualViewportHeight - 200);
+                  // Allow inflowClearance to drop BELOW baseClearance in extreme viewport compression.
+                  // The floating stack (capsule, Studios pill, FAB) will shift up via
+                  // _computeFloatingStackExpansion to stay above the last in-flow card.
+                  // Minimum inflowClearance is 0 (no negative padding).
+                  var maxInflowClearance = Math.max(0, actualViewportHeight - 200);
                   if (inflowClearance > maxInflowClearance) {
-                      // Cap inflow clearance for body padding. Floating stack shift for viewport
-                      // compression is now handled by _computeFloatingStackExpansion.
                       inflowClearance = maxInflowClearance;
                   }
               }
@@ -437,7 +444,10 @@
       // Re-apply insets on orientation change or keyboard toggle
       if (typeof window !== 'undefined') {
         this._viewportWidth = window.innerWidth || document.documentElement.clientWidth || this._viewportWidth;
-        this._viewportHeight = window.innerHeight || document.documentElement.clientHeight || this._viewportHeight;
+        // Prefer layout viewport (clientHeight) over visual viewport (innerHeight) for Android WebView edge-to-edge.
+        this._viewportHeight = (typeof document !== 'undefined' && document.documentElement.clientHeight > 0)
+            ? document.documentElement.clientHeight
+            : (window.innerHeight || this._viewportHeight);
       }
       this.applyCSSVariables(this.currentInsets);
     },
