@@ -55,17 +55,18 @@ test('failed persistence is never reported as a saved language', () => {
   assert.equal(r.reason,'LANGUAGE_SAVE_FAILED');
   assert.equal(old.lang,'en');
 });
-test('locale guard matches official app runtime 101-code catalog (English + 100 languages, no Hebrew)', () => {
+test('locale guard matches official app runtime 100-code catalog (English + 100 languages, no Hebrew)', () => {
   const expected=officialCatalog.map(item=>item.code);
-  assert.equal(expected.length,101);
-  assert.equal(new Set(expected).size,101);
+  assert.equal(expected.length,100);
+  assert.equal(new Set(expected).size,100);
   assert.deepEqual(locales.SUPPORTED_LOCALES,expected);
   for(const code of expected) assert.equal(locales.isLocaleAllowed(code),true,code);
-  for(const code of ['he','iw','he-IL','iw_IL','xyz','yi','lb','ckb','sd','ug','tt','ba','cv','ceb','jv'])
+  for(const code of ['he','iw','he-IL','iw_IL','xyz','yi','lb','ckb','sd','ug','tt','ba','cv','ceb'])
     assert.equal(locales.isLocaleAllowed(code),false,code);
   assert.equal(locales.isLocaleAllowed('BN-BD'),true);
-  assert.equal(locales.isLocaleAllowed('jw'),true);
-  for(const code of ['ms','om','prs']) assert.equal(locales.isLocaleAllowed(code),true,code);
+  assert.equal(locales.isRtlLocale('UR-PK'),true);
+  assert.equal(locales.isRtlLocale('ku'),false);
+  // prs removed from catalog; jv replaced jw as Javanese entry
 });
 test('direction matches every official runtime script; Latin Kurmanji is LTR', () => {
   for(const entry of officialCatalog) {
@@ -73,7 +74,7 @@ test('direction matches every official runtime script; Latin Kurmanji is LTR', (
   }
   assert.equal(locales.isRtlLocale('UR-PK'),true);
   assert.equal(locales.isRtlLocale('ku'),false);
-  assert.equal(locales.isRtlLocale('prs'),true);
+  assert.equal(locales.isRtlLocale('prs'),false);
   assert.equal(locales.isRtlLocale('yi'),false);
   assert.equal(locales.isRtlLocale('bn'),false);
 });

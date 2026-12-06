@@ -144,11 +144,11 @@ for (const l of official) {
   if (c.dir !== l.dir) issue(`${l.code}: catalog dir ${c.dir} != registry ${l.dir}`);
 }
 const catRTL = Array.from(catalog, (c) => c.code).filter((code) => catBy.get(code).dir === 'rtl').sort();
-if (JSON.stringify(catRTL) !== JSON.stringify(['ar', 'fa', 'prs', 'ps', 'ur'])) {
+if (JSON.stringify(catRTL) !== JSON.stringify(['ar', 'fa', 'ps', 'ur'])) {
   issue(`catalog RTL set drifted: ${catRTL}`);
 }
 const guardRTL = Array.from(guard.RTL_LOCALES).sort();
-if (JSON.stringify(guardRTL) !== JSON.stringify(['ar', 'fa', 'prs', 'ps', 'ur'])) {
+if (JSON.stringify(guardRTL) !== JSON.stringify(['ar', 'fa', 'ps', 'ur'])) {
   issue(`guard RTL set drifted: ${guardRTL}`);
 }
 for (const code of catBy.keys()) {

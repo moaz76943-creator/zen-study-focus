@@ -23,7 +23,7 @@ const reg = JSON.parse(readRepo('i18n/languages.json'));
 const VARIANTS = reg.variants || {};
 const official = reg.languages;                                     // 100 entries, English included
 const catalogOf = (l) => l.catalogCode || VARIANTS[l.code] || l.code;
-const catalogCodes = official.map(catalogOf);                       // 100 app codes (jv -> jw)
+const catalogCodes = official.map(catalogOf);                       // 100 app codes (jv is its own code now)
 const nonEnglish = official.filter((l) => l.code !== 'en');
 const src = JSON.parse(readRepo('i18n/source_en.json'));
 const srcKeys = Object.keys(src);
@@ -100,7 +100,7 @@ test('the registry holds exactly 100 official languages with one direction and n
   assert.deepEqual(official.filter((l) => l.dir === 'rtl').map((l) => l.code).sort(), ['ar', 'fa', 'ps', 'ur']);
   // Regional variants resolve to a base language and are never counted as their own official language.
   assert.ok(!official.some((l) => ['jw', 'prs', 'he', 'iw'].includes(l.code)));
-  assert.equal(catalogOf(official.find((l) => l.code === 'jv')), 'jw');
+  assert.equal(catalogOf(official.find((l) => l.code === 'jv')), 'jv');
 });
 
 test('every official language ships a complete, fresh runtime UI pack with no missing key', () => {
@@ -176,20 +176,20 @@ test('RTL direction agrees across registry, runtime catalog and the fallback gua
   // LANG_CATALOG is evaluated in a vm context, so copy into a same-realm array before strict comparisons.
   const orderedCodes = Array.from(catalog, (c) => c.code);
   const catalogBy = new Map(Array.from(catalog, (c) => [c.code, c]));
-  assert.equal(orderedCodes.length, 101, 'English + 100 languages, plus the Dari variant');
-  assert.equal(new Set(orderedCodes).size, 101);
+  assert.equal(orderedCodes.length, 100, 'English + 100 languages');
+  assert.equal(new Set(orderedCodes).size, 100);
   for (const l of official) {
     const code = catalogOf(l);
     const c = catalogBy.get(code);
     assert.ok(c, code + ' missing from LANG_CATALOG');
     assert.equal(c.dir, l.dir, code + ' catalog/registry direction mismatch');
   }
-  assert.deepEqual(orderedCodes.filter((code) => catalogBy.get(code).dir === 'rtl').sort(), ['ar', 'fa', 'prs', 'ps', 'ur']);
-  assert.deepEqual(orderedCodes.filter((code) => !official.some((l) => catalogOf(l) === code)), ['prs'], 'only Dari is a catalog-only variant');
+  assert.deepEqual(orderedCodes.filter((code) => catalogBy.get(code).dir === 'rtl').sort(), ['ar', 'fa', 'ps', 'ur']);
+  assert.deepEqual(orderedCodes.filter((code) => !official.some((l) => catalogOf(l) === code)), [], 'no catalog-only variants');
 
   const guard = require(path.join(web, 'js/localization_fallback_guard.js'));
   assert.deepEqual(Array.from(guard.SUPPORTED_LOCALES), orderedCodes, 'guard catalog must mirror LANG_CATALOG');
-  assert.deepEqual(Array.from(guard.RTL_LOCALES).sort(), ['ar', 'fa', 'prs', 'ps', 'ur']);
+  assert.deepEqual(Array.from(guard.RTL_LOCALES).sort(), ['ar', 'fa', 'ps', 'ur'], 'Guard RTL set must match catalog');
   for (const code of orderedCodes) assert.equal(guard.isRtlLocale(code), catalogBy.get(code).dir === 'rtl', code + ' guard direction');
   for (const code of EXCLUDED) assert.equal(guard.isLocaleAllowed(code), false, code + ' must stay excluded');
 });

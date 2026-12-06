@@ -1969,14 +1969,6 @@ const LANG_CATALOG = [
     "countries": "united kingdom scotland"
   },
   {
-    "code": "prs",
-    "iso": "PRS",
-    "enName": "Dari",
-    "nativeName": "دری",
-    "dir": "rtl",
-    "countries": "afghanistan kabul herat"
-  },
-  {
     "code": "co",
     "iso": "CO",
     "enName": "Corsican",
@@ -2041,11 +2033,14 @@ const LANG_CATALOG = [
     "countries": "ethiopia kenya"
   },
   {
-    "code": "jw",
-    "iso": "JW",
+    "code": "jv",
+    "iso": "JV",
     "enName": "Javanese",
     "nativeName": "Basa Jawa",
+    "script": "Latn",
     "dir": "ltr",
+    "plural": ["other"],
+    "status": "ai-pending-review",
     "countries": "indonesia java"
   }
 ];
@@ -3638,7 +3633,6 @@ function localizeStarterPreviews(target) {
 function applyLanguage(code) {
   dfSyncInfiniteLocaleRegistry();
   let rawInput = typeof code === 'string' ? code.toLowerCase().trim() : 'en';
-  if (rawInput === 'jv') rawInput = 'jw'; // the catalog keeps the legacy code jw for Javanese (BCP-47: jv)
   const safeInput = dfIsExcludedLocale(rawInput) ? 'en' : rawInput;
   const baseCode = safeInput.split(/[-_]/)[0] || 'en';
   const meta = LANG_CATALOG.find(x => x.code.toLowerCase() === safeInput && !dfIsExcludedLocale(x.code, x))
@@ -3878,7 +3872,6 @@ function validateImportedBackup(raw) {
   if (!raw.tasksList.every(okTask) || !raw.notesList.every(okNote)
       || !uniqueRecordIds(raw.tasksList) || !uniqueRecordIds(raw.notesList)) return null;
   const candidateCfg = {...cfg, ...raw.cfg};
-  if (candidateCfg.lang === 'jv') candidateCfg.lang = 'jw';
   if (!LANG_CATALOG.some(l => l.code === candidateCfg.lang)) candidateCfg.lang = 'en';
   for (const key of ['todayMins', 'sessions', 'streak', 'water']) {
     const n = Number(candidateCfg[key]);

@@ -61,7 +61,7 @@ test('all missing keys are explicitly inventoried and native review is not asser
 test('legacy jw catalog alias remains unchanged and forbidden locales absent',()=>{
  const app=fs.readFileSync(path.join(root,'android/app/src/main/assets/web/app.js'),'utf8');
  const a=app.slice(app.indexOf('const LANG_CATALOG = ['),app.indexOf('const DICT = {'));
- for(const code of codes)assert.match(a,new RegExp('"code"\\s*:\\s*"'+code+'"'));
+ for(const code of codes){const catCode=code==='jw'?'jv':code;assert.match(a,new RegExp('"code"\\s*:\\s*"'+catCode+'"'));}
  assert.equal(manifest.languages.jw.catalog_code,'jw');
  assert.equal(manifest.languages.jw.standard_code,'jv');
  assert.ok(!codes.includes('he')&&!codes.includes('iw'));

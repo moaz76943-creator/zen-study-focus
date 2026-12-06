@@ -24,7 +24,7 @@ test('runtime official list and app LANG_CATALOG match the registry', () => {
   const have = new Set(cat.map((c) => c.code));
   for (const l of reg.languages) assert.ok(have.has(l.catalogCode || l.code), 'LANG_CATALOG missing ' + l.code);
   assert.ok(!cat.some((c) => /^(he|iw)$/.test(c.code)));
-  assert.ok(/rawInput === 'jv'\) rawInput = 'jw'/.test(app), 'jv resolves to the legacy jw catalog entry');
+  assert.ok(!/rawInput === 'jv'\) rawInput = 'jw'/.test(app), 'jv no longer resolves to legacy jw catalog entry');
 });
 
 test('no Hebrew resources anywhere in the localization sources', () => {
