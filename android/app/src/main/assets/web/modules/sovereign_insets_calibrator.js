@@ -295,8 +295,14 @@
                           if (actualViewportHeight > 0 && inflowClearance < baseClearance) {
                             var viewportCompressionDeficit = baseClearance - inflowClearance;
                             // Cap the shift so floating stack doesn't fly off the top of the viewport.
-                            // Minimum viewport space for floating stack: capsuleHeight + 20 (Studios pill bottom).
-                            var minViewportForStack = 56 + 20; // capsuleHeight + 20
+                            // Minimum viewport space for floating stack: must accommodate FAB top at base position.
+                            // FAB top = capsuleHeight + 130 (base). Capsule height is available in closure via baseClearance.
+                            // baseClearance = capsuleHeight + 148, so capsuleHeight = baseClearance - 148.
+                            // FAB top = (baseClearance - 148) + 130 = baseClearance - 18.
+                            // To keep FAB fully in viewport, need viewportHeight > FAB top + FAB height(54) = baseClearance + 36.
+                            // To keep FAB partially visible (not completely off-screen), need viewportHeight > FAB top = baseClearance - 18.
+                            // Use baseClearance - 18 as minimum (FAB top at base position).
+                            var minViewportForStack = baseClearance - 18;
                             var maxAllowedShift = Math.max(0, actualViewportHeight - minViewportForStack);
                             return Math.min(viewportCompressionDeficit, maxAllowedShift);
                           }
@@ -388,13 +394,19 @@
                   actualViewportHeight = window.innerHeight;
               }
               if (actualViewportHeight > 0) {
-                  // Allow inflowClearance to drop BELOW baseClearance in extreme viewport compression.
-                  // The floating stack (capsule, Studios pill, FAB) will shift up via
-                  // _computeFloatingStackExpansion to stay above the last in-flow card.
-                  // Minimum inflowClearance is 0 (no negative padding).
-                  var maxInflowClearance = Math.max(0, actualViewportHeight - 200);
+                  // Minimum inflow clearance to clear the bottom nav capsule (fixed at dock gap + capsule height).
+                  // The capsule does NOT shift with viewport compression — only Studios pill and FAB shift.
+                  // Capsule bottom = 12px (dock gap), height = capsuleHeight, so capsule top = capsuleHeight + 12px.
+                  // Body padding (inflowClearance) must be at least capsuleHeight + 12 to prevent capsule overlap.
+                  var minInflowClearance = capsuleHeight + 12;
+                  // Maximum inflow clearance to leave 200px for content, but never below minInflowClearance.
+                  var maxInflowClearance = Math.max(minInflowClearance, actualViewportHeight - 200);
                   if (inflowClearance > maxInflowClearance) {
                       inflowClearance = maxInflowClearance;
+                  }
+                  // Enforce minimum to always clear the capsule.
+                  if (inflowClearance < minInflowClearance) {
+                      inflowClearance = minInflowClearance;
                   }
               }
 

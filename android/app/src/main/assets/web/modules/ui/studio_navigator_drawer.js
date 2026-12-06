@@ -574,8 +574,9 @@
             // so Studios pill never overlaps the FAB or Scratchpad on narrow screens
             // or devices with right-edge cutouts. Use calc with calibrator variable for precision.
             // Limit to right half of viewport minus margins to prevent overlap with left-side Scratchpad.
-            pill.style.maxWidth = "min(320px, calc(50vw - var(--df-safe-right, 12px) - 24px))";
-            pill.style.minWidth = "min(180px, calc(50vw - var(--df-safe-right, 12px) - 24px))";
+            // Use a constant 36px (12px right dock + 24px left margin) since --df-safe-right is 0px.
+            pill.style.maxWidth = "min(320px, calc(50vw - 36px))";
+            pill.style.minWidth = "min(180px, calc(50vw - 36px))";
             pill.style.minHeight = "48px";
             pill.style.background = "rgba(17, 24, 39, 0.97)";
             pill.style.backdropFilter = "blur(12px)";
