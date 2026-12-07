@@ -5681,7 +5681,7 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
   }
   if (!generatorFn) {
     // Fallback generators (matching AudioCore's implementation exactly) — accept channelData array
-    // Constants synchronized with AudioCore: WHITE_NOISE_AMP=0.05, PINK_NOISE_AMP=0.065, BROWN_NOISE_AMP=0.014
+    // Constants synchronized with AudioCore v3.0.0: WHITE_NOISE_AMP=0.05, PINK_NOISE_AMP=0.065, BROWN_NOISE_AMP=0.006
     generatorFn = (channelData, sampleRate, totalSec) => {
       const bufferSize = Math.floor(sampleRate * totalSec);
       // Gentle 1st-order 10 Hz DC block coefficient (matches AudioCore's brown noise generator)
@@ -38546,7 +38546,7 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
 
   const BROWN_POLE = 0.997;
   const BROWN_GAIN = 0.4;
-  const BROWN_NOISE_AMP = 0.014;
+  const BROWN_NOISE_AMP = 0.006;  // Updated to match AudioCore v3.0.0 (RMS-matched to pink noise)
   const WHITE_NOISE_AMP = 0.05;
   // Real-time 1st-order 10 Hz DC block for brown noise
   const hpAlpha = Math.exp(-2 * Math.PI * 10 / ctx.sampleRate);

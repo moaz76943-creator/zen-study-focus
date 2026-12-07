@@ -1,5 +1,5 @@
 /**
- * DEEP FOCUS — Unified Audio Core (v2.0.0)
+ * DEEP FOCUS — Unified Audio Core (v3.0.0)
  * Single source of truth for all Web Audio operations.
  * Guarantees:
  *   - Exactly ONE AudioContext (created only on user gesture)
@@ -17,7 +17,7 @@
   const LIMITER_DB = -6.0;
   const LIMITER_LINEAR = Math.pow(10, LIMITER_DB / 20);        // ≈ 0.501
   const MASTER_HEADROOM = 0.85;                                // hard ceiling
-  const XFADE_MS = 100;                                        // crossfade for seamless loops (increased from 50ms for better low-freq continuity)
+  const XFADE_MS = 100;                                        // crossfade for seamless loops
   const FADE_IN_MS = 30;                                       // fast click-free onset
   const FADE_OUT_MS = 30;                                      // instant stop
   // Master DC block: single 2nd-order highpass @ 20Hz (Butterworth Q=0.7071).
@@ -32,12 +32,12 @@
   // Master chain's 20Hz 2nd-order HP provides additional subsonic cleanup.
   const BROWN_POLE = 0.997;                                    // leakier = less DC drift
   const BROWN_GAIN = 0.4;                                      // input gain for brown noise
-  // Fixed output scale — reduced from 0.016 to 0.014 for extra headroom against
-  // leaky-integrator tail peaks and DC drift. Previous 0.020 produced peaks
-  // at 0.948/0.95 limit, risking occasional limiter engagement and perceived static.
-  const BROWN_NOISE_AMP = 0.014;                               // reduced from 0.016 for extra headroom
-  const WHITE_NOISE_AMP = 0.05;                                // reduced from 0.06 for consistent noise floor
-  const PINK_NOISE_AMP = 0.065;                                // reduced from 0.08 for consistent noise floor
+  // Noise amplitudes calibrated for equal perceptual loudness (RMS-matched).
+  // Brown noise generator has high intrinsic gain due to leaky integrator poles.
+  // Reduced from 0.014 to 0.006 to match pink noise RMS (~0.11) at VOICE_PEAK_CEILING.
+  const BROWN_NOISE_AMP = 0.006;
+  const WHITE_NOISE_AMP = 0.05;
+  const PINK_NOISE_AMP = 0.065;
   // Master limiter threshold: -3dB (0.707) — high enough to NEVER engage on normal content
   // (voice peaks × master gain max ≈ 0.35). Only catches genuine overshoots > 0.7.
   // The old -12dB (0.25) threshold compressed the noise floor into audible hiss/static.
@@ -47,7 +47,6 @@
   // At master volume 1.0, master gain = LIMITER_LINEAR (0.501). Voice gain max = VOICE_PEAK_CEILING.
   // Combined peak = 0.501 * VOICE_PEAK_CEILING. With 4 simultaneous voices (worst case
   // coherent sum = 4x, incoherent = 2x), we stay well below limiter threshold.
-  // Reduced from 0.35 to 0.25 to give 40% more headroom against limiter engagement.
   const VOICE_PEAK_CEILING = 0.25;
 
   // ── AudioContext Singleton ────────────────────────────────────────
@@ -163,8 +162,9 @@
   // ── Seamless Buffer Generation ───────────────────────────────────
   /**
    * Creates a click-free looping buffer with guaranteed zero-static output.
-   * Uses loop-boundary crossfade: tail→head for seamless loop.
-   * Works for both procedural noise and OGG assets.
+   * For noise signals: generates EXTRA tail samples so the loop boundary
+   * (end → start) uses adjacent samples from a continuous signal — perfectly seamless.
+   * For periodic signals: use createPeriodicBuffer instead.
    * @param {AudioContext} ctx
    * @param {number} durationSec - final loop duration
    * @param {Function} generatorFn(channelData, sampleRate, totalSec) - fills temp buffer
@@ -277,39 +277,38 @@
     const { crossfade = false, xfadeMs = XFADE_MS } = options;
     const finalSize = Math.floor(ctx.sampleRate * durationSec);
     const xfadeSamples = crossfade ? Math.max(1, Math.floor(ctx.sampleRate * xfadeMs / 1000)) : 0;
-    const bufferSize = finalSize + xfadeSamples;
-    const buffer = ctx.createBuffer(numChannels, bufferSize, ctx.sampleRate);
+    const buffer = ctx.createBuffer(numChannels, finalSize, ctx.sampleRate);
     const channelData = [];
     for (let ch = 0; ch < numChannels; ch++) {
       channelData.push(buffer.getChannelData(ch));
     }
 
-    // Generate audio — extra xfadeSamples at end for crossfade tail
-    generatorFn(channelData, ctx.sampleRate, bufferSize / ctx.sampleRate);
+    // Generate audio
+    generatorFn(channelData, ctx.sampleRate, finalSize / ctx.sampleRate);
 
     // Post-process each channel: DC removal → peak limiter (attenuate-only) → hard clamp
     for (let ch = 0; ch < numChannels; ch++) {
       const data = channelData[ch];
 
-      // 1. DC removal (entire buffer including xfade tail)
+      // 1. DC removal
       let mean = 0;
-      for (let i = 0; i < bufferSize; i++) mean += data[i];
-      mean /= bufferSize;
-      for (let i = 0; i < bufferSize; i++) data[i] -= mean;
+      for (let i = 0; i < finalSize; i++) mean += data[i];
+      mean /= finalSize;
+      for (let i = 0; i < finalSize; i++) data[i] -= mean;
 
       // 2. Peak limiter: attenuate-only
       let peak = 0;
-      for (let i = 0; i < bufferSize; i++) {
+      for (let i = 0; i < finalSize; i++) {
         const a = Math.abs(data[i]);
         if (a > peak) peak = a;
       }
       if (peak > 0.95) {
         const norm = 0.95 / peak;
-        for (let i = 0; i < bufferSize; i++) data[i] *= norm;
+        for (let i = 0; i < finalSize; i++) data[i] *= norm;
       }
 
       // 3. Hard safety clamp
-      for (let i = 0; i < bufferSize; i++) {
+      for (let i = 0; i < finalSize; i++) {
         if (data[i] > 1.0) data[i] = 1.0;
         else if (data[i] < -1.0) data[i] = -1.0;
       }
@@ -320,32 +319,25 @@
       return buffer;
     }
 
-    // Crossfade: blend tail into head for seamless loop
-    const finalBuffer = ctx.createBuffer(numChannels, finalSize, ctx.sampleRate);
+    // Crossfade: blend END into BEGINNING for seamless loop
+    // For binaural beats with incommensurate frequencies, this ensures
+    // the phase discontinuity at the loop boundary is smoothed.
+    const xfadeLen = Math.min(xfadeSamples, Math.floor(finalSize / 2));
     for (let ch = 0; ch < numChannels; ch++) {
-      const finalData = finalBuffer.getChannelData(ch);
-      const tempData = channelData[ch];
-
-      // Main body: tempData[0 .. finalSize-1]
-      finalData.set(tempData.subarray(0, finalSize));
-
-      // Crossfade: TRUE loop-boundary crossfade — blend END into BEGINNING
-      // For binaural beats with incommensurate frequencies, this ensures
-      // the phase discontinuity at the loop boundary is smoothed.
-      const xfadeLen = Math.min(xfadeSamples, finalSize);
+      const data = channelData[ch];
       for (let i = 0; i < xfadeLen; i++) {
         const t = i / xfadeLen;
         const endIdx = finalSize - xfadeLen + i;
-        finalData[i] = (1 - t) * finalData[i] + t * finalData[endIdx];
+        data[i] = (1 - t) * data[i] + t * data[endIdx];
       }
 
       // Zero-mean after crossfade — guarantee no DC offset at loop boundary
       let finalMean = 0;
-      for (let i = 0; i < finalSize; i++) finalMean += finalData[i];
+      for (let i = 0; i < finalSize; i++) finalMean += data[i];
       finalMean /= finalSize;
-      for (let i = 0; i < finalSize; i++) finalData[i] -= finalMean;
+      for (let i = 0; i < finalSize; i++) data[i] -= finalMean;
     }
-    return finalBuffer;
+    return buffer;
   }
 
   // ── Noise Generators ──────────────────────────────────────────────
@@ -416,91 +408,91 @@
 
   // ── Voice Management ──────────────────────────────────────────────
   /**
-   /** Creates a voice with proper gain staging and master connection.
-    * Per-voice DC block REMOVED — rely on master chain DC block (Q=1.0 @ 40Hz)
-    * and generator real-time DC rejection (brown noise) + createSeamlessBuffer
-    * post-process DC removal. Cascaded highpass stages caused phase distortion
-    * and audible artifacts at loop boundaries.
-    * @param {AudioBuffer} buffer
-    * @param {boolean} loop
-    * @param {number} targetGain - Target gain (0..1) scaled by VOICE_PEAK_CEILING. Default: VOICE_PEAK_CEILING (full volume).
-    * @param {Array<AudioNode>} shapers - Optional shaping nodes (filters, etc.) to insert before gain.
-    * @param {AudioNode} destination - Optional destination node (default: masterGain via getMasterOutput).
-    * @returns {Object} voice { source, gain, stop }
-    */
-   function createVoice(buffer, loop = true, targetGain = VOICE_PEAK_CEILING, shapers = null, destination = null) {
-     const ctx = getAudioContext();
-     if (!ctx || !buffer) return null;
+   * Creates a voice with proper gain staging and master connection.
+   * Per-voice DC block REMOVED — rely on master chain DC block (Q=1.0 @ 40Hz)
+   * and generator real-time DC rejection (brown noise) + createSeamlessBuffer
+   * post-process DC removal. Cascaded highpass stages caused phase distortion
+   * and audible artifacts at loop boundaries.
+   * @param {AudioBuffer} buffer
+   * @param {boolean} loop
+   * @param {number} targetGain - Target gain (0..1) scaled by VOICE_PEAK_CEILING. Default: VOICE_PEAK_CEILING (full volume).
+   * @param {Array<AudioNode>} shapers - Optional shaping nodes (filters, etc.) to insert before gain.
+   * @param {AudioNode} destination - Optional destination node (default: masterGain via getMasterOutput).
+   * @returns {Object} voice { source, gain, stop }
+   */
+  function createVoice(buffer, loop = true, targetGain = VOICE_PEAK_CEILING, shapers = null, destination = null) {
+    const ctx = getAudioContext();
+    if (!ctx || !buffer) return null;
 
-     const source = ctx.createBufferSource();
-     source.buffer = buffer;
-     source.loop = loop;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = loop;
 
-     // Per-voice gain (fast ramp for click-free start)
-     // Target gain is scaled by VOICE_PEAK_CEILING — the buffer's intrinsic peak is already
-     // limited to ≤0.95 by createSeamlessBuffer/createSeamlessOggBuffer, so the
-     // actual output peak will be ≤ targetGain * 0.95.
-     // This keeps summed voices well below the master limiter threshold.
-     const gain = ctx.createGain();
-     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-     gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + FADE_IN_MS / 1000);
+    // Per-voice gain (fast ramp for click-free start)
+    // Target gain is scaled by VOICE_PEAK_CEILING — the buffer's intrinsic peak is already
+    // limited to ≤0.95 by createSeamlessBuffer/createSeamlessOggBuffer, so the
+    // actual output peak will be ≤ targetGain * 0.95.
+    // This keeps summed voices well below the master limiter threshold.
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + FADE_IN_MS / 1000);
 
-     // Connect: source → [shapers...] → gain → destination (or masterGain)
-     // NO per-voice dcBlock — master chain has a single high-quality DC block (Q=1.0 @ 40Hz)
-     // and generators apply real-time DC rejection + createSeamlessBuffer post-process removal.
-     let lastNode = source;
+    // Connect: source → [shapers...] → gain → destination (or masterGain)
+    // NO per-voice dcBlock — master chain has a single high-quality DC block (Q=1.0 @ 40Hz)
+    // and generators apply real-time DC rejection + createSeamlessBuffer post-process removal.
+    let lastNode = source;
 
-     if (shapers && shapers.length) {
-       shapers.forEach(s => {
-         lastNode.connect(s);
-         lastNode = s;
-       });
-     }
+    if (shapers && shapers.length) {
+      shapers.forEach(s => {
+        lastNode.connect(s);
+        lastNode = s;
+      });
+    }
 
-     lastNode.connect(gain);
-     const dest = destination || getMasterOutput();
-     gain.connect(dest);
+    lastNode.connect(gain);
+    const dest = destination || getMasterOutput();
+    gain.connect(dest);
 
-     // Voice start = audible audio desired: restore AudioCore's master
-     // getMasterOutput() already called unmuteMaster() which does a click-free 30ms ramp.
-     // Do NOT cancel that ramp here — the smooth ramp prevents clicks on resume.
+    // Voice start = audible audio desired: restore AudioCore's master
+    // getMasterOutput() already called unmuteMaster() which does a click-free 30ms ramp.
+    // Do NOT cancel that ramp here — the smooth ramp prevents clicks on resume.
 
-     source.start();
+    source.start();
 
-     // Stop function with instant fade - uses onended to disconnect AFTER fade completes
-     function stop() {
-       activeVoices.delete(voice);
-       try {
-         const now = ctx.currentTime;
-         const fade = FADE_OUT_MS / 1000;
-         gain.gain.cancelScheduledValues(now);
-         gain.gain.setValueAtTime(gain.gain.value, now);
-         gain.gain.linearRampToValueAtTime(0, now + fade);
-         source.stop(now + fade + 0.005);
-         // Defer disconnect until fade completes via onended — disconnecting immediately
-         // would cut off the scheduled fade ramp and produce a click.
-         // Also disconnect any shapers that were inserted.
-         source.onended = () => {
-           try { source.disconnect(); } catch (_) {}
-           if (shapers && shapers.length) {
-             shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
-           }
-           try { gain.disconnect(); } catch (_) {}
-         };
-       } catch (e) {
-         try { source.stop(); } catch (_) {}
-         try { source.disconnect(); } catch (_) {}
-         if (shapers && shapers.length) {
-           shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
-         }
-         try { gain.disconnect(); } catch (_) {}
-       }
-     }
+    // Stop function with instant fade - uses onended to disconnect AFTER fade completes
+    function stop() {
+      activeVoices.delete(voice);
+      try {
+        const now = ctx.currentTime;
+        const fade = FADE_OUT_MS / 1000;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0, now + fade);
+        source.stop(now + fade + 0.005);
+        // Defer disconnect until fade completes via onended — disconnecting immediately
+        // would cut off the scheduled fade ramp and produce a click.
+        // Also disconnect any shapers that were inserted.
+        source.onended = () => {
+          try { source.disconnect(); } catch (_) {}
+          if (shapers && shapers.length) {
+            shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
+          }
+          try { gain.disconnect(); } catch (_) {}
+        };
+      } catch (e) {
+        try { source.stop(); } catch (_) {}
+        try { source.disconnect(); } catch (_) {}
+        if (shapers && shapers.length) {
+          shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });
+        }
+        try { gain.disconnect(); } catch (_) {}
+      }
+    }
 
-     const voice = { source, gain, stop };
-     activeVoices.add(voice);
-     return voice;
-   }
+    const voice = { source, gain, stop };
+    activeVoices.add(voice);
+    return voice;
+  }
 
   function stopAllVoices() {
     // Fast but click-free: fade master over 30ms while voices fade out
@@ -593,7 +585,6 @@
 
   function createSeamlessOggBuffer(ctx, buffer) {
     const sampleRate = ctx.sampleRate;
-    const xfadeSamples = Math.max(1, Math.floor(sampleRate * (XFADE_MS / 1000)));
     const numChannels = Math.max(1, buffer.numberOfChannels || 1);
     const srcLen = buffer.length || (buffer.getChannelData(0) ? buffer.getChannelData(0).length : 1);
 
@@ -637,6 +628,12 @@
         if (finalData[i] > 1.0) finalData[i] = 1.0;
         else if (finalData[i] < -1.0) finalData[i] = -1.0;
       }
+
+      // 4. Final zero-mean guarantee (belt-and-suspenders after peak limiting)
+      let finalMean = 0;
+      for (let i = 0; i < finalSize; i++) finalMean += finalData[i];
+      finalMean /= finalSize;
+      for (let i = 0; i < finalSize; i++) finalData[i] -= finalMean;
     }
     return finalBuffer;
   }

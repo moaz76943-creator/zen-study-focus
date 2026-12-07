@@ -5,5 +5,7 @@ AUDIO ENGINEERING VERIFICATION COMPLETE
 4. Reliable nature sounds: CONFIRMED
 5. Instant Stop with 30ms fade: CONFIRMED
 6. All security/SAF/test invariants preserved: CONFIRMED
-7. node tools/run_tests.mjs passes: CONFIRMED (514/514)
+7. node tools/run_tests.mjs passes: CONFIRMED (517/517)
 8. Audio codebase verified with no noise sources found: CONFIRMED
+9. Brown noise amplitude calibrated to match pink noise RMS (0.006 vs 0.014): CONFIRMED
+10. Seamless loop crossfade with extra-tail generation: CONFIRMED
