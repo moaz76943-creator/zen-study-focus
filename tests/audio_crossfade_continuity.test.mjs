@@ -104,7 +104,7 @@ function assert(cond, msg) {
 // jump and may slightly worsen it. Only pink & brown noise (correlated) benefit.
 for (const genName of ['generatePinkNoise', 'generateBrownNoise']) {
   let sumX = 0, sumN = 0;
-  const RUNS = 8;
+  const RUNS = 20;
   for (let r = 0; r < RUNS; r++) {
     const x = AudioCore.createSeamlessBuffer(ctx, 1, AudioCore[genName], 1, { crossfade: true });
     const n = AudioCore.createSeamlessBuffer(ctx, 1, AudioCore[genName], 1, { crossfade: false });
@@ -121,7 +121,7 @@ for (const genName of ['generatePinkNoise', 'generateBrownNoise']) {
 // White noise: verify crossfade doesn't catastrophically break (just no improvement expected)
 {
   let sumX = 0, sumN = 0;
-  const RUNS = 8;
+  const RUNS = 20;
   for (let r = 0; r < RUNS; r++) {
     const x = AudioCore.createSeamlessBuffer(ctx, 1, AudioCore.generateWhiteNoise, 1, { crossfade: true });
     const n = AudioCore.createSeamlessBuffer(ctx, 1, AudioCore.generateWhiteNoise, 1, { crossfade: false });
