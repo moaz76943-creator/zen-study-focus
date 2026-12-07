@@ -63795,9 +63795,8 @@ function() {
         window.dfRenderMasterPillar5StudioDom('dfPillar5SpatialMount');
         mount = document.getElementById('dfPillar5SpatialMount');
       }
-      // If the studio is collapsed, expand it before scrolling so the user
-      // actually sees the studio content.
-      if (window.__dfSpatialCollapsed && mount) {
+      // Explicit user request to open 3D Spatial: expand so content is visible.
+      if (mount && window.__dfSpatialCollapsed) {
         window.__dfSpatialSetCollapsed(false);
       }
       if (mount && typeof mount.scrollIntoView === 'function') {
