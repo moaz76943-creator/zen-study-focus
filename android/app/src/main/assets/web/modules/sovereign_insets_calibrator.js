@@ -262,16 +262,15 @@
                 return Math.max(baseClearance, inflowClearance, 380);
               },
 
-                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME.
-                         * The floating stack (Studios pill, FAB) shifts UP when IME opens.
-                         * Viewport compression is handled by NOT capping inflowClearance below baseClearance
-                         * (see applyCSSVariables viewport protection), so no downward shift is needed.
-                         * @param {number} inflowClearance The computed in-flow clearance (capped)
+                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME and viewport compression.
+                         * The floating stack (Studios pill, FAB) shifts UP when IME opens OR when the viewport
+                         * is so compressed that inflowClearance must drop below baseClearance.
+                         * @param {number} inflowClearance The computed in-flow clearance (capped, may be < baseClearance)
                          * @param {number} baseClearance The base clearance without IME (capsuleHeight + 148)
                          * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
                          * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
                          * @param {number} actualViewportHeight Current WebView layout viewport height in dp
-                         * @returns {number} Expansion in px (positive = up for IME, 0 otherwise)
+                         * @returns {number} Expansion in px (positive = up for IME or viewport compression, 0 otherwise)
                          */
                         _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight) {
                           // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
@@ -284,10 +283,16 @@
                             return Math.max(0, inflowClearance - baseClearance);
                           }
 
-                          // Viewport compression is handled by preserving baseClearance as the minimum
-                          // inflowClearance in applyCSSVariables (viewport protection). No downward shift
-                          // of the floating stack is needed — that would reduce clearance further and
-                          // cause the Studios pill to overlap the capsule.
+                          // Case 2: Viewport compression — inflowClearance was capped below baseClearance because
+                          // the viewport is too short to fit the full floating stack reserve.
+                          // Shift the floating stack up by (baseClearance - inflowClearance) to maintain the
+                          // gap between the last in-flow card and the FAB top.
+                          // This prevents the Studios pill / FAB from overlapping bottom cards on compressed viewports
+                          // (e.g., Xiaomi 3-button nav with large font scaling where native padding shrinks viewport).
+                          if (inflowClearance < baseClearance) {
+                            return baseClearance - inflowClearance;
+                          }
+
                           return 0;
                         },
 
@@ -376,34 +381,36 @@
               if (actualViewportHeight > 0) {
                   // Minimum inflow clearance to clear the entire floating stack (capsule + Studios pill + FAB).
                   // baseClearance = capsuleHeight + 148 covers capsule top (capsuleHeight+12) + Studios pill (48) + gap (8) + FAB (54) + gap (12) = capsuleHeight + 134, plus 14px safety = capsuleHeight + 148.
-                  // The viewport protection must NOT cap inflowClearance below baseClearance, otherwise the
-                  // floating stack (FAB top at baseClearance - 12) overlaps the last in-flow card.
-                  // Previous logic capped at actualViewportHeight - 200 (leaving 200px for content), but this
-                  // caused severe overlap on compressed viewports (Xiaomi 3-button floor). Preserve baseClearance.
+                  // The viewport protection must allow inflowClearance to drop below baseClearance when the
+                  // viewport is extremely compressed (e.g., Xiaomi 3-button nav with large font scaling).
+                  // In that case, _computeFloatingStackExpansion will shift the floating stack up to maintain
+                  // the gap between the last in-flow card and the FAB top.
                   var minInflowClearance = baseClearance;
-                  // Maximum inflow clearance: leave at least 100px for content (reduced from 200px to prevent
-                  // excessive capping on compressed viewports), but never below baseClearance.
-                  var maxInflowClearance = Math.max(minInflowClearance, actualViewportHeight - 100);
+                  // Maximum inflow clearance: leave at least 100px for content. Do NOT floor at baseClearance
+                  // — allow capping below baseClearance for extremely compressed viewports. The floating stack
+                  // will shift up to compensate (see _computeFloatingStackExpansion).
+                  var maxInflowClearance = actualViewportHeight - 100;
                   if (inflowClearance > maxInflowClearance) {
                       inflowClearance = maxInflowClearance;
                   }
-                  // Enforce minimum to always clear the floating stack (baseClearance).
-                  if (inflowClearance < minInflowClearance) {
-                      inflowClearance = minInflowClearance;
+                  // Absolute minimum inflow clearance (50px) to keep some content visible even on
+                  // pathologically small viewports. The floating stack shifts up to avoid overlap.
+                  var absoluteMinInflowClearance = 50;
+                  if (inflowClearance < absoluteMinInflowClearance) {
+                      inflowClearance = absoluteMinInflowClearance;
                   }
               }
 
               root.style.setProperty('--df-bottom-nav-clearance', inflowClearance + 'px', 'important');
 
-              // Floating stack expansion: for IME (keyboard) only.
-              // The floating stack (Studios pill, FAB) shifts up when IME opens.
-              // Viewport compression is handled by preserving baseClearance as the minimum
-              // inflowClearance above — no floating stack shift needed.
+              // Floating stack expansion: for IME (keyboard) AND viewport compression.
+              // The floating stack (Studios pill, FAB) shifts up when IME opens OR when the
+              // viewport is so compressed that inflowClearance must drop below baseClearance.
               var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom, actualViewportHeight);
               var totalFloatingStackShift = floatingStackExpansion;
 
               // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
-              // shifts up ONLY when IME opens (floatingStackExpansion).
+              // shifts up when IME opens OR when viewport compression requires it.
               var studiosPillBottom = capsuleHeight + 20 + totalFloatingStackShift;
               root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
 
