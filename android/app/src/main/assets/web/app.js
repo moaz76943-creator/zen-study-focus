@@ -51203,9 +51203,9 @@ window.dfScratchpadModal = {
       // This avoids the Studios (10) pill overlap on the right while keeping the
       // same dock layer (z-index 150).
       // Limit to left half of viewport minus margins to prevent overlap with right-side Studios pill.
-      // NEW LOGIC fallback (wide screen, capsule=56): 107px (midpoint of Studios pill 76px and FAB 138px).
+      // NEW LOGIC fallback (wide screen, capsule=56): 104px (midpoint of Studios pill 76px and FAB 132px).
       // Use calibrator variable for horizontal dock position: --df-scratchpad-left-dock (24px default).
-      btn.style.bottom = "var(--df-scratchpad-bottom, 107px)";
+      btn.style.bottom = "var(--df-scratchpad-bottom, 104px)";
       btn.style.left = "var(--df-scratchpad-left-dock, 24px)";
       btn.style.maxWidth = 'min(280px, calc(50vw - 48px))';
       btn.style.minHeight = '48px';

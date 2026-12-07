@@ -109,17 +109,17 @@ assert.ok((html.match(bodyReserve) || []).length >= 2,
 console.log('✔ index.html body reserves clearance via calibrated variables.');
 
 // Studios pill fallback updated to 76px (base capsuleHeight 56 + 20, no expansion for minimum clearance).
-// FAB fallback updated to 138px (studiosPillBottom 76 + 62).
-// Scratchpad trigger fallback at 107px (midway between Studios pill 76px and FAB 138px).
+// FAB fallback updated to 132px (studiosPillBottom 76 + 56).
+// Scratchpad trigger fallback at 104px (midway between Studios pill 76px and FAB 132px).
 // These remain correct because the calibrator computes positions relative to the capsule height
-// (not the clearance). The clearance (350px minimum) is for in-flow body padding only.
+// (not the clearance). The clearance (380px minimum) is for in-flow body padding only.
 // Floating stack does NOT expand for minimum clearance per NEW LOGIC.
 assert.ok(html.includes('--df-studios-pill-bottom: 76px'),
   'Studios pill fallback must be 76px (capsuleHeight + 20, no expansion)');
-assert.ok(html.includes('--df-scratchpad-bottom: 107px'),
-  'Scratchpad trigger fallback must be 107px (midway between Studios pill and FAB)');
-assert.ok(html.includes('--df-fab-bottom: 138px'),
-  'FAB fallback must be 138px (studiosPillBottom + FABHeight + gap)');
+assert.ok(html.includes('--df-scratchpad-bottom: 104px'),
+  'Scratchpad trigger fallback must be 104px (midway between Studios pill and FAB)');
+assert.ok(html.includes('--df-fab-bottom: 132px'),
+  'FAB fallback must be 132px (studiosPillBottom + Studios pill height + gap)');
 
 // ---- touch_restorer.css: no fixed bar parked at bottom: 0 ----
 const barBlock = touchRestorer.slice(touchRestorer.indexOf('.bottom-nav-bar {'));

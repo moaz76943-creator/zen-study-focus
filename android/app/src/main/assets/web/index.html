@@ -58,16 +58,17 @@
            Capsule: bottom = 12px, height = capsuleHeight
            Studios pill: bottom = capsule top + 8 = capsuleHeight + 20, height = 48
            FAB: bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54
-           Base clearance = FAB top + 12 = capsuleHeight + 148.
+           Highest floating element top = Studios pill top = capsuleHeight + 68
+           Base clearance = Studios pill top + 12 = capsuleHeight + 80.
          When clearance expands (IME/keyboard), floating stack shifts up by (clearance - baseClearance).
-         Fallbacks (wide screen, capsule=56px): capsule 56px, Studios pill 76px, FAB 138px,
-         scratchpad 107px, bottom clearance 380px. */
+         Fallbacks (wide screen, capsule=56px): capsule 56px, Studios pill 76px, FAB 132px,
+         scratchpad 104px, bottom clearance 380px. */
       --df-dock-gap: 12px;
       --df-capsule-height: 56px;
       --df-dock-bottom: calc(var(--df-dock-gap, 12px));
       --df-studios-pill-bottom: 76px;
-      --df-scratchpad-bottom: 107px;
-      --df-fab-bottom: 138px;
+      --df-scratchpad-bottom: 104px;
+      --df-fab-bottom: 132px;
       --df-float-bottom: 76px;
       --df-studios-pill-right-dock: 12px;
       --df-scratchpad-left-dock: 24px;
@@ -376,7 +377,7 @@
     .lcard-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 0.68rem; color: var(--text-light); }
 
     .floating-plus-fab {
-      position: fixed; bottom: var(--df-fab-bottom, 138px); left: 24px; width: 54px; height: 54px;
+      position: fixed; bottom: var(--df-fab-bottom, 132px); left: 24px; width: 54px; height: 54px;
       border-radius: 50%; background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       border: none; color: #ffffff; font-size: 1.7rem; display: flex; align-items: center;
       justify-content: center; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.45);
@@ -1669,7 +1670,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
     border: 1px solid #CBD5E1 !important;
   }
   .fab, #addNoteFab, button[class*="fab"] {
-    bottom: var(--df-fab-bottom, 138px) !important;
+    bottom: var(--df-fab-bottom, 132px) !important;
     z-index: 150 !important;
   }
   nav button, .bottom-nav button, .nav-bar button {
