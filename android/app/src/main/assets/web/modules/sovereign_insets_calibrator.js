@@ -35,17 +35,17 @@
              // Compute initial fallback to match HTML :root fallbacks and design spec.
              // Capsule height is FIXED at 56px (baseCapsuleHeight) — no narrow-screen expansion.
              // white_2100.css controls capsule height via --df-capsule-height with vertical centering.
-             // Base clearance = capsuleHeight + 148. HTML fallback clearance = 380px (minimum).
+             // Base clearance = capsuleHeight + 80 (Studios pill top + 12px gap). HTML fallback clearance = 380px (minimum).
              // NEW LOGIC: Floating stack (Studios pill, FAB) does NOT expand for minimum clearance.
-             // Studios pill bottom = capsuleHeight + 20 (8px gap above capsule). FAB = Studios pill + 62.
+             // Studios pill bottom = capsuleHeight + 20 (8px gap above capsule). FAB = Studios pill + 56.
              // Expansion ONLY happens when IME/keyboard opens (handled at runtime via updateInsets).
              var fallbackCapsuleHeight = 56;
-             var baseClearance = fallbackCapsuleHeight + 148;
+             var baseClearance = fallbackCapsuleHeight + 80;
              var minSafeClearance = 380;
              var fallbackClearance = baseClearance > minSafeClearance ? baseClearance : minSafeClearance;
              // Floating stack positions (no IME expansion in fallback):
              var fallbackStudiosPillBottom = fallbackCapsuleHeight + 20;
-             var fallbackFabBottom = fallbackStudiosPillBottom + 62;
+             var fallbackFabBottom = fallbackStudiosPillBottom + 56;
              var fallbackScratchpadBottom = Math.round((fallbackStudiosPillBottom + fallbackFabBottom) / 2);
              // Prime currentInsets with viewport-aware fallbacks so onViewportChange doesn't zero them out
              // before real insets arrive from Android.
@@ -185,15 +185,15 @@
 
              /**
               * Computes the FAB bottom position (above Studios pill, no overlap).
-              * FAB height = 54px. Gap between Studios pill top and FAB bottom = 8px.
-              * FAB bottom = Studios pill bottom + Studios pill height(48) + gap(8) + FAB height(54)? No.
-              * Correct: FAB bottom = Studios pill bottom + gap(8) + FAB height(54) = studiosPillBottom + 62.
+              * FAB height = 54px. Gap between Studios pill TOP and FAB bottom = 8px.
+              * Studios pill height = 48px. Studios pill top = studiosPillBottom + 48.
+              * FAB bottom = Studios pill top + gap(8) = studiosPillBottom + 48 + 8 = studiosPillBottom + 56.
               * @param {number} studiosPillBottom Studios pill bottom position
               * @returns {number} FAB bottom position in px
               */
              _computeFabBottom: function (studiosPillBottom) {
-               // Studios pill bottom + gap(8) + FAB height(54) = studiosPillBottom + 62.
-               return studiosPillBottom + 62;
+               // Studios pill bottom + Studios pill height(48) + gap(8) = studiosPillBottom + 56.
+               return studiosPillBottom + 56;
              },
 
              /**
@@ -210,13 +210,13 @@
              },
 
              /** Computes the bottom nav clearance for in-flow content (body padding-bottom).
-              * Must clear the highest floating layer (FAB top) + content gap(12px).
+              * Must clear the highest floating layer (Studios pill top) + content gap(12px).
               * Stack from viewport bottom:
               *   Capsule: bottom = dockGap(12), height = capsuleHeight, top = 12 + capsuleHeight
               *   Studios pill: bottom = capsule top + 8 = capsuleHeight + 20, height = 48, top = capsuleHeight + 68
-              *   FAB: bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 130
-              *   Base clearance = FAB top + 12 = capsuleHeight + 142.
-              *   (Using 148 for extra 6px safety margin: capsuleHeight + 148)
+              *   FAB: bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 22
+              *   Highest floating element top = Studios pill top = capsuleHeight + 68
+              *   Base clearance = Studios pill top + 12 = capsuleHeight + 80.
               * When IME opens, clearance expands to keyboard height; floating stack shifts up.
               * @param {number} capsuleHeight Computed capsule height
               * @param {number} actualNavBottom ACTUAL reported nav bar height (NO defensive floors)
@@ -224,8 +224,9 @@
               * @returns {number} Bottom nav clearance in px for in-flow content
               */
              _computeBottomNavClearance: function (capsuleHeight, actualNavBottom, paddingBottom) {
-                // Base clearance = capsuleHeight + 148 (covers capsule + Studios pill + FAB + gaps).
-                var baseClearance = capsuleHeight + 148;
+                // Base clearance = capsuleHeight + 80 (covers Studios pill top + 12px gap).
+                // The 380px comfort floor is enforced via Math.max below.
+                var baseClearance = capsuleHeight + 80;
 
                 // Three distinct cases for paddingBottom (native parent padding-bottom in dp):
                 // 1. IME open: paddingBottom >> actualNavBottom (keyboard taller than nav bar).
@@ -266,7 +267,7 @@
                          * The floating stack (Studios pill, FAB) shifts UP when IME opens OR when the viewport
                          * is so compressed that inflowClearance must drop below baseClearance.
                          * @param {number} inflowClearance The computed in-flow clearance (capped, may be < baseClearance)
-                         * @param {number} baseClearance The base clearance without IME (capsuleHeight + 148)
+                         * @param {number} baseClearance The base clearance without IME (capsuleHeight + 80)
                          * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
                          * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
                          * @param {number} actualViewportHeight Current WebView layout viewport height in dp
@@ -332,38 +333,38 @@
               var capsuleHeight = this._computeCapsuleHeight(insets);
               root.style.setProperty('--df-capsule-height', capsuleHeight + 'px', 'important');
 
-              // Base clearance (without IME) = capsuleHeight + 148 (covers capsule + Studios pill + FAB + gaps).
-              var baseClearance = capsuleHeight + 148;
+              // Base clearance (without IME) = capsuleHeight + 80 (covers Studios pill top + 12px gap).
+              var baseClearance = capsuleHeight + 80;
 
               // Bottom nav clearance for in-flow content: must clear the highest floating layer
-              // (FAB top = fabBottom + FABHeight(54)) + gap(12).
+              // (Studios pill top) + gap(12).
               // Also handle IME: insets.paddingBottom = max(flooredNavBottom, IME height).
               // When keyboard opens, content must clear the keyboard.
               // Xiaomi 3-button nav floor is 600dp; typical IME is 200-500dp.
               // If paddingBottom > 500dp, treat as nav bar floor (not IME) and use fixed minimum.
               // The clearance is additional body padding INSIDE the WebView viewport (which is
               // already reduced by native parent padding). It must always be at least
-              // baseClearance to clear the FAB/Studios pill.
+              // baseClearance to clear the Studios pill.
               // Pass actual nav height (insets.bottom, NO floors) for non-IME clearance to avoid
               // double-counting the Xiaomi 3-button floor already applied in native parent padding.
               var paddingBottom = insets.paddingBottom || insets.bottom || 120;
               var inflowClearance = this._computeBottomNavClearance(capsuleHeight, insets.bottom, paddingBottom);
 
               // VIEWPORT PROTECTION: Cap inflow clearance to viewport height minus minimum
-              // content area (200px). If native padding (e.g. 800dp Xiaomi floor) makes the
+              // content area (100px). If native padding (e.g. 800dp Xiaomi floor) makes the
               // viewport very short, an inflow clearance larger than viewport height would push
-              // the floating stack (Studios pill at ~76px, FAB at ~138px) over content cards.
+              // the floating stack (Studios pill at ~76px, FAB at ~132px) over content cards.
               // The floating stack positions are fixed relative to viewport bottom; body padding
-              // must leave room for content above them. Cap at viewportHeight - 200px.
+              // must leave room for content above them. Cap at viewportHeight - 100px.
               // CRITICAL FIX: The floating stack (capsule, Studios pill, FAB) base positions are
-              // defined relative to baseClearance (capsuleHeight + 148), NOT the 380px comfort floor.
+              // defined relative to baseClearance (capsuleHeight + 80), NOT the 380px comfort floor.
               // The 380px floor only applies to inflowClearance (body padding) for comfortable content
               // spacing on tall viewports. When viewport compresses, inflowClearance drops from 380px
               // toward baseClearance, but the floating stack should NOT shift during this range — it
               // stays anchored at its base position (capsuleHeight + 20 for Studios pill). Only when
-              // inflowClearance would drop BELOW baseClearance (which maxInflowClearance prevents)
-              // would a shift be needed. However, if the viewport is EXTREMELY compressed such that
-              // even baseClearance doesn't fit (actualViewportHeight < baseClearance + 200), then
+              // inflowClearance would drop BELOW baseClearance (which maxInflowClearance allows)
+              // would a shift be needed. If the viewport is EXTREMELY compressed such that
+              // even baseClearance doesn't fit (actualViewportHeight < baseClearance + 100), then
               // inflowClearance is capped below baseClearance and the floating stack MUST shift up
               // to avoid overlapping the last in-flow card. This shift is handled by
               // _computeFloatingStackExpansion (viewport compression case).
@@ -379,12 +380,12 @@
                   actualViewportHeight = window.innerHeight;
               }
               if (actualViewportHeight > 0) {
-                  // Minimum inflow clearance to clear the entire floating stack (capsule + Studios pill + FAB).
-                  // baseClearance = capsuleHeight + 148 covers capsule top (capsuleHeight+12) + Studios pill (48) + gap (8) + FAB (54) + gap (12) = capsuleHeight + 134, plus 14px safety = capsuleHeight + 148.
+                  // Minimum inflow clearance to clear the highest floating element (Studios pill top).
+                  // baseClearance = capsuleHeight + 80 covers Studios pill top (capsuleHeight+68) + gap (12) = capsuleHeight + 80.
                   // The viewport protection must allow inflowClearance to drop below baseClearance when the
                   // viewport is extremely compressed (e.g., Xiaomi 3-button nav with large font scaling).
                   // In that case, _computeFloatingStackExpansion will shift the floating stack up to maintain
-                  // the gap between the last in-flow card and the FAB top.
+                  // the gap between the last in-flow card and the Studios pill top.
                   var minInflowClearance = baseClearance;
                   // Maximum inflow clearance: leave at least 100px for content. Do NOT floor at baseClearance
                   // — allow capping below baseClearance for extremely compressed viewports. The floating stack
