@@ -382,21 +382,21 @@
               if (actualViewportHeight > 0) {
                   // Minimum inflow clearance to clear the highest floating element (Studios pill top).
                   // baseClearance = capsuleHeight + 80 covers Studios pill top (capsuleHeight+68) + gap (12) = capsuleHeight + 80.
-                  // The viewport protection must allow inflowClearance to drop below baseClearance when the
-                  // viewport is extremely compressed (e.g., Xiaomi 3-button nav with large font scaling).
-                  // In that case, _computeFloatingStackExpansion will shift the floating stack up to maintain
-                  // the gap between the last in-flow card and the Studios pill top.
+                  // Inflow clearance MUST never drop below baseClearance, otherwise the Studios pill
+                  // (fixed at capsuleHeight + 20 bottom = 76px base, top at 124px) overlaps in-flow content.
+                  // The floating stack expansion in _computeFloatingStackExpansion only triggers when
+                  // inflowClearance < baseClearance, leaving a gap where inflowClearance in
+                  // [baseClearance, comfortFloor) causes overlap. Floor at baseClearance to eliminate this.
                   var minInflowClearance = baseClearance;
-                  // Maximum inflow clearance: leave at least 100px for content. Do NOT floor at baseClearance
-                  // — allow capping below baseClearance for extremely compressed viewports. The floating stack
-                  // will shift up to compensate (see _computeFloatingStackExpansion).
-                  var maxInflowClearance = actualViewportHeight - 100;
+                  // Maximum inflow clearance: leave at least 100px for content, but NEVER below baseClearance.
+                  // This ensures the Studios pill always clears content with at least 12px gap.
+                  var maxInflowClearance = Math.max(actualViewportHeight - 100, baseClearance);
                   if (inflowClearance > maxInflowClearance) {
                       inflowClearance = maxInflowClearance;
                   }
-                  // Absolute minimum inflow clearance (50px) to keep some content visible even on
-                  // pathologically small viewports. The floating stack shifts up to avoid overlap.
-                  var absoluteMinInflowClearance = 50;
+                  // Absolute minimum inflow clearance = baseClearance (not 50px).
+                  // This guarantees Studios pill top (baseClearance - 12) stays above content end.
+                  var absoluteMinInflowClearance = baseClearance;
                   if (inflowClearance < absoluteMinInflowClearance) {
                       inflowClearance = absoluteMinInflowClearance;
                   }
@@ -417,7 +417,9 @@
 
               // FAB position: above Studios pill with 8px gap.
               // bottom = studiosPillBottom + gap(8) + FABHeight(54) = studiosPillBottom + 62.
-              var fabBottom = studiosPillBottom + 62;
+              // Studios pill height = 48px. Studios pill top = studiosPillBottom + 48.
+              // FAB bottom = Studios pill top + 8 = studiosPillBottom + 56.
+              var fabBottom = studiosPillBottom + 56;
               root.style.setProperty('--df-fab-bottom', fabBottom + 'px', 'important');
 
               // Scratchpad trigger position: midway between Studios pill and FAB to avoid
