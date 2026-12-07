@@ -72,7 +72,7 @@ export function buildTruthMatrix(inputs) {
   // Locales the product excludes by policy (Hebrew and Hebrew-script languages, etc.; mirrors
   // DF_EXCLUDED_LOCALE_CODES in app.js) are never part of the matrix. Their stray contribution files are
   // reported, not counted as supported languages.
-  const EXCLUDED_BY_POLICY = new Set(['he', 'iw', 'heb', 'hbo', 'yi', 'yid', 'jrb', 'jpr', 'lad', 'syc', 'syr']);
+  const EXCLUDED_BY_POLICY = new Set(['he', 'iw', 'heb', 'hbo', 'yi', 'yid', 'jrb', 'jpr', 'lad', 'syc', 'syr','jw']);
   const everyLanguage = union(catalog, Object.keys(packs), usable.map(c => c.language));
   const excludedByPolicy = everyLanguage.filter(code => EXCLUDED_BY_POLICY.has(String(code).split(/[-_]/)[0]));
   const languages = everyLanguage.filter(code => !excludedByPolicy.includes(code));
