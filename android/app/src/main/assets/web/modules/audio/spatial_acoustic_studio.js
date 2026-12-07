@@ -49,7 +49,7 @@
   const BROWN_GAIN = audioCore ? audioCore.BROWN_GAIN : 0.4;
   const WHITE_NOISE_AMP = audioCore ? audioCore.WHITE_NOISE_AMP : 0.05;
   const PINK_NOISE_AMP = audioCore ? audioCore.PINK_NOISE_AMP : 0.065;
-  const BROWN_NOISE_AMP = audioCore ? audioCore.BROWN_NOISE_AMP : 0.014;
+  const BROWN_NOISE_AMP = audioCore ? audioCore.BROWN_NOISE_AMP : 0.006;
   const VOICE_PEAK_CEILING = audioCore ? audioCore.VOICE_PEAK_CEILING : 0.25;
 
   class AcousticStudio {
@@ -196,7 +196,7 @@
          const bufferSize = Math.floor(sampleRate * totalSec);
 
          // Brown noise: two-pole leaky integrator of WHITE noise (-12dB/oct slope).
-         // Using AudioCore's BROWN_NOISE_AMP (0.014) for consistent fixed-output scale.
+         // Using AudioCore's BROWN_NOISE_AMP (0.006) for consistent fixed-output scale.
          // The old *0.05 with swell modulation caused loop-boundary discontinuities
          // perceived as static/hiss. Fixed gain with AudioCore's crossfade is clean.
          // Real-time 1st-order 10 Hz DC block (matched to brown noise -6dB/oct slope)
