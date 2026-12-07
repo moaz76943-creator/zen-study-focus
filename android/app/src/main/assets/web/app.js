@@ -5709,7 +5709,7 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
           // Fallback generators matching AudioCore's improved two-pole implementation WITH real-time 1st-order 10 Hz DC block
           const BROWN_POLE = (window.AudioCore && window.AudioCore.BROWN_POLE) ? window.AudioCore.BROWN_POLE : 0.997;
           const BROWN_GAIN = (window.AudioCore && window.AudioCore.BROWN_GAIN) ? window.AudioCore.BROWN_GAIN : 0.4;
-          const BROWN_NOISE_AMP = (window.AudioCore && window.AudioCore.BROWN_NOISE_AMP) ? window.AudioCore.BROWN_NOISE_AMP : 0.020;
+          const BROWN_NOISE_AMP = (window.AudioCore && window.AudioCore.BROWN_NOISE_AMP) ? window.AudioCore.BROWN_NOISE_AMP : 0.014;
           let brown1 = 0;
           let brown2 = 0;
           // 1st-order highpass @ 10Hz for DC rejection matched to brown noise -6dB/oct spectrum
@@ -38546,7 +38546,7 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
 
   const BROWN_POLE = 0.997;
   const BROWN_GAIN = 0.4;
-  const BROWN_NOISE_AMP = 0.020;
+  const BROWN_NOISE_AMP = 0.014;
   const WHITE_NOISE_AMP = 0.05;
   // Real-time 1st-order 10 Hz DC block for brown noise
   const hpAlpha = Math.exp(-2 * Math.PI * 10 / ctx.sampleRate);
