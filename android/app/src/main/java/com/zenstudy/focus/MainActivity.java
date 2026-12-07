@@ -209,12 +209,16 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
 
-            // HEURISTIC FALLBACK: If NOT detected as Xiaomi but we have a gesture handle with NO visible
-            // nav bar AND the reported raw nav height is small (< 50dp, below 3-button spec), this strongly indicates a
-            // 3-button nav bar that's under-reporting (common on some OEM Android 15 builds). Apply the
-            // 3-button floor to prevent content clipping. This is a safe default: extra padding on true
-            // gesture nav (handle ~32dp) just adds harmless empty space; missing the 3-button bar clips UI.
-            if (!isXiaomi && hasGestureHandle && !hasVisibleNavBar && rawNavBottom < Math.round(50 * density)) {
+            // HEURISTIC FALLBACK: If we have a gesture handle with NO visible nav bar AND the reported raw
+            // nav height is small (< 50dp, below 3-button spec), this strongly indicates a 3-button nav
+            // bar that's under-reporting or completely missing (common on Xiaomi HyperOS and some OEM
+            // Android 15 builds). Apply the 3-button floor to prevent content clipping. This is a safe
+            // default: extra padding on true gesture nav (handle ~32dp) just adds harmless empty space;
+            // missing the 3-button bar clips UI and causes floating pill (Studios/FAB) overlap.
+            // Applies to ALL devices including Xiaomi — the Xiaomi-specific block above handles clear
+            // 3-button reports (navBarHeightDp > 50 or bothInsetTypesPositive), but cannot detect
+            // total detection failure where navigationBars.bottom == 0 on 3-button nav.
+            if (hasGestureHandle && !hasVisibleNavBar && rawNavBottom < Math.round(50 * density)) {
                 isGestureNav = false;
             }
 
