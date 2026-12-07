@@ -63266,210 +63266,205 @@ function() {
     beta_18hz:   { name: '18Hz Beta (Sharp Analytical Focus)', beatHz: 18.0, carrierHz: 216.0, type: 'beta', desc: 'Promotes critical analytical deduction and active attention' }
   };
 
-  window.dfGenerateBinauralBeats = function(carrierHz, beatHz, durationSec) {
-    const ctx = getSpatialAudioCtx();
-    if (!ctx) return { error: 'AUDIO_UNAVAILABLE' };
-    unmuteMasterSpatialGain();
+  // Pre-rendered binaural beat buffer cache (keyed by "carrierHz|beatHz")
+  const binauralBufferCache = new Map();
+
+  function getOrCreateBinauralBuffer(ctx, carrierHz, beatHz) {
+    const key = carrierHz + '|' + beatHz;
+    if (binauralBufferCache.has(key)) return binauralBufferCache.get(key);
 
     const cHz = Math.max(80, Math.min(600, Number(carrierHz) || 216.0));
     const bHz = Math.max(0.5, Math.min(60, Number(beatHz) || 40.0));
     const halfBeat = bHz / 2;
-
     const fLeft = cHz - halfBeat;
     const fRight = cHz + halfBeat;
-    const now = ctx.currentTime;
 
-    // Dual High-Precision Sine Oscillators
-    const oscL = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
-    const oscR = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
-    oscL.type = 'sine';
-    oscR.type = 'sine';
-    oscL.frequency.setValueAtTime(fLeft, now);
-    oscR.frequency.setValueAtTime(fRight, now);
+    // Duration chosen to give good frequency resolution; crossfade handles loop boundary
+    // for incommensurate frequencies (left/right not exact integer cycles)
+    const bufferDurationSec = 2.0;
 
-    // Discrete Channel Gains with Anti-Click Zero-Crossing Ramp
-    const gainL = ctx.createGain();
-    const gainR = ctx.createGain();
-    gainL.gain.setValueAtTime(0.0001, now);
-    gainR.gain.setValueAtTime(0.0001, now);
-    gainL.gain.linearRampToValueAtTime(0.5, now + 0.05); // 50ms smooth fade-in
-    gainR.gain.linearRampToValueAtTime(0.5, now + 0.05);
+    const audioCore = typeof window !== 'undefined' ? window.AudioCore : null;
+    if (!audioCore || !audioCore.createPeriodicBuffer) return null;
 
-    // ChannelMergerNode: merges Left to Ch0 and Right to Ch1 for strict stereo ear separation
-    const merger = ctx.createChannelMerger(2);
-    oscL.connect(gainL);
-    oscR.connect(gainR);
-    gainL.connect(merger, 0, 0);
-    gainR.connect(merger, 0, 1);
+    const buffer = audioCore.createPeriodicBuffer(ctx, bufferDurationSec, (channelData, sampleRate, totalSec) => {
+      const dataL = channelData[0];
+      const dataR = channelData[1];
+      const len = dataL.length;
+      const TWO_PI = Math.PI * 2;
+      for (let i = 0; i < len; i++) {
+        const t = i / sampleRate;
+        dataL[i] = Math.sin(TWO_PI * fLeft * t) * 0.5;
+        dataR[i] = Math.sin(TWO_PI * fRight * t) * 0.5;
+      }
+    }, 2, { crossfade: true }); // Stereo buffer with crossfade for seamless loop
 
-    const masterBeatGain = ctx.createGain();
-    masterBeatGain.gain.setValueAtTime(0.65, now);
-    merger.connect(masterBeatGain);
-    // Route through EQ chain (or direct to masterSpatialGain) → AudioCore master chain
-    const eqInput = parametricEqBands[0] || masterSpatialGain;
-    masterBeatGain.connect(eqInput);
+    binauralBufferCache.set(key, { buffer, fLeft, fRight, carrierHz: cHz, beatHz: bHz });
+    return binauralBufferCache.get(key);
+  }
 
-    oscL.start(now);
-    oscR.start(now);
+  window.dfGenerateBinauralBeats = function(carrierHz, beatHz, durationSec) {
+    const ctx = getSpatialAudioCtx();
+    if (!ctx) return { error: 'AUDIO_UNAVAILABLE' };
+
+    const audioCore = typeof window !== 'undefined' ? window.AudioCore : null;
+    if (!audioCore || !audioCore.createVoice) return { error: 'AUDIO_CORE_UNAVAILABLE' };
+
+    const cached = getOrCreateBinauralBuffer(ctx, carrierHz, beatHz);
+    if (!cached) return { error: 'BUFFER_GENERATION_FAILED' };
+
+    // Use AudioCore.createVoice for proper gain staging, DC blocking, master chain routing, instant stop
+    const voice = audioCore.createVoice(cached.buffer, true, audioCore.VOICE_PEAK_CEILING * 0.65);
+    if (!voice) return { error: 'VOICE_CREATION_FAILED' };
+
+    // Voice start already calls unmuteMaster() with 30ms ramp via getMasterOutput()
+    // No need for separate unmuteMasterSpatialGain()
 
     let isPlaying = true;
 
     const controller = {
       mode: 'binaural',
-      carrierHz: cHz,
-      beatHz: bHz,
-      leftFreqHz: fLeft,
-      rightFreqHz: fRight,
+      carrierHz: cached.carrierHz,
+      beatHz: cached.beatHz,
+      leftFreqHz: cached.fLeft,
+      rightFreqHz: cached.fRight,
       setVolume: function(v) {
         if (!isPlaying) return;
         const target = Math.max(0, Math.min(1, Number(v) || 0));
-        const t = ctx.currentTime;
-        masterBeatGain.gain.cancelScheduledValues(t);
-        masterBeatGain.gain.linearRampToValueAtTime(target, t + 0.04);
+        audioCore.setMasterVolume(target); // Use master volume for consistent scaling
       },
       setBeat: function(newBeatHz) {
         if (!isPlaying) return;
         const nb = Math.max(0.5, Math.min(60, Number(newBeatHz) || 40.0));
-        const t = ctx.currentTime;
-        const newL = cHz - (nb / 2);
-        const newR = cHz + (nb / 2);
-        // Anti-click zero-crossing smooth frequency ramp
-        oscL.frequency.cancelScheduledValues(t);
-        oscR.frequency.cancelScheduledValues(t);
-        oscL.frequency.linearRampToValueAtTime(newL, t + 0.08);
-        oscR.frequency.linearRampToValueAtTime(newR, t + 0.08);
-        controller.beatHz = nb;
-        controller.leftFreqHz = newL;
-        controller.rightFreqHz = newR;
+        // Regenerate buffer with new beat frequency
+        const newCached = getOrCreateBinauralBuffer(ctx, cached.carrierHz, nb);
+        if (!newCached) return;
+        // Stop old voice, start new one with new buffer
+        voice.stop();
+        const newVoice = audioCore.createVoice(newCached.buffer, true, audioCore.VOICE_PEAK_CEILING * 0.65);
+        if (newVoice) {
+          Object.assign(voice, newVoice); // Replace voice internals
+          controller.beatHz = newCached.beatHz;
+          controller.leftFreqHz = newCached.fLeft;
+          controller.rightFreqHz = newCached.fRight;
+        }
       },
       setCarrier: function(newCarrierHz) {
         if (!isPlaying) return;
         const nc = Math.max(80, Math.min(600, Number(newCarrierHz) || 216.0));
-        const t = ctx.currentTime;
-        const newL = nc - (controller.beatHz / 2);
-        const newR = nc + (controller.beatHz / 2);
-        oscL.frequency.cancelScheduledValues(t);
-        oscR.frequency.cancelScheduledValues(t);
-        oscL.frequency.linearRampToValueAtTime(newL, t + 0.08);
-        oscR.frequency.linearRampToValueAtTime(newR, t + 0.08);
-        controller.carrierHz = nc;
-        controller.leftFreqHz = newL;
-        controller.rightFreqHz = newR;
+        const newCached = getOrCreateBinauralBuffer(ctx, nc, cached.beatHz);
+        if (!newCached) return;
+        voice.stop();
+        const newVoice = audioCore.createVoice(newCached.buffer, true, audioCore.VOICE_PEAK_CEILING * 0.65);
+        if (newVoice) {
+          Object.assign(voice, newVoice);
+          controller.carrierHz = newCached.carrierHz;
+          controller.leftFreqHz = newCached.fLeft;
+          controller.rightFreqHz = newCached.fRight;
+        }
       },
       stop: function() {
         if (!isPlaying) return;
         isPlaying = false;
-        const t = ctx.currentTime;
-        // Anti-click 40ms fade-out ramp
-        masterBeatGain.gain.cancelScheduledValues(t);
-        masterBeatGain.gain.linearRampToValueAtTime(0.0001, t + 0.04);
-        setTimeout(function() {
-          try {
-            oscL.stop();
-            oscR.stop();
-            oscL.disconnect();
-            oscR.disconnect();
-            gainL.disconnect();
-            gainR.disconnect();
-            merger.disconnect();
-            masterBeatGain.disconnect();
-          } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
-        }, 60);
+        voice.stop(); // AudioCore handles 30ms fade-out + disconnect
       }
     };
 
     return controller;
   };
 
-  window.dfGenerateIsochronicBeats = function(carrierHz, pulseRateHz, dutyCycle) {
-    const ctx = getSpatialAudioCtx();
-    if (!ctx) return { error: 'AUDIO_UNAVAILABLE' };
-    unmuteMasterSpatialGain();
+  // Pre-rendered isochronic beat buffer cache (keyed by "carrierHz|pulseRateHz")
+  const isochronicBufferCache = new Map();
+
+  function getOrCreateIsochronicBuffer(ctx, carrierHz, pulseRateHz) {
+    const key = carrierHz + '|' + pulseRateHz;
+    if (isochronicBufferCache.has(key)) return isochronicBufferCache.get(key);
 
     const cHz = Math.max(80, Math.min(600, Number(carrierHz) || 216.0));
     const pRate = Math.max(0.5, Math.min(60, Number(pulseRateHz) || 40.0));
-    const now = ctx.currentTime;
 
-    // Carrier Oscillator
-    const carrierOsc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
-    carrierOsc.type = 'sine';
-    carrierOsc.frequency.setValueAtTime(cHz, now);
+    // Duration: at least a few pulse cycles for smooth modulation
+    // Use 2 seconds to capture multiple pulse periods
+    const bufferDurationSec = 2.0;
 
-    // Anti-Click Amplitude Modulation via Smooth Raised-Cosine (Hann) Envelope LFO
-    // Hann curve g(t) = 0.5 * (1 - cos(2*PI * pRate * t)) provides C^inf zero-crossing continuity
-    const pulseLfo = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
-    pulseLfo.type = 'sine';
-    pulseLfo.frequency.setValueAtTime(pRate, now);
+    const audioCore = typeof window !== 'undefined' ? window.AudioCore : null;
+    if (!audioCore || !audioCore.createPeriodicBuffer) return null;
 
-    const lfoScaleGain = ctx.createGain();
-    lfoScaleGain.gain.setValueAtTime(0.48, now);
+    const buffer = audioCore.createPeriodicBuffer(ctx, bufferDurationSec, (channelData, sampleRate, totalSec) => {
+      const data = channelData[0];
+      const len = data.length;
+      const TWO_PI = Math.PI * 2;
+      for (let i = 0; i < len; i++) {
+        const t = i / sampleRate;
+        // Carrier sine wave
+        const carrier = Math.sin(TWO_PI * cHz * t);
+        // Hann envelope (raised cosine) at pulse rate: 0.5 * (1 - cos(2π * pRate * t))
+        // This gives smooth 0→1→0 modulation with zero-crossing continuity
+        const envelope = 0.5 * (1 - Math.cos(TWO_PI * pRate * t));
+        data[i] = carrier * envelope * 0.5;
+      }
+    }, 1, { crossfade: true }); // Mono buffer with crossfade for seamless loop
 
-    const modGain = ctx.createGain();
-    modGain.gain.setValueAtTime(0.5, now);
+    isochronicBufferCache.set(key, { buffer, carrierHz: cHz, pulseRateHz: pRate });
+    return isochronicBufferCache.get(key);
+  }
 
-    // Wire LFO to modulate gain smoothly
-    pulseLfo.connect(lfoScaleGain);
-    lfoScaleGain.connect(modGain.gain);
+  window.dfGenerateIsochronicBeats = function(carrierHz, pulseRateHz, dutyCycle) {
+    const ctx = getSpatialAudioCtx();
+    if (!ctx) return { error: 'AUDIO_UNAVAILABLE' };
 
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.0001, now);
-    masterGain.gain.linearRampToValueAtTime(0.7, now + 0.05); // 50ms anti-click ramp
+    const audioCore = typeof window !== 'undefined' ? window.AudioCore : null;
+    if (!audioCore || !audioCore.createVoice) return { error: 'AUDIO_CORE_UNAVAILABLE' };
 
-    carrierOsc.connect(modGain);
-    modGain.connect(masterGain);
-    // Route through EQ chain (or direct to masterSpatialGain) → AudioCore master chain
-    const eqInput = parametricEqBands[0] || masterSpatialGain;
-    masterGain.connect(eqInput);
+    const cached = getOrCreateIsochronicBuffer(ctx, carrierHz, pulseRateHz);
+    if (!cached) return { error: 'BUFFER_GENERATION_FAILED' };
 
-    carrierOsc.start(now);
-    pulseLfo.start(now);
+    // Use AudioCore.createVoice for proper gain staging, DC blocking, master chain routing, instant stop
+    const voice = audioCore.createVoice(cached.buffer, true, audioCore.VOICE_PEAK_CEILING * 0.7);
+    if (!voice) return { error: 'VOICE_CREATION_FAILED' };
+
+    // Voice start already calls unmuteMaster() with 30ms ramp via getMasterOutput()
+    // No need for separate unmuteMasterSpatialGain()
 
     let isPlaying = true;
 
     const controller = {
       mode: 'isochronic',
-      carrierHz: cHz,
-      pulseRateHz: pRate,
+      carrierHz: cached.carrierHz,
+      pulseRateHz: cached.pulseRateHz,
       setVolume: function(v) {
         if (!isPlaying) return;
         const target = Math.max(0, Math.min(1, Number(v) || 0));
-        const t = ctx.currentTime;
-        masterGain.gain.cancelScheduledValues(t);
-        masterGain.gain.linearRampToValueAtTime(target, t + 0.04);
+        audioCore.setMasterVolume(target); // Use master volume for consistent scaling
       },
       setPulseRate: function(newRate) {
         if (!isPlaying) return;
         const nr = Math.max(0.5, Math.min(60, Number(newRate) || 40.0));
-        const t = ctx.currentTime;
-        pulseLfo.frequency.cancelScheduledValues(t);
-        pulseLfo.frequency.linearRampToValueAtTime(nr, t + 0.08);
-        controller.pulseRateHz = nr;
+        // Regenerate buffer with new pulse rate
+        const newCached = getOrCreateIsochronicBuffer(ctx, cached.carrierHz, nr);
+        if (!newCached) return;
+        voice.stop();
+        const newVoice = audioCore.createVoice(newCached.buffer, true, audioCore.VOICE_PEAK_CEILING * 0.7);
+        if (newVoice) {
+          Object.assign(voice, newVoice);
+          controller.pulseRateHz = newCached.pulseRateHz;
+        }
       },
       setCarrier: function(newCarrierHz) {
         if (!isPlaying) return;
         const nc = Math.max(80, Math.min(600, Number(newCarrierHz) || 216.0));
-        const t = ctx.currentTime;
-        carrierOsc.frequency.cancelScheduledValues(t);
-        carrierOsc.frequency.linearRampToValueAtTime(nc, t + 0.08);
-        controller.carrierHz = nc;
+        const newCached = getOrCreateIsochronicBuffer(ctx, nc, cached.pulseRateHz);
+        if (!newCached) return;
+        voice.stop();
+        const newVoice = audioCore.createVoice(newCached.buffer, true, audioCore.VOICE_PEAK_CEILING * 0.7);
+        if (newVoice) {
+          Object.assign(voice, newVoice);
+          controller.carrierHz = newCached.carrierHz;
+        }
       },
       stop: function() {
         if (!isPlaying) return;
         isPlaying = false;
-        const t = ctx.currentTime;
-        masterGain.gain.cancelScheduledValues(t);
-        masterGain.gain.linearRampToValueAtTime(0.0001, t + 0.04);
-        setTimeout(function() {
-          try {
-            carrierOsc.stop();
-            pulseLfo.stop();
-            carrierOsc.disconnect();
-            pulseLfo.disconnect();
-            lfoScaleGain.disconnect();
-            modGain.disconnect();
-            masterGain.disconnect();
-          } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
-        }, 60);
+        voice.stop(); // AudioCore handles 30ms fade-out + disconnect
       }
     };
 
