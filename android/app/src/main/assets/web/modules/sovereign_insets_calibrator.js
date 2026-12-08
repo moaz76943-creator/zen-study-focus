@@ -264,8 +264,11 @@
               },
 
                         /** Computes the floating stack expansion (Studios pill, FAB shift) for IME and viewport compression.
-                         * The floating stack (Studios pill, FAB) shifts UP when IME opens OR when the viewport
-                         * is so compressed that inflowClearance must drop below baseClearance.
+                         * The floating stack (Studios pill, FAB) shifts UP when:
+                         *   1. IME opens (keyboard taller than nav bar)
+                         *   2. Viewport is compressed so inflowClearance < baseClearance (extreme compression)
+                         *   3. Viewport is compressed so inflowClearance < comfortFloor (380px) but >= baseClearance
+                         *      (moderate compression - maintains visual relationship with content)
                          * @param {number} inflowClearance The computed in-flow clearance (capped, may be < baseClearance)
                          * @param {number} baseClearance The base clearance without IME (capsuleHeight + 80)
                          * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
@@ -284,14 +287,35 @@
                             return Math.max(0, inflowClearance - baseClearance);
                           }
 
-                          // Case 2: Viewport compression — inflowClearance was capped below baseClearance because
-                          // the viewport is too short to fit the full floating stack reserve.
+                          // Case 2: Extreme viewport compression — inflowClearance capped below baseClearance.
                           // Shift the floating stack up by (baseClearance - inflowClearance) to maintain the
                           // gap between the last in-flow card and the FAB top.
-                          // This prevents the Studios pill / FAB from overlapping bottom cards on compressed viewports
-                          // (e.g., Xiaomi 3-button nav with large font scaling where native padding shrinks viewport).
                           if (inflowClearance < baseClearance) {
                             return baseClearance - inflowClearance;
+                          }
+
+                          // Case 3: Moderate viewport compression — inflowClearance capped below comfort floor (380px)
+                          // but still >= baseClearance. The floating stack base positions are anchored to
+                          // baseClearance (capsuleHeight + 80), but when viewport can't fit the comfort floor,
+                          // the floating stack must shift up proportionally to avoid overlapping content.
+                          // The Studios pill top = baseClearance - 12. Content ends at viewportHeight - inflowClearance.
+                          // We need: Studios pill top <= content end - 12px gap
+                          // => baseClearance - 12 <= actualViewportHeight - inflowClearance - 12
+                          // => baseClearance <= actualViewportHeight - inflowClearance
+                          // => inflowClearance <= actualViewportHeight - baseClearance
+                          // When inflowClearance > actualViewportHeight - baseClearance, shift needed.
+                          var comfortFloor = 380;
+                          if (inflowClearance < comfortFloor && inflowClearance >= baseClearance) {
+                            // Viewport is compressed: the comfort floor (380px) can't be met.
+                            // Calculate how much the floating stack should shift to maintain
+                            // the 12px gap between Studios pill top and last content card.
+                            var maxContentEnd = actualViewportHeight - inflowClearance;
+                            var studiosPillTop = baseClearance - 12; // base position of Studios pill top
+                            var requiredGap = 12;
+                            // If Studios pill top would be below content end minus gap, shift up
+                            if (studiosPillTop > maxContentEnd - requiredGap) {
+                              return studiosPillTop - (maxContentEnd - requiredGap);
+                            }
                           }
 
                           return 0;
