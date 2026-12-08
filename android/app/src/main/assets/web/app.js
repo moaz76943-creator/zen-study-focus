@@ -63948,7 +63948,7 @@ function() {
       }
     }
     window.__dfSpatialSetCollapsed = dfSpatialSetCollapsed;
-    collapseBtn.onclick = function() { dfSpatialSetCollapsed(!window.__dfSpatialCollapsed); };
+    collapseBtn.onclick = function() { window.__dfSpatialSetCollapsed(!window.__dfSpatialCollapsed); };
     titleBox.appendChild(collapseBtn);
 
     // Respect collapsed-by-default so Nature Sounds stay front and center.
