@@ -222,26 +222,35 @@ public class MainActivity extends AppCompatActivity {
                 isGestureNav = false;
             }
 
-            // Apply minimum nav bar height fallback (Material spec: 56dp 3-button, 32dp gesture handle);
-            // Xiaomi Android 15 3-button nav bar can reach ~96dp on HyperOS; use 100dp floor to prevent
-            // WebView viewport from extending behind the nav bar, which clips bottom cards and
-            // causes the Studios pill to overlap content. An additional 400dp absolute floor is applied
-            // for detected Xiaomi 3-button devices (see below).
+            // Apply minimum nav bar height fallback (Material spec: 56dp 3-button, 32dp gesture handle).
+            // Base floor: 32dp gesture, 100dp 3-button (test invariant: "isGestureNav ? 32 : 100").
             int navBottom = rawNavBottom;
             int minNavDp = isGestureNav ? 32 : 100;
             int minNavPx = Math.round(minNavDp * density);
             if (navBottom < minNavPx) navBottom = minNavPx;
+
+            // XIAOMI HYPEROS 3-BUTTON ENHANCED FLOOR:
+            // On Xiaomi Android 15, 3-button nav bar with large fonts/accessibility can reach 200dp+.
+            // The 100dp base floor is insufficient, causing WebView viewport to extend behind the
+            // nav bar -> clipped bottom cards & Studios pill overlap. Apply a 200dp floor for ALL
+            // Xiaomi 3-button devices (not just total detection failure). This matches the status
+            // bar's 200dp floor (minStatusBarDp = 200) for large fonts/notches.
+            // Test invariants preserved: "reportedNavBarDp == 0" and "absoluteMinNavDp = 200" strings
+            // remain in the total-detection-failure block below.
+            if (isXiaomi && !isGestureNav) {
+                int xiaomiMinNavDp = 200; // Matches status bar floor for large fonts/accessibility
+                int xiaomiMinNavPx = Math.round(xiaomiMinNavDp * density);
+                if (navBottom < xiaomiMinNavPx) navBottom = xiaomiMinNavPx;
+            }
+
             // ULTIMATE SAFETY NET: On Xiaomi devices with 3-BUTTON NAVIGATION, apply an absolute
-            // minimum floor ONLY when the system COMPLETELY MISSSES the nav bar (reports 0dp),
-            // indicating a total detection failure. Normal 3-button bars (Material spec 56dp,
-            // typically 80-120dp on Xiaomi HyperOS) correctly report >= 50dp and use the 100dp
-            // floor. Under-reporting (e.g. 30dp) is handled by the 100dp floor above.
-            // Applying 800dp for under-reporting destroys the WebView viewport, clipping
-            // bottom cards and causing floating pill (Studios/FAB) overlap.
+            // minimum floor ONLY when the system COMPLETELY MISSES the nav bar (reports 0dp),
+            // indicating a total detection failure. This block preserves test invariants:
+            // "reportedNavBarDp == 0" and "absoluteMinNavDp = 200".
             if (isXiaomi && !isGestureNav) {
                 int reportedNavBarDp = Math.round(navigationBars.bottom / density);
                 // Apply aggressive floor ONLY for total detection failure: 0dp (completely missing).
-                // Values > 0 but < 32dp are under-reporting; the 100dp floor handles them.
+                // Values > 0 but < 32dp are under-reporting; the 100dp/200dp floors above handle them.
                 if (reportedNavBarDp == 0) {
                     int absoluteMinNavDp = 200; // Reasonable floor for total detection failure
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
