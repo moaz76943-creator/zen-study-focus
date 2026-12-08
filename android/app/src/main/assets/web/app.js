@@ -4363,17 +4363,23 @@ function openQuickTrainingFromNav(btn) {
 }
 
 function switchTab(secId, btn) {
+  const targetSection = secId ? document.getElementById(secId) : null;
+  if (!targetSection) return false;
   syncDailyRollover();
   if (secId !== 'sec-flashcards' && window.DFFlashcardsUI) window.DFFlashcardsUI.leave();
   document.body.classList.toggle('timer-home', secId === 'sec-timer');
   document.querySelectorAll('.screen-section').forEach(s => s.classList.remove('active'));
-  document.getElementById(secId).classList.add('active');
-  if (btn) {
-    document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  }
-  if (TAB_GRADS[secId]) document.getElementById('heroHeader').style.setProperty('--page-ambient', TAB_GRADS[secId]);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  targetSection.classList.add('active');
+  const navBySection = { 'sec-timer': 'navTimer', 'sec-tasks': 'navTasks', 'sec-calendar': 'navCalendar', 'sec-notes': 'navNotes', 'sec-sounds': 'navSounds', 'sec-analytics': 'navAnalytics', 'sec-flashcards': 'navNotes' };
+  const activeBtn = btn || document.getElementById(navBySection[secId] || '');
+  document.querySelectorAll('.bnav-btn').forEach(b => {
+    const isActive = b === activeBtn;
+    b.classList.toggle('active', isActive);
+    if (isActive) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  if (TAB_GRADS[secId] && document.getElementById('heroHeader')) document.getElementById('heroHeader').style.setProperty('--page-ambient', TAB_GRADS[secId]);
+  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   if (secId === 'sec-sounds' && typeof window.dfRenderMasterPillar5StudioDom === 'function') {
     const mount = document.getElementById('dfPillar5SpatialMount');
     if (mount && (!mount.children || mount.children.length === 0)) {
@@ -6288,9 +6294,22 @@ function renderSoundsStudio() {
     bottomWrap.appendChild(volLabel);
     bottomWrap.appendChild(rangeInput);
 
+    // The whole photo tile is the affordance (cursor:pointer), so a tap
+    // anywhere except the play button or the volume slider toggles it.
+    tile.addEventListener('click', event => {
+      if (event.target.closest('button, input, a, select, textarea')) return;
+      toggleSoundTile(s.id);
+    });
+
     tile.appendChild(topRow);
     tile.appendChild(bottomWrap);
     box.appendChild(tile);
+  }
+  if (!box.children.length) {
+    const empty = document.createElement('p');
+    empty.className = 'sounds-empty-state';
+    empty.textContent = (cfg.lang || '').startsWith('ar') ? 'لا توجد أصوات مطابقة لهذا التصنيف.' : 'No sounds match this category.';
+    box.appendChild(empty);
   }
   // Bind reviewed Audio/Settings strings only after creating the visible tiles.
   // This adapter is display-only; playback and v21 storage stay unchanged.
@@ -63772,21 +63791,31 @@ function() {
   window.dfOpenSpatialAudioStudio = function() {
     if (typeof switchTab === 'function' && typeof document !== 'undefined') {
       const navSounds = document.getElementById('navSounds');
+      const soundsSection = document.getElementById('sec-sounds');
+      const alreadyHere = !!(soundsSection && soundsSection.classList.contains('active'));
       switchTab('sec-sounds', navSounds);
       let mount = document.getElementById('dfPillar5SpatialMount');
       if (mount && (!mount.children || mount.children.length === 0)) {
         window.dfRenderMasterPillar5StudioDom('dfPillar5SpatialMount');
         mount = document.getElementById('dfPillar5SpatialMount');
       }
+      // The mixer-bar launcher is a toggle: a second tap while already on
+      // Sounds with the studio expanded collapses it back (Nature Sounds
+      // stay front and center) instead of scrolling without effect.
+      if (mount && alreadyHere && !window.__dfSpatialCollapsed && typeof window.__dfSpatialSetCollapsed === 'function') {
+        window.__dfSpatialSetCollapsed(true);
+        return { opened: true, expanded: false };
+      }
       // Explicit user request to open 3D Spatial: expand so content is visible.
       if (mount && window.__dfSpatialCollapsed) {
         window.__dfSpatialSetCollapsed(false);
       }
       if (mount && typeof mount.scrollIntoView === 'function') {
-        mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       }
     }
-    return { opened: true };
+    return { opened: true, expanded: true };
   };
 
   window.dfRenderMasterPillar5StudioDom = function(containerId) {
@@ -63916,11 +63945,19 @@ function() {
     function dfSpatialSetCollapsed(collapsed) {
       window.__dfSpatialCollapsed = !!collapsed;
       if (host) host.setAttribute('aria-expanded', String(!window.__dfSpatialCollapsed));
-      // State is rendered entirely by CSS (transform scaleY keyed on host
-      // aria-expanded). Only pointer-events need direct inline control so the
-      // collapsed panel never receives taps on the underlying content.
+      // A collapsed panel must leave layout, hit-testing AND the tab order:
+      // scaleY(0) alone left invisible controls keyboard-focusable.
       if (bodyWrap) {
+        bodyWrap.style.display = window.__dfSpatialCollapsed ? 'none' : 'flex';
         bodyWrap.style.pointerEvents = window.__dfSpatialCollapsed ? 'none' : 'auto';
+        try { bodyWrap.inert = window.__dfSpatialCollapsed; } catch (_) {}
+      }
+      // Keep the mixer-bar launcher truthful: it is the same toggle, so its
+      // expanded state, pressed styling hook and chevron (CSS) follow suit.
+      const launcherBtn = (typeof document !== 'undefined') ? document.getElementById('btnLaunch3DSpatialStudio') : null;
+      if (launcherBtn) {
+        launcherBtn.setAttribute('aria-expanded', String(!window.__dfSpatialCollapsed));
+        launcherBtn.classList.toggle('df-spatial-launcher-open', !window.__dfSpatialCollapsed);
       }
       if (collapseBtn) collapseBtn.setAttribute('aria-expanded', String(!window.__dfSpatialCollapsed));
       const lbl = window.__dfSpatialCollapsed ? DF_SPATIAL_LBL_EXPAND : DF_SPATIAL_LBL_COLLAPSE;

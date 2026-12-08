@@ -40,10 +40,11 @@
                     touch-action: manipulation !important;
                     -webkit-tap-highlight-color: transparent !important;
                 }
-                /* Thumb-Zone Bottom Third Anchoring */
-                /* Native parent padding owns system-bar insets; calibrator pins --df-safe-bottom to 0px.
-                   Do NOT use env(safe-area-inset-bottom) — it re-adds nav bar and causes double-counting on Xiaomi Android 15. */
-                .bottom-controls, #zenStudioTriggerPill, .timer-presets {
+                /* Thumb-Zone Bottom Third Anchoring (in-flow controls only).
+                   #zenStudioTriggerPill is position:fixed with its own bottom
+                   offset; giving it this dock-reserve padding inflated it by
+                   ~350px into a full-height black slab over the content. */
+                .bottom-controls, .timer-presets {
                     padding-bottom: max(16px, var(--df-safe-bottom, 0px), var(--df-inflow-bottom, 350px)) !important;
                 }
                 /* High Tactile Feedback Animation */

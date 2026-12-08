@@ -1853,6 +1853,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   <link rel="stylesheet" href="styles/df_polish_v24.css">
   <link rel="stylesheet" href="styles/df_polish_v25.css">
   <link rel="stylesheet" href="styles/df_polish_v26.css">
+  <link rel="stylesheet" href="styles/df_polish_v27.css">
 </head>
 <body>
 
@@ -2228,7 +2229,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
               <div class="mixer-status-bar">
                 <span id="mixerStatusTxt" data-i18n="mixerReady">🎵 Pure Nature Studio Ready</span>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                  <button type="button" class="task-mini-sel" id="btnLaunch3DSpatialStudio" onclick="dfOpenSpatialAudioStudio()" aria-label="Open 3D Spatial Audio Studio" style="cursor:pointer; color:#7c3aed; font-weight:800; background:#f5f3ff; border:1px solid #ddd6fe;" data-i18n="btn3DSpatial">🎧 3D Spatial & 40Hz</button>
+                  <button type="button" class="task-mini-sel" id="btnLaunch3DSpatialStudio" onclick="dfOpenSpatialAudioStudio()" aria-label="Open 3D Spatial Audio Studio" aria-expanded="false" aria-controls="dfPillar5SpatialMount" style="cursor:pointer; color:#7c3aed; font-weight:800; background:#f5f3ff; border:1px solid #ddd6fe;" data-i18n="btn3DSpatial">🎧 3D Spatial &amp; 40Hz</button>
                   <button class="task-mini-sel" onclick="playPresetRelaxMix()" style="cursor:pointer; color:var(--primary);" data-i18n="btnMyMix">✨ Mix</button>
                   <button class="task-mini-sel" onclick="stopAllAudio()" style="cursor:pointer; color:var(--rose);" data-i18n="btnStopAll">⏹ Stop</button>
                 </div>
@@ -2344,7 +2345,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
         <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
         <span data-i18n="navNotes">Notes</span>
       </button>
-      <button class="bnav-btn active" id="navTimer" onclick="switchTab('sec-timer', this)">
+      <button class="bnav-btn active" id="navTimer" aria-current="page" onclick="switchTab('sec-timer', this)">
         <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
         <span data-i18n="navTimer">Timer</span>
       </button>
