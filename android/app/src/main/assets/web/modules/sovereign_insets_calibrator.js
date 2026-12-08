@@ -228,31 +228,36 @@
                 // The 380px comfort floor is enforced via Math.max below.
                 var baseClearance = capsuleHeight + 80;
 
-                // Three distinct cases for paddingBottom (native parent padding-bottom in dp):
+                // Four distinct cases for paddingBottom (native parent padding-bottom in dp):
                 // 1. IME open: paddingBottom >> actualNavBottom (keyboard taller than nav bar).
                 //    Typical IME: 200-450dp. Non-Xiaomi floor: 100dp (3-button) or 32dp (gesture).
                 // 2. Genuinely tall 3-button nav bar (Xiaomi HyperOS large fonts/accessibility):
                 //    paddingBottom is large (> 350) AND actualNavBottom is also large (> 200).
                 //    The native parent padding ALREADY constrains the WebView viewport above the nav bar.
-                //    In-flow clearance only needs to clear the floating stack (capsule + Studios pill + FAB).
-                //    Use baseClearance (capsuleHeight + 148) floored at 380px for comfortable spacing.
-                // 3. Xiaomi defensive floor: paddingBottom >= 500dp (HyperOS floor) BUT actualNavBottom < 200dp.
+                //    In-flow clearance only needs to clear the floating stack (baseClearance), floored at 380px.
+                // 3. Xiaomi HyperOS accessibility floor: paddingBottom >= 500dp BUT actualNavBottom < 200dp.
                 //    The native padding over-reports; use 380px minimum clearance to avoid gap.
                 //    No upper bound on paddingBottom to cover extreme accessibility scaling (up to 800dp+).
+                // 4. Xiaomi total detection failure floor: actualNavBottom == 0 (system completely misses
+                //    the 3-button nav bar) AND paddingBottom >= 200dp (MainActivity's 200dp absolute floor).
+                //    This is NOT IME — it's a defensive floor for missing nav bar detection. Treat like
+                //    tall nav bar: native padding already constrains viewport, use baseClearance.
                 var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
-                var isXiaomiFloor = paddingBottom >= 500 && actualNavBottom < 200;
-                var isImeOpen = !isXiaomiFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+                var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
+                var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
+                var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                 var inflowClearance;
                 if (isImeOpen) {
                   // Keyboard open: clearance expands to keyboard height (capped at 450dp).
                   inflowClearance = Math.min(paddingBottom, 450);
-                } else if (isTallNavBar) {
-                  // Genuinely tall nav bar: native parent padding already shrinks WebView viewport.
+                } else if (isTallNavBar || isXiaomiTotalFailureFloor) {
+                  // Genuinely tall nav bar OR total detection failure floor:
+                  // native parent padding already shrinks WebView viewport.
                   // In-flow clearance only needs to clear floating stack (baseClearance), floored at 380px.
                   inflowClearance = baseClearance;
                 } else {
-                  // Normal case (gesture nav or standard 3-button) or Xiaomi floor:
+                  // Normal case (gesture nav or standard 3-button) or Xiaomi HyperOS floor:
                   // use actual nav height (capped at 100dp) + small gap, floored at 380px.
                   inflowClearance = Math.min(actualNavBottom, 100) + 12;
                 }
@@ -279,8 +284,9 @@
                         _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight) {
                           // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
                           var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
-                          var isXiaomiFloor = paddingBottom >= 500 && actualNavBottom < 200;
-                          var isImeOpen = !isXiaomiFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+                          var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
+                          var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
+                          var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                           if (isImeOpen) {
                             // Keyboard open: floating stack shifts up by the clearance expansion amount.
@@ -297,24 +303,24 @@
                           // Case 3: Moderate viewport compression — inflowClearance capped below comfort floor (380px)
                           // but still >= baseClearance. The floating stack base positions are anchored to
                           // baseClearance (capsuleHeight + 80), but when viewport can't fit the comfort floor,
-                          // the floating stack must shift up proportionally to avoid overlapping content.
-                          // The Studios pill top = baseClearance - 12. Content ends at viewportHeight - inflowClearance.
-                          // We need: Studios pill top <= content end - 12px gap
-                          // => baseClearance - 12 <= actualViewportHeight - inflowClearance - 12
-                          // => baseClearance <= actualViewportHeight - inflowClearance
-                          // => inflowClearance <= actualViewportHeight - baseClearance
-                          // When inflowClearance > actualViewportHeight - baseClearance, shift needed.
+                          // the floating stack must shift up to avoid overlapping content.
+                          // Studios pill top (base position) = baseClearance - 12.
+                          // Content ends at distance (from viewport bottom) = inflowClearance.
+                          // We need: Studios pill top distance >= content end distance + requiredGap
+                          // => baseClearance - 12 >= inflowClearance + 12
+                          // => baseClearance >= inflowClearance + 24
+                          // When baseClearance < inflowClearance + 24, shift needed.
                           var comfortFloor = 380;
                           if (inflowClearance < comfortFloor && inflowClearance >= baseClearance) {
                             // Viewport is compressed: the comfort floor (380px) can't be met.
                             // Calculate how much the floating stack should shift to maintain
                             // the 12px gap between Studios pill top and last content card.
-                            var maxContentEnd = actualViewportHeight - inflowClearance;
-                            var studiosPillTop = baseClearance - 12; // base position of Studios pill top
+                            var studiosPillTopBase = baseClearance - 12; // base position of Studios pill top (distance from viewport bottom)
                             var requiredGap = 12;
-                            // If Studios pill top would be below content end minus gap, shift up
-                            if (studiosPillTop > maxContentEnd - requiredGap) {
-                              return studiosPillTop - (maxContentEnd - requiredGap);
+                            // If Studios pill top base position is too close to bottom (smaller distance)
+                            // than content end + requiredGap, shift up (increase distance).
+                            if (studiosPillTopBase < inflowClearance + requiredGap) {
+                              return (inflowClearance + requiredGap) - studiosPillTopBase;
                             }
                           }
 
