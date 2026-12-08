@@ -140,4 +140,24 @@ assert.ok(!scratch.includes("zIndex = '999'"),
   'scratchpad trigger must not outrank modals/drawer overlays');
 console.log('✔ app.js floating scratchpad trigger docks above the capsule and below modals.');
 
+// ---- Android 15 systemBars() union + failure-only floors (Xiaomi clipping fix) ----
+assert.ok(java.includes('getInsets(WindowInsetsCompat.Type.systemBars())'),
+  'MainActivity must read WindowInsetsCompat.Type.systemBars() (authoritative Android 15 inset source)');
+assert.ok(java.includes('Math.max(systemBars.left, displayCutout.left)'),
+  'landscape side nav bar / side cutout must be honoured on the left edge');
+assert.ok(java.includes('Math.max(systemBars.right, displayCutout.right)'),
+  'landscape side nav bar / side cutout must be honoured on the right edge');
+assert.ok(java.includes('if (paddingTop == 0)'),
+  'status-bar floor must apply ONLY on total detection failure (reported 0), never on top of a real report');
+assert.ok(java.includes('if (rawNavBottom == 0)'),
+  'nav-bar floor must apply ONLY on total detection failure (reported 0), never on top of a real report');
+assert.ok(!java.includes('xiaomiMinNavDp'),
+  'unconditional 200dp Xiaomi nav floor must not return (it crushed the viewport and clipped bottom cards)');
+assert.ok(html.includes('id="android15-systembars-final-guard"'),
+  'index.html must load the final systemBars dock guard last');
+assert.ok(html.includes('max-width: min(320px, calc(100vw - 90px)) !important'),
+  'Studios pill must never reach into the FAB zone on narrow screens');
+assert.ok(calibrator.includes('actualViewportHeight - 122'),
+  'calibrator must hard-cap the floating stack inside short viewports');
+
 console.log('--- Android 15 Insets & Dock Guard PASSED ---');

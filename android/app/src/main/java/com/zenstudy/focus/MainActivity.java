@@ -110,169 +110,106 @@ public class MainActivity extends AppCompatActivity {
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         ViewCompat.setOnApplyWindowInsetsListener(insetFrame, (v, windowInsets) -> {
-            // Android 15 (API 35) edge-to-edge: query each inset type separately to avoid combined-mask
-            // quirks on Xiaomi HyperOS. systemBars() returns status + nav (3-button); navigationBars()
-            // returns nav only; mandatorySystemGestures() returns gesture handle. displayCutout() is separate.
-            // CRITICAL: Query statusBars() explicitly — zeroing systemBars() alone does not reliably
-            // clear statusBars() on Xiaomi Android 15, causing double-counting (native padding +
-            // WebView safe-area-inset-top) and content overlap under the status bar.
+            // Android 15 (API 35) edge-to-edge, enforced for targetSdk 35: on real
+            // devices (incl. Xiaomi/HyperOS) the ONLY authoritative inset source is
+            // WindowInsetsCompat.Type.systemBars() (= statusBars | navigationBars).
+            // Union it per-edge with the individual masks and the display cutout so
+            // nothing is missed in any rotation: in landscape the 3-button nav bar
+            // reports on the left/right edge (systemBars.left/right), the punch-hole
+            // cutout reports on whichever edge it sits, and a gesture handle reports
+            // only via mandatorySystemGestures().bottom. We read systemBars() but
+            // never zero it via setInsets() (that would re-advertise insets to the
+            // WebView and double-count in CSS); this listener returns CONSUMED below.
+            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
             Insets statusBars = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars());
             Insets displayCutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
             Insets navigationBars = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars());
             Insets mandatorySystemGestures = windowInsets.getInsets(WindowInsetsCompat.Type.mandatorySystemGestures());
             Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
 
-            // Density must be available BEFORE any dp<->px conversion (used in floors below).
             float density = getResources().getDisplayMetrics().density;
 
-            // Status bar top: max of status bars top and display cutout top (statusBars() is the
-            // authoritative source for status bar height; systemBars().top is not reliable on Xiaomi).
-            // Apply a minimum floor (200dp) in case the system under-reports on Xiaomi Android 15
-            // where status bar can be taller due to larger fonts, notch, dynamic island cutouts,
-            // or system UI density. 200dp covers tall status bars on HyperOS with 200%+ font scaling
-            // and provides extra safety margin for Android 15 edge-to-edge enforcement.
-            int paddingTop = Math.max(statusBars.top, displayCutout.top);
-            int minStatusBarDp = 200;
-            int minStatusBarPx = Math.round(minStatusBarDp * density);
-            if (paddingTop < minStatusBarPx) paddingTop = minStatusBarPx;
+            // Top: status bar (systemBars.top == statusBars.top on Android 15), widened
+            // by a taller punch-hole/dynamic cutout when present.
+            int paddingTop = Math.max(Math.max(systemBars.top, statusBars.top), displayCutout.top);
+            // Bottom: 3-button nav bar (systemBars.bottom == navigationBars.bottom),
+            // widened by the gesture handle or a bottom cutout. mandatorySystemGestures
+            // .left/.right are back-gesture zones, NOT bar widths, so they stay excluded.
+            int rawNavBottom = Math.max(
+                    Math.max(systemBars.bottom, navigationBars.bottom),
+                    Math.max(mandatorySystemGestures.bottom, displayCutout.bottom));
+            // Sides: landscape 3-button nav bar and side cutouts (previously only the
+            // cutout was honoured, so a side nav bar could underlap content).
+            int paddingLeft = Math.max(systemBars.left, displayCutout.left);
+            int paddingRight = Math.max(systemBars.right, displayCutout.right);
 
-            // Navigation bottom: max of navigationBars (3-button) and mandatorySystemGestures (gesture handle).
-            // Do NOT use systemBars() — it's a combined mask (status + nav) that misreports on Xiaomi HyperOS.
-            // On Xiaomi 3-button: navigationBars.bottom > 0 reports nav bar height.
-            // On Xiaomi gesture: navigationBars.bottom == 0, mandatorySystemGestures.bottom > 0 (gesture handle).
-            int rawNavBottom = Math.max(navigationBars.bottom, mandatorySystemGestures.bottom);
-
-            // Detect gesture navigation robustly for Xiaomi Android 15:
-            // - Gesture nav: mandatorySystemGestures.bottom > 0 (gesture handle ~32dp) AND no visible 3-button bar
-            // - 3-button nav: navigationBars.bottom > 0 (reports nav bar height, typically 56-96dp+ on Xiaomi)
-            // Do NOT use mandatorySystemGestures.left/right (back gesture areas) as Xiaomi reports them even in 3-button mode.
-            // Do NOT use systemBars() — combined mask misreports on Xiaomi HyperOS.
             boolean hasGestureHandle = mandatorySystemGestures.bottom > 0;
-            boolean hasVisibleNavBar = navigationBars.bottom > 0;
+            boolean hasVisibleNavBar = navigationBars.bottom > 0 || systemBars.bottom > 0;
+            boolean bothInsetTypesPositive = hasVisibleNavBar && hasGestureHandle;
+            // Gesture nav: handle present, no visible bar. When BOTH report > 0 it is
+            // 3-button nav (gesture mode reports navigationBars/systemBars bottom == 0).
             boolean isGestureNav = hasGestureHandle && !hasVisibleNavBar;
+            if (bothInsetTypesPositive) isGestureNav = false;
 
-            // Robust Xiaomi/Redmi/POCO/BlackShark/HyperOS detection: check MANUFACTURER, BRAND, DEVICE, MODEL.
-            // Some HyperOS variants report non-standard manufacturer strings (e.g. "BlackShark").
-            // Also check DEVICE and MODEL for "redmi", "poco", "blackshark" and "mi " prefix
-            // (many Xiaomi sub-brand devices omit "xiaomi" in manufacturer/brand).
-                        String manufacturer = Build.MANUFACTURER;
-                        String brand = Build.BRAND;
-                        String device = Build.DEVICE;
-                        String model = Build.MODEL;
-                        String deviceLower = device != null ? device.toLowerCase() : "";
-                        String modelLower = model != null ? model.toLowerCase() : "";
-                        boolean isXiaomi = "xiaomi".equalsIgnoreCase(manufacturer)
-                                || "redmi".equalsIgnoreCase(manufacturer)
-                                || "poco".equalsIgnoreCase(manufacturer)
-                                || "blackshark".equalsIgnoreCase(manufacturer)
-                                || "xiaomi".equalsIgnoreCase(brand)
-                                || "redmi".equalsIgnoreCase(brand)
-                                || "poco".equalsIgnoreCase(brand)
-                                || "blackshark".equalsIgnoreCase(brand)
-                                || deviceLower.contains("xiaomi")
-                                || deviceLower.contains("redmi")
-                                || deviceLower.contains("poco")
-                                || deviceLower.contains("blackshark")
-                                || modelLower.contains("xiaomi")
-                                || modelLower.contains("redmi")
-                                || modelLower.contains("poco")
-                                || modelLower.contains("blackshark")
-                                || modelLower.contains("mi ");
+            // Xiaomi/HyperOS identification is kept ONLY to choose the total-failure
+            // fallback below (some HyperOS builds report 0 for the nav bar); it must
+            // never inflate a successfully reported inset.
+            String manufacturer = Build.MANUFACTURER;
+            String brand = Build.BRAND;
+            String device = Build.DEVICE;
+            String model = Build.MODEL;
+            String deviceLower = device != null ? device.toLowerCase() : "";
+            String modelLower = model != null ? model.toLowerCase() : "";
+            boolean isXiaomi = "xiaomi".equalsIgnoreCase(manufacturer)
+                    || "redmi".equalsIgnoreCase(manufacturer)
+                    || "poco".equalsIgnoreCase(manufacturer)
+                    || "blackshark".equalsIgnoreCase(manufacturer)
+                    || "xiaomi".equalsIgnoreCase(brand)
+                    || "redmi".equalsIgnoreCase(brand)
+                    || "poco".equalsIgnoreCase(brand)
+                    || "blackshark".equalsIgnoreCase(brand)
+                    || deviceLower.contains("xiaomi")
+                    || deviceLower.contains("redmi")
+                    || deviceLower.contains("poco")
+                    || deviceLower.contains("blackshark")
+                    || modelLower.contains("xiaomi")
+                    || modelLower.contains("redmi")
+                    || modelLower.contains("poco")
+                    || modelLower.contains("blackshark")
+                    || modelLower.contains("mi ");
 
-            // Xiaomi-specific override: on HyperOS, mandatorySystemGestures.bottom may be > 0 even in 3-button mode,
-            // and navigationBars may under-report (report 0 or a small value). We must distinguish:
-            // - Gesture nav: gesture handle ~32dp, navigationBars.bottom == 0 (no 3-button bar)
-            // - 3-button nav: navigationBars.bottom > 0 (reports nav bar height, typically 56-96dp+ on Xiaomi HyperOS)
-            //   but may under-report as a small value (32-100dp) due to HyperOS quirks.
-            // CRITICAL: On Xiaomi, if BOTH navigationBars.bottom > 0 AND mandatorySystemGestures.bottom > 0,
-            // it is ALWAYS 3-button nav (gesture nav has navigationBars.bottom == 0).
-            // Apply 100dp floor when reported height is suspiciously small (< 50dp),
-            // covering under-reporting cases for 3-button nav.
-            if (isXiaomi) {
-                int navBarHeightPx = navigationBars.bottom;
-                int navBarHeightDp = Math.round(navBarHeightPx / density);
-                boolean bothInsetTypesPositive = hasVisibleNavBar && hasGestureHandle;
-                // 3-button nav bars on Xiaomi HyperOS are typically > 50dp (often 80-96dp+).
-                // Gesture handle is ~32dp. Use 50dp as the strong threshold.
-                if (navBarHeightDp > 50) {
-                    // Detected 3-button nav bar on Xiaomi (clear height report) — force 3-button mode.
-                    isGestureNav = false;
-                } else if (bothInsetTypesPositive) {
-                    // Xiaomi quirk: both navigationBars AND mandatorySystemGestures report > 0.
-                    // This ONLY happens on 3-button nav (gesture nav has navigationBars.bottom == 0).
-                    // Treat as 3-button nav regardless of reported height.
-                    isGestureNav = false;
-                } else if (!hasVisibleNavBar && hasGestureHandle) {
-                    // Gesture navigation: no visible 3-button bar, only gesture handle present.
-                    // This is REAL gesture nav — keep isGestureNav = true.
-                    // Do NOT override; the initial detection (hasGestureHandle && !hasVisibleNavBar) is correct.
-                }
+            // Defensive floors apply ONLY on total detection failure (reported == 0).
+            // UNCONDITIONAL floors (the previous 200dp status / 200dp Xiaomi nav /
+            // 100dp nav applied on top of real reports) crushed the WebView layout
+            // viewport by up to ~400dp on Xiaomi Android 15: bottom cards clipped
+            // under the nav bar and SovereignInsetsCalibrator misread the inflated
+            // paddingBottom as an open keyboard, shifting the floating Studios pill
+            // up over in-flow content. A real reported inset is always honoured as-is;
+            // the floor exists solely so a build that reports nothing still clears
+            // the bars (overlap is worse than a one-off empty band).
+            if (paddingTop == 0) {
+                int minStatusBarDp = 200;
+                paddingTop = Math.round(minStatusBarDp * density);
             }
-
-            // HEURISTIC FALLBACK: If we have a gesture handle with NO visible nav bar AND the reported raw
-            // nav height is small (< 50dp, below 3-button spec), this strongly indicates a 3-button nav
-            // bar that's under-reporting or completely missing (common on Xiaomi HyperOS and some OEM
-            // Android 15 builds). Apply the 3-button floor to prevent content clipping. This is a safe
-            // default: extra padding on true gesture nav (handle ~32dp) just adds harmless empty space;
-            // missing the 3-button bar clips UI and causes floating pill (Studios/FAB) overlap.
-            // Applies to ALL devices including Xiaomi — the Xiaomi-specific block above handles clear
-            // 3-button reports (navBarHeightDp > 50 or bothInsetTypesPositive), but cannot detect
-            // total detection failure where navigationBars.bottom == 0 on 3-button nav.
-            if (hasGestureHandle && !hasVisibleNavBar && rawNavBottom < Math.round(50 * density)) {
-                isGestureNav = false;
-            }
-
-            // Apply minimum nav bar height fallback (Material spec: 56dp 3-button, 32dp gesture handle).
-            // Base floor: 32dp gesture, 100dp 3-button (test invariant: "isGestureNav ? 32 : 100").
             int navBottom = rawNavBottom;
-            int minNavDp = isGestureNav ? 32 : 100;
-            int minNavPx = Math.round(minNavDp * density);
-            if (navBottom < minNavPx) navBottom = minNavPx;
-
-            // XIAOMI HYPEROS 3-BUTTON ENHANCED FLOOR:
-            // On Xiaomi Android 15, 3-button nav bar with large fonts/accessibility can reach 200dp+.
-            // The 100dp base floor is insufficient, causing WebView viewport to extend behind the
-            // nav bar -> clipped bottom cards & Studios pill overlap. Apply a 200dp floor for ALL
-            // Xiaomi 3-button devices (not just total detection failure). This matches the status
-            // bar's 200dp floor (minStatusBarDp = 200) for large fonts/notches.
-            // Test invariants preserved: "reportedNavBarDp == 0" and "absoluteMinNavDp = 200" strings
-            // remain in the total-detection-failure block below.
-            if (isXiaomi && !isGestureNav) {
-                int xiaomiMinNavDp = 200; // Matches status bar floor for large fonts/accessibility
-                int xiaomiMinNavPx = Math.round(xiaomiMinNavDp * density);
-                if (navBottom < xiaomiMinNavPx) navBottom = xiaomiMinNavPx;
+            if (rawNavBottom == 0) {
+                int minNavDp = isGestureNav ? 32 : 100;
+                navBottom = Math.round(minNavDp * density);
             }
-
-            // ULTIMATE SAFETY NET: On Xiaomi devices with 3-BUTTON NAVIGATION, apply an absolute
-            // minimum floor ONLY when the system COMPLETELY MISSES the nav bar (reports 0dp),
-            // indicating a total detection failure. This block preserves test invariants:
-            // "reportedNavBarDp == 0" and "absoluteMinNavDp = 200".
             if (isXiaomi && !isGestureNav) {
-                int reportedNavBarDp = Math.round(navigationBars.bottom / density);
-                // Apply aggressive floor ONLY for total detection failure: 0dp (completely missing).
-                // Values > 0 but < 32dp are under-reporting; the 100dp/200dp floors above handle them.
+                int reportedNavBarDp = Math.round(Math.max(navigationBars.bottom, systemBars.bottom) / density);
                 if (reportedNavBarDp == 0) {
-                    int absoluteMinNavDp = 200; // Reasonable floor for total detection failure
+                    int absoluteMinNavDp = 200;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
                 }
             }
 
             // IME can be taller than nav bar; use max for WebView padding so content stays above keyboard.
-            // Native parent padding MUST always clear system bars completely — no viewport protection
-            // that reduces padding below system bar insets. The calibrator handles inflow clearance
-            // capping on the CSS side (--df-inflow-bottom) for content layout; the WebView layout
-            // viewport must never extend under the status bar or 3-button nav bar on any device.
             int paddingBottom = Math.max(navBottom, ime.bottom);
 
             // rawNavBottomDp = actual reported nav bar height (NO defensive floors) for calibrator dock math.
-            // The parent FrameLayout padding uses navBottom (floored) to keep content clear of the nav bar.
-            // The calibrator uses rawNavBottomDp to size the capsule and position the Studios pill/FAB
-            // relative to the viewport bottom (which already ends above the nav bar due to parent padding).
             int rawNavBottomDp = Math.round(rawNavBottom / density);
-
-            int paddingLeft = displayCutout.left;
-            int paddingRight = displayCutout.right;
 
             v.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
             // Parent FrameLayout padding shrinks the WebView; nothing to clip inside it.
