@@ -371,15 +371,16 @@
   }
 
   function generateBrownNoise(channelData, sampleRate, durationSec) {
-    // Fixed-output-scale brown noise with real-time DC rejection.
-    // Two-pole leaky integrator (-12dB/oct) + gentle 1st-order highpass @ 10Hz
-    // removes DC without coloring the brown noise's -6dB/octave spectrum.
-    // Master chain's 20Hz 2nd-order HP provides additional subsonic cleanup.
+    // Fixed-output-scale brown noise with bounded DC.
+    // Two-pole leaky integrator (-12dB/oct slope) preserves the deep low-frequency
+    // rumble that defines brown noise. Removing the previous real-time 10Hz
+    // highpass from inside the generator prevents over-filtering: the old cascade
+    // (generator 10Hz 1st-order HP + master chain 20Hz 2nd-order HP) stripped
+    // bass below ~40Hz by ~-24dB, leaving the mid/high-frequency hiss that users
+    // heard as constant static. DC is removed by createSeamlessBuffer's post-process
+    // mean-subtraction pass and by the master chain's gentle 20Hz 2nd-order HP.
     // Output scaled by BROWN_NOISE_AMP — never peak-normalized UP (amplifying
     // quiet noise produced constant hiss/rumble) and never clamped into rails.
-    // DC removal is also handled by createSeamlessBuffer post-process pass (belt-and-suspenders).
-    // 1st-order highpass coefficient for ~10 Hz: α = exp(-2π * 10 / sampleRate)
-    const hpAlpha = Math.exp(-2 * Math.PI * 10 / sampleRate);  // 10 Hz 1st-order highpass
     for (let ch = 0; ch < channelData.length; ch++) {
       const data = channelData[ch];
       const len = data.length;
@@ -387,7 +388,6 @@
       let brown2 = 0;
       // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
       // This gives -12dB/oct slope and dramatically reduces DC drift vs single pole.
-      let hpState = 0, prevInput = 0;
       for (let i = 0; i < len; i++) {
         const white = Math.random() * 2 - 1;
         // Two-pole leaky integrator
@@ -395,13 +395,7 @@
         brown2 = 0.99 * brown2 + brown1 * 0.1;
         // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
         // no amplitude variation that breaks seamless loop crossfade.
-        const brownRaw = brown2 * BROWN_NOISE_AMP;
-        // Real-time 1st-order DC-blocking highpass @ 10 Hz (matched to brown noise slope):
-        // y[n] = α * (y[n-1] + x[n] - x[n-1])
-        const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-        hpState = hpOut;
-        prevInput = brownRaw;
-        data[i] = hpOut;
+        data[i] = brown2 * BROWN_NOISE_AMP;
       }
     }
   }

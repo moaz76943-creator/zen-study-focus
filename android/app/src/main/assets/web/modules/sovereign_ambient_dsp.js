@@ -102,9 +102,6 @@
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
     let brown1 = 0;
     let brown2 = 0;
-    // Gentle 1st-order highpass @ 10Hz for brown noise DC rejection (matched to -6dB/oct spectrum).
-    const hpAlpha = Math.exp(-2 * Math.PI * BROWN_DC_BLOCK_HZ / sampleRate);  // 10 Hz 1st-order highpass
-    let hpState = 0, prevInput = 0;
     for (let i = 0; i < n; i++) {
         const white = Math.random() * 2 - 1;
         b0 = 0.99886 * b0 + white * 0.0555179;
@@ -119,18 +116,15 @@
           data[i] = pink * PINK_NOISE_AMP;
         } else { // brown
           // Two-pole leaky integrator of WHITE noise (-12dB/oct slope).
-          // Real-time 1st-order 10 Hz DC block prevents DC drift from the high-DC-gain integrator.
+          // The old real-time 1st-order 10Hz DC block was removed: it stripped
+          // bass below ~40Hz and combined with the master chain's 20Hz 2nd-order
+          // HP left the perceived static/hiss. DC removal is handled by the
+          // post-generation DC-removal pass below.
           brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
           brown2 = 0.99 * brown2 + brown1 * 0.1;
-          const brownRaw = brown2 * BROWN_NOISE_AMP;
-          // Real-time 1st-order DC-blocking highpass @ 10 Hz:
-          // y[n] = α * (y[n-1] + x[n] - x[n-1])
-          const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-          hpState = hpOut;
-          prevInput = brownRaw;
-          data[i] = hpOut;
+          data[i] = brown2 * BROWN_NOISE_AMP;
         }
-      }
+    }
     // Post-generation DC-removal pass: zero-mean loop boundary, kills hum/static on wrap.
     // Belt-and-suspenders with real-time DC block and createSeamlessBuffer post-process.
     let mean = 0;
@@ -203,7 +197,17 @@
     if (S.bufferCache[cacheKey]) return Promise.resolve(S.bufferCache[cacheKey]);
     if (S.bufferLoading[cacheKey]) return S.bufferLoading[cacheKey];
     const color = key.toLowerCase();
+    // Delegate ALL buffer creation to AudioCore (single source of truth).
+    // AudioCore's createSeamlessBuffer uses the validated crossfade approach
+    // that blends extra tail into beginning — proven correct for pink/brown noise.
     if (color === 'white' || color === 'pink' || color === 'brown') {
+      const generatorFn = audioCore[`generate${color.charAt(0).toUpperCase() + color.slice(1)}Noise`];
+      if (audioCore && audioCore.createSeamlessBuffer && generatorFn) {
+        const buf = audioCore.createSeamlessBuffer(ctx, 3, generatorFn, 1, { crossfade: true });
+        S.bufferCache[cacheKey] = buf;
+        return Promise.resolve(buf);
+      }
+      // Fallback to local implementation if AudioCore not fully available
       const buf = makeProceduralLoop(ctx, color, 3);
       S.bufferCache[cacheKey] = buf;
       return Promise.resolve(buf);
@@ -224,6 +228,10 @@
         .catch(function () {
           // Offline / missing .ogg: procedural pink noise (never silence, never hiss).
           delete S.bufferLoading[cacheKey];
+          // Use AudioCore for fallback too
+          if (audioCore && audioCore.createSeamlessBuffer && audioCore.generatePinkNoise) {
+            return audioCore.createSeamlessBuffer(ctx, 3, audioCore.generatePinkNoise, 1, { crossfade: true });
+          }
           return makeProceduralLoop(ctx, 'pink', 3);
         });
       S.bufferLoading[cacheKey] = promise;
@@ -245,6 +253,9 @@
       .catch(function () {
         // Offline / missing .ogg: procedural pink noise (never silence, never hiss).
         delete S.bufferLoading[cacheKey];
+        if (audioCore && audioCore.createSeamlessBuffer && audioCore.generatePinkNoise) {
+          return audioCore.createSeamlessBuffer(ctx, 3, audioCore.generatePinkNoise, 1, { crossfade: true });
+        }
         return makeProceduralLoop(ctx, 'pink', 3);
       });
     S.bufferLoading[cacheKey] = promise;

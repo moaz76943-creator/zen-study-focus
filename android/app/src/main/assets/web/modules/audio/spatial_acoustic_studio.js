@@ -184,45 +184,39 @@
     }
 
   /** Ocean: brownian rumble with the shoreline swell baked directly into the
-      * buffer, so no LFO node has to be kept alive. Zero-static version.
-      * Uses AudioCore's improved two-pole brown noise generator with gentle 10Hz
-      * 1st-order DC rejection (matched to -6dB/oct spectrum) for clean rumble.
-      */
-     generateOceanBuffer(durationSec = 10) {
-       const ctx = this.initAudioContext();
-       if (!audioCore || !audioCore.createSeamlessBuffer) return null;
-       return audioCore.createSeamlessBuffer(ctx, durationSec, (channelData, sampleRate, totalSec) => {
-         const data = channelData[0];
-         const bufferSize = Math.floor(sampleRate * totalSec);
-
-         // Brown noise: two-pole leaky integrator of WHITE noise (-12dB/oct slope).
-         // Using AudioCore's BROWN_NOISE_AMP (0.006) for consistent fixed-output scale.
-         // The old *0.05 with swell modulation caused loop-boundary discontinuities
-         // perceived as static/hiss. Fixed gain with AudioCore's crossfade is clean.
-         // Real-time 1st-order 10 Hz DC block (matched to brown noise -6dB/oct slope)
-         // for optimal DC rejection without coloration of the rumble texture.
-         let brown1 = 0;
-         let brown2 = 0;
-         // Gentle 1st-order highpass @ 10Hz for DC rejection matched to spectrum
-         let hpState = 0, prevInput = 0;
-         const hpAlpha = Math.exp(-2 * Math.PI * 10 / sampleRate);  // 10 Hz 1st-order highpass
-         for (let i = 0; i < bufferSize; i++) {
-           const white = Math.random() * 2 - 1;
+        * buffer, so no LFO node has to be kept alive. Zero-static version.
+        * Uses AudioCore's improved two-pole brown noise generator - the real-time
+        * 10Hz highpass was removed from the generator because DC removal is handled
+        * by createSeamlessBuffer's post-process mean-subtraction pass and by the
+        * master chain's gentle 20Hz 2nd-order HP. Keeping a 10Hz HP here strips
+        * bass below ~40Hz by ~-24dB (combined with master chain), leaving perceived
+        * static/hiss where deep rumble should be.
+        */
+       generateOceanBuffer(durationSec = 10) {
+         const ctx = this.initAudioContext();
+         if (!audioCore || !audioCore.createSeamlessBuffer) return null;
+         return audioCore.createSeamlessBuffer(ctx, durationSec, (channelData, sampleRate, totalSec) => {
+           const data = channelData[0];
+           const bufferSize = Math.floor(sampleRate * totalSec);
+ 
+           // Brown noise: two-pole leaky integrator of WHITE noise (-12dB/oct slope).
+           // Using AudioCore's BROWN_NOISE_AMP (0.006) for consistent fixed-output scale.
+           // The old *0.05 with swell modulation caused loop-boundary discontinuities
+           // perceived as static/hiss. Fixed gain with AudioCore's crossfade is clean.
+           let brown1 = 0;
+           let brown2 = 0;
            // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
-           brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
-           brown2 = 0.99 * brown2 + brown1 * 0.1;
-           // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
-           // no amplitude variation that breaks seamless loop crossfade.
-           const brownRaw = brown2 * BROWN_NOISE_AMP;
-           // Real-time 1st-order DC-blocking highpass @ 10 Hz:
-           const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-           hpState = hpOut;
-           prevInput = brownRaw;
-           data[i] = hpOut;
-         }
-         // AudioCore's createSeamlessBuffer handles DC removal, clamp, and 50ms crossfade.
-       }, 1, { crossfade: true });
-     }
+           for (let i = 0; i < bufferSize; i++) {
+             const white = Math.random() * 2 - 1;
+             brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
+             brown2 = 0.99 * brown2 + brown1 * 0.1;
+             // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
+             // no amplitude variation that breaks seamless loop crossfade.
+             data[i] = brown2 * BROWN_NOISE_AMP;
+           }
+           // AudioCore's createSeamlessBuffer handles DC removal, clamp, and 50ms crossfade.
+         }, 1, { crossfade: true });
+       }
 
   /** Binaural beat baked into a stereo buffer (leftHz, rightHz). Uses AudioCore's createPeriodicBuffer with crossfade for zero-click loops (frequencies don't divide sampleRate evenly). */
   generateBinauralBuffer(presetKey = 'gamma_40hz') {

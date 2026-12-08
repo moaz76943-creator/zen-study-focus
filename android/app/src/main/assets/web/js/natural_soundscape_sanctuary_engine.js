@@ -70,26 +70,30 @@
           const bufferSize = Math.floor(sampleRate * durationSec);
 
           if (type === 'ocean' || type === 'wind') {
-            // Brown Noise: two-pole leaky integrator of WHITE noise (-12dB/oct slope).
-            // Using AudioCore's BROWN_POLE and BROWN_GAIN for bounded DC.
-            // First pole at BROWN_POLE, second at 0.99 — dramatically reduces DC drift vs single pole.
-            // Real-time 1st-order 10 Hz DC block (matched to brown noise -6dB/oct slope)
-            // for optimal DC rejection without coloration of the rumble texture.
-            let brown1 = 0;
-            let brown2 = 0;
-            const hpAlpha = Math.exp(-2 * Math.PI * BROWN_DC_BLOCK_HZ / sampleRate);  // 10 Hz 1st-order highpass
-            let hpState = 0, prevInput = 0;
-            for (let i = 0; i < bufferSize; i++) {
-              const white = Math.random() * 2 - 1;
-              brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
-              brown2 = 0.99 * brown2 + brown1 * 0.1;
-              const brownRaw = brown2 * BROWN_NOISE_AMP;
-              const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-              hpState = hpOut;
-              prevInput = brownRaw;
-              data[i] = hpOut;
-            }
-          } else if (type === 'rain' || type === 'stream' || type === 'water') {
+                  // Brown Noise: two-pole leaky integrator of WHITE noise (-12dB/oct slope).
+                  // Using AudioCore's BROWN_POLE and BROWN_GAIN for bounded DC.
+                  // First pole at BROWN_POLE, second at 0.99 — dramatically reduces DC drift
+                  // vs single pole. Output scaled by BROWN_NOISE_AMP — never peak-normalized UP
+                  // (amplifying quiet noise produced constant hiss/rumble) and never clamped into rails.
+                  // DC is removed by createSeamlessBuffer's post-process mean-subtraction pass
+                  // and by the master chain's gentle 20Hz 2nd-order HP. The previous real-time
+                  // 10Hz highpass from inside the generator was removed to prevent over-filtering:
+                  // the old cascade (generator 10Hz 1st-order HP + master chain 20Hz 2nd-order HP)
+                  // stripped bass below ~40Hz by ~-24dB, leaving the mid/high-frequency hiss that
+                  // users heard as constant static.
+                  let brown1 = 0;
+                  let brown2 = 0;
+                  // Two-pole leaky integrator: first pole at BROWN_POLE, second at 0.99
+                  // This gives -12dB/oct slope and dramatically reduces DC drift vs single pole.
+                  for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
+                    brown2 = 0.99 * brown2 + brown1 * 0.1;
+                    // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
+                    // no amplitude variation that breaks seamless loop crossfade.
+                    data[i] = brown2 * BROWN_NOISE_AMP;
+                  }
+                } else if (type === 'rain' || type === 'stream' || type === 'water') {
             // Pink Noise Filter (Paul Kellet -3dB/oct)
             let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
             for (let i = 0; i < bufferSize; i++) {

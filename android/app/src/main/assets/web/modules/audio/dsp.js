@@ -64,7 +64,7 @@
 
       if (ctx.state === 'suspended') ctx.resume();
 
-      const buffer = audioCore.createSeamlessBuffer(ctx, 10, audioCore.generateWhiteNoise, 1, { crossfade: false });
+      const buffer = audioCore.createSeamlessBuffer(ctx, 10, audioCore.generateWhiteNoise, 1, { crossfade: true });
       const voice = audioCore.createVoice(buffer, true);
       if (voice) {
         this.activeVoices.push(voice);

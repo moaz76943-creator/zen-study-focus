@@ -5684,8 +5684,6 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
     // Constants synchronized with AudioCore v3.0.0: WHITE_NOISE_AMP=0.05, PINK_NOISE_AMP=0.065, BROWN_NOISE_AMP=0.006
     generatorFn = (channelData, sampleRate, totalSec) => {
       const bufferSize = Math.floor(sampleRate * totalSec);
-      // Gentle 1st-order 10 Hz DC block coefficient (matches AudioCore's brown noise generator)
-      const hpAlpha = Math.exp(-2 * Math.PI * 10 / sampleRate);
       for (let ch = 0; ch < channelData.length; ch++) {
         const data = channelData[ch];
         if (color === 'white') {
@@ -5706,26 +5704,20 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
             data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.065;
           }
         } else if (color === 'brown') {
-          // Fallback generators matching AudioCore's improved two-pole implementation WITH real-time 1st-order 10 Hz DC block
+          // Fallback generators matching AudioCore's improved two-pole implementation WITHOUT real-time 1st-order 10 Hz DC block
           const BROWN_POLE = (window.AudioCore && window.AudioCore.BROWN_POLE) ? window.AudioCore.BROWN_POLE : 0.997;
           const BROWN_GAIN = (window.AudioCore && window.AudioCore.BROWN_GAIN) ? window.AudioCore.BROWN_GAIN : 0.4;
           const BROWN_NOISE_AMP = (window.AudioCore && window.AudioCore.BROWN_NOISE_AMP) ? window.AudioCore.BROWN_NOISE_AMP : 0.006;
           let brown1 = 0;
           let brown2 = 0;
-          // 1st-order highpass @ 10Hz for DC rejection matched to brown noise -6dB/oct spectrum
-          let hpState = 0, prevInput = 0;
+          // Two-pole leaky integrator for -12dB/oct slope and less DC drift
           for (let i = 0; i < bufferSize; i++) {
             const white = Math.random() * 2 - 1;
-            // Two-pole leaky integrator for -12dB/oct slope and less DC drift
             brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
             brown2 = 0.99 * brown2 + brown1 * 0.1;
-            const brownRaw = brown2 * BROWN_NOISE_AMP;
-            // Real-time 1st-order DC-blocking highpass @ 10 Hz:
-            // y[n] = α * (y[n-1] + x[n] - x[n-1])
-            const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-            hpState = hpOut;
-            prevInput = brownRaw;
-            data[i] = hpOut;
+            // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
+            // no amplitude variation that breaks seamless loop crossfade.
+            data[i] = brown2 * BROWN_NOISE_AMP;
           }
         }
       }
@@ -38527,7 +38519,8 @@ window.dfStopAllSounds = function() {
 };
 
 window.dfGenerateNoiseBuffer = function(ctx, type) {
-  // Delegate to AudioCore for zero-static noise generation (consistent parameters, DC removal, attenuate-only peak limiter)
+  // Delegate to AudioCore for zero-static noise generation (consistent parameters,
+  // DC removal, attenuate-only peak limiter)
   if (window.AudioCore) {
     switch (type) {
       case 'brown': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generateBrownNoise, 1, { crossfade: true });
@@ -38535,7 +38528,7 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
       case 'pink': return window.AudioCore.createSeamlessBuffer(ctx, 2.0, window.AudioCore.generatePinkNoise, 1, { crossfade: true });
     }
   }
-  // Fallback matching AudioCore's improved two-pole implementation WITH 1st-order 10 Hz DC block
+  // Fallback matching AudioCore's improved two-pole implementation WITHOUT real-time 1st-order 10 Hz DC block
   const durationSec = 2;
   const XFADE_MS = 100;
   const extraSec = XFADE_MS / 1000;
@@ -38548,23 +38541,18 @@ window.dfGenerateNoiseBuffer = function(ctx, type) {
   const BROWN_GAIN = 0.4;
   const BROWN_NOISE_AMP = 0.006;  // Updated to match AudioCore v3.0.0 (RMS-matched to pink noise)
   const WHITE_NOISE_AMP = 0.05;
-  // Real-time 1st-order 10 Hz DC block for brown noise
-  const hpAlpha = Math.exp(-2 * Math.PI * 10 / ctx.sampleRate);
+  // No per-sample highpass — DC removal handled by DC-removal pass below + master chain 20Hz HP
   let brown1 = 0;
   let brown2 = 0;
-  let hpState = 0, prevInput = 0;
+  // Two-pole leaky integrator for -12dB/oct slope and less DC drift
   for (let i = 0; i < bufferSize; i++) {
     const white = Math.random() * 2 - 1;
     if (type === "brown") {
-      // Two-pole leaky integrator for -12dB/oct slope and less DC drift
       brown1 = BROWN_POLE * brown1 + white * BROWN_GAIN;
       brown2 = 0.99 * brown2 + brown1 * 0.1;
-      const brownRaw = brown2 * BROWN_NOISE_AMP;
-      // Real-time 1st-order DC-blocking highpass @ 10 Hz:
-      const hpOut = hpAlpha * (hpState + brownRaw - prevInput);
-      hpState = hpOut;
-      prevInput = brownRaw;
-      tempData[i] = hpOut;
+      // Fixed output scale using AudioCore's BROWN_NOISE_AMP — no swell modulation,
+      // no amplitude variation that breaks seamless loop crossfade.
+      tempData[i] = brown2 * BROWN_NOISE_AMP;
     } else {
       // White noise at AudioCore amplitude
       tempData[i] = white * WHITE_NOISE_AMP;
