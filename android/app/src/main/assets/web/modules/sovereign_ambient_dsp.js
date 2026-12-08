@@ -88,7 +88,7 @@
     if (audioCore) {
       return audioCore.getMasterOutput();
     }
-    return ctx.destination; // Should not happen if AudioCore loaded
+    return null; // No AudioCore => no destination bypass; callers fail silent
   }
 
   // ---------- Real noise synthesis (white / pink / brown) ----------

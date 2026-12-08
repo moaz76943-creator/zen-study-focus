@@ -5459,6 +5459,13 @@ const proceduralBufferCache = Object.create(null);
 // AudioContext user gesture gate — prevents auto-play on startup/tab switch
 // Delegates to AudioCore for unified context management (AudioCore.bindGesture() is called at module load)
 let audioContextUserGestureReceived = false;
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  const dfSyncAudioGesture = () => { audioContextUserGestureReceived = true; };
+  document.addEventListener('pointerdown', dfSyncAudioGesture, { passive: true, capture: true });
+  document.addEventListener('touchstart', dfSyncAudioGesture, { passive: true, capture: true });
+  document.addEventListener('keydown', dfSyncAudioGesture, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) audioContextUserGestureReceived = false; }, { passive: true });
+}
 // audioContextCreationAllowed removed — fallback path eliminated, AudioCore is single source of truth
 
 // Read-only accessor so boot-time diagnostics (stressTestWebAudioEngine) can
@@ -5724,7 +5731,7 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
     };
   }
 
-  const buffer = createSeamlessBuffer(ctx, durationSec, generatorFn, 1);
+  const buffer = createSeamlessBuffer(ctx, durationSec, generatorFn, 1, { crossfade: true });
   proceduralBufferCache[cacheKey] = buffer;
   return buffer;
 }
@@ -5906,7 +5913,7 @@ function _generateProceduralFallback(ctx, src) {
   // Use createSeamlessBuffer if available, otherwise use the local version
   const createSeamless = ctx.createSeamlessBuffer || (typeof createSeamlessBuffer === 'function' ? createSeamlessBuffer : null);
   if (!createSeamless) return null;
-  return createSeamless(ctx, 5, callback, 1, false);
+  return createSeamless(ctx, 5, callback, 1, { crossfade: true });
 }
 
 async function getOggBuffer(src) {
@@ -38637,7 +38644,8 @@ window.dfPlayNatureSound = async function(soundType) {
   // Route through the shared ear-safety limiter so stacked loops cannot
   // hard-clip the destination into static.
   const masterDest = window.dfGetSafeMasterDestination ? window.dfGetSafeMasterDestination(ctx) : null;
-  gain.connect(masterDest || ctx.destination);
+  if (!masterDest) return; // fail silent rather than bypass limiter/DC-block to destination
+  gain.connect(masterDest);
 
   noiseSource.start(0);
   window.DF_ACTIVE_AUDIO_NODES.push(noiseSource, dcBlock, filter, gain);
@@ -83607,8 +83615,8 @@ window.SovereignAudioGuardian = (function() {
             ctx._guardianAttached = true;
             ctx.addEventListener("statechange", () => {
                 if (ctx.state === "interrupted" || ctx.state === "suspended") {
-                    // Only resume when tab is hidden (leaving background)
-                    if (document.hidden) {
+                    // Only resume when tab is VISIBLE again (never while hidden)
+                    if (!document.hidden) {
                         attemptResume("statechange");
                     }
                 }

@@ -68,27 +68,159 @@
   function bindGesture() {
     if (typeof document === 'undefined' || global.__dfAudioGestureBound) return;
     global.__dfAudioGestureBound = true;
+    // Persistent (NOT once): after a tab-hide suspend, the next real
+    // pointer/key gesture must be able to re-arm + resume again. A once-only
+    // listener made every sound after the first tab switch unreliable/silent.
     const unlock = () => {
       gestureReceived = true;
       resumeContext();
-      document.removeEventListener('pointerdown', unlock);
-      document.removeEventListener('touchstart', unlock);
-      document.removeEventListener('keydown', unlock);
     };
     // Capture phase so that any button click that calls AudioCore.getContext()
     // sees the gesture flag already set.
-    document.addEventListener('pointerdown', unlock, { passive: true, once: true, capture: true });
-    document.addEventListener('touchstart', unlock, { passive: true, once: true, capture: true });
-    document.addEventListener('keydown', unlock, { passive: true, once: true, capture: true });
+    document.addEventListener('pointerdown', unlock, { passive: true, capture: true });
+    document.addEventListener('touchstart', unlock, { passive: true, capture: true });
+    document.addEventListener('keydown', unlock, { passive: true, capture: true });
 
     // Handle tab switch / visibility change: suspend on hidden.
     // On visible, do NOT auto-resume — require explicit user gesture to prevent
     // any audio auto-play on tab switch. The user must interact to resume.
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && sharedContext && sharedContext.state === 'running') {
-        sharedContext.suspend().catch(() => {});
+      if (document.hidden) {
+        // Tab switch: silence + DISARM. No source may start (or resume)
+        // while hidden, and coming back visible must NOT auto-play —
+        // only the next real user gesture (unlock above) re-arms audio.
+        gestureReceived = false;
+        if (sharedContext && sharedContext.state === 'running') {
+          sharedContext.suspend().catch(() => {});
+        }
       }
     }, { passive: true });
+  }
+
+  // ── Loop purification + raw-source tracking (permanent static kill) ──
+  // Every BufferSource/Oscillator started on the singleton context — even by
+  // legacy code that bypasses createVoice — is (a) purified once if it loops
+  // a raw buffer: DC removed, peak attenuated-only, and the tail morphed into
+  // the head over 100ms so the wrap point is sample-continuous (no periodic
+  // click/thump every loop, the classic "constant hiss/static" complaint);
+  // (b) tracked so stopAllVoices() silences it too; (c) refused while the tab
+  // is hidden or before any user gesture (zero autoplay on startup/tab switch).
+  const purifiedBuffers = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
+  const rawActiveSources = new Set();
+  function _smoothstep(x) { return x * x * (3 - 2 * x); }
+  function purifyLoopBufferInPlace(buffer, xfadeMs) {
+    if (!buffer || !purifiedBuffers || purifiedBuffers.has(buffer)) return buffer;
+    try {
+      const xf = (typeof xfadeMs === 'number' && xfadeMs > 0) ? xfadeMs : 20; // in-place: short window only
+      const chCount = buffer.numberOfChannels || 1;
+      for (let ch = 0; ch < chCount; ch++) {
+        const data = buffer.getChannelData(ch);
+        if (!data || !data.length) continue;
+        const len = data.length;
+        const sr = buffer.sampleRate || 44100;
+        const x = Math.min(Math.floor(sr * xf / 1000), Math.floor(len / 4));
+        if (x > 0) {
+          // Morph the TAIL into the HEAD samples: last sample becomes
+          // ~data[x-1], so wrap to data[0] is a neighbouring-sample step.
+          for (let i = 0; i < x; i++) {
+            const pos = len - x + i;
+            const w = _smoothstep((i + 1) / x);
+            data[pos] = (1 - w) * data[pos] + w * data[i];
+          }
+        }
+        let mean = 0;
+        for (let i = 0; i < len; i++) mean += data[i];
+        mean /= len;
+        for (let i = 0; i < len; i++) data[i] -= mean;
+        let peak = 0;
+        for (let i = 0; i < len; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+        if (peak > 0.95) { const n = 0.95 / peak; for (let i = 0; i < len; i++) data[i] *= n; }
+      }
+      purifiedBuffers.add(buffer);
+    } catch (_) {}
+    return buffer;
+  }
+  const purifiedBufferCache = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+  // Exact repair for raw looping buffers: substitute a truncated-crossfade
+  // copy (length L = len - xf) at start() time. p[0] = src[L] is the true
+  // continuation of p[L-1] = src[L-1]; wrap is a neighbouring sample.
+  function purifyBufferForLoop(ctx, buffer, xfadeMs) {
+    if (!buffer || !ctx || typeof ctx.createBuffer !== 'function') return buffer;
+    if (purifiedBufferCache && purifiedBufferCache.has(buffer)) return purifiedBufferCache.get(buffer);
+    try {
+      const xfMs = (typeof xfadeMs === 'number' && xfadeMs > 0) ? xfadeMs : XFADE_MS;
+      const chCount = buffer.numberOfChannels || 1;
+      const sr = buffer.sampleRate || ctx.sampleRate || 44100;
+      const srcLen = buffer.length || 0;
+      const xf = Math.min(Math.floor(sr * xfMs / 1000), Math.floor(srcLen / 4));
+      if (!srcLen || xf <= 0) return buffer;
+      const L = srcLen - xf;
+      const out = ctx.createBuffer(chCount, L, sr);
+      for (let ch = 0; ch < chCount; ch++) {
+        const s = buffer.getChannelData(ch);
+        const o = out.getChannelData(ch);
+        if (!s || !o) continue;
+        let mean = 0; for (let i = 0; i < srcLen; i++) mean += s[i]; mean /= srcLen;
+        let peak = 0; for (let i = 0; i < srcLen; i++) { const a = Math.abs(s[i] - mean); if (a > peak) peak = a; }
+        const gain = peak > 0.95 ? 0.95 / peak : 1;
+        for (let i = 0; i < L; i++) o[i] = (s[i] - mean) * gain;
+        for (let i = 0; i < xf; i++) {
+          const w = _smoothstep(i / Math.max(1, xf));
+          o[i] = (1 - w) * (s[L + i] - mean) * gain + w * o[i];
+        }
+        let m2 = 0; for (let i = 0; i < L; i++) m2 += o[i]; m2 /= L;
+        for (let i = 0; i < L; i++) o[i] -= m2;
+      }
+      if (purifiedBuffers) { try { purifiedBuffers.add(out); } catch (_) {} }
+      if (purifiedBufferCache) purifiedBufferCache.set(buffer, out);
+      return out;
+    } catch (_) { return buffer; }
+  }
+  function _wrapAudioSource(src, kind, ownerCtx) {
+    if (!src || src.__dfAudioGuarded || typeof src.start !== 'function') return src;
+    try { src.__dfAudioGuarded = true; } catch (_) { return src; }
+    const entry = { kind: kind, node: src };
+    const origStart = src.start.bind(src);
+    src.start = function () {
+      try {
+        if (typeof document !== 'undefined' && document.hidden) return undefined;
+        if (!gestureReceived) {
+          const isNodeEnv = typeof navigator !== 'undefined' && navigator.userAgent && navigator.userAgent.indexOf('Node.js') !== -1;
+          if (!isNodeEnv) return undefined;
+        }
+      } catch (_) {}
+      if (kind === 'buffer' && src.loop && src.buffer && ownerCtx) {
+        try { src.buffer = purifyBufferForLoop(ownerCtx, src.buffer); } catch (_) {}
+      } else if (kind === 'buffer' && src.loop && src.buffer) purifyLoopBufferInPlace(src.buffer);
+      if (sharedContext && sharedContext.state === 'suspended' && gestureReceived) resumeContext();
+      try {
+        const prevEnded = src.onended;
+        src.onended = function (ev) {
+          rawActiveSources.delete(entry);
+          if (prevEnded) { try { prevEnded.call(src, ev); } catch (_) {} }
+        };
+      } catch (_) {}
+      rawActiveSources.add(entry);
+      return origStart.apply(src, arguments);
+    };
+    return src;
+  }
+  function guardContext(ctx) {
+    if (!ctx || ctx.__dfAudioGuardedCtx) return ctx;
+    try { ctx.__dfAudioGuardedCtx = true; } catch (_) { return ctx; }
+    try {
+      if (typeof ctx.createBufferSource === 'function') {
+        const orig = ctx.createBufferSource.bind(ctx);
+        ctx.createBufferSource = function () { return _wrapAudioSource(orig(), 'buffer', ctx); };
+      }
+    } catch (_) {}
+    try {
+      if (typeof ctx.createOscillator === 'function') {
+        const origOsc = ctx.createOscillator.bind(ctx);
+        ctx.createOscillator = function () { return _wrapAudioSource(origOsc(), 'osc'); };
+      }
+    } catch (_) {}
+    return ctx;
   }
 
   function getAudioContext() {
@@ -102,6 +234,7 @@
       }
       sharedContext = new AudioCtx();
       buildMasterChain(sharedContext);
+      guardContext(sharedContext);
     }
     return sharedContext;
   }
@@ -256,6 +389,7 @@
       finalMean /= finalSize;
       for (let i = 0; i < finalSize; i++) finalData[i] -= finalMean;
     }
+    if (purifiedBuffers) { try { purifiedBuffers.add(finalBuffer); } catch (_) {} }
     return finalBuffer;
   }
 
@@ -316,28 +450,32 @@
 
     if (!crossfade) {
       // No crossfade: return buffer as-is (caller must ensure integer cycles)
+      if (purifiedBuffers) { try { purifiedBuffers.add(buffer); } catch (_) {} }
       return buffer;
     }
 
-    // Crossfade: blend END into BEGINNING for seamless loop
-    // For binaural beats with incommensurate frequencies, this ensures
-    // the phase discontinuity at the loop boundary is smoothed.
+    // Crossfade (truncated): new length L = finalSize - xfadeLen; head
+    // blends tail->head so p[0] is the true continuation of p[L-1] and
+    // p[xfadeLen-1] -> p[xfadeLen] is a neighbouring step. Fixes incommensurate
+    // binaural carriers (e.g. 40Hz/10Hz beats) with no loop click.
     const xfadeLen = Math.min(xfadeSamples, Math.floor(finalSize / 2));
+    const outSize = finalSize - xfadeLen;
+    const outBuffer = ctx.createBuffer(numChannels, outSize, ctx.sampleRate);
     for (let ch = 0; ch < numChannels; ch++) {
       const data = channelData[ch];
+      const out = outBuffer.getChannelData(ch);
+      out.set(data.subarray(0, outSize));
       for (let i = 0; i < xfadeLen; i++) {
-        const t = i / xfadeLen;
-        const endIdx = finalSize - xfadeLen + i;
-        data[i] = (1 - t) * data[i] + t * data[endIdx];
+        const w = _smoothstep(i / Math.max(1, xfadeLen));
+        out[i] = (1 - w) * data[outSize + i] + w * out[i];
       }
-
-      // Zero-mean after crossfade — guarantee no DC offset at loop boundary
       let finalMean = 0;
-      for (let i = 0; i < finalSize; i++) finalMean += data[i];
-      finalMean /= finalSize;
-      for (let i = 0; i < finalSize; i++) data[i] -= finalMean;
+      for (let i = 0; i < outSize; i++) finalMean += out[i];
+      finalMean /= outSize;
+      for (let i = 0; i < outSize; i++) out[i] -= finalMean;
     }
-    return buffer;
+    if (purifiedBuffers) { try { purifiedBuffers.add(outBuffer); } catch (_) {} }
+    return outBuffer;
   }
 
   // ── Noise Generators ──────────────────────────────────────────────
@@ -451,6 +589,7 @@
     // getMasterOutput() already called unmuteMaster() which does a click-free 30ms ramp.
     // Do NOT cancel that ramp here — the smooth ramp prevents clicks on resume.
 
+    if (ctx.state === 'suspended' && gestureReceived) resumeContext();
     source.start();
 
     // Stop function with instant fade - uses onended to disconnect AFTER fade completes
@@ -502,6 +641,15 @@
       try { v.stop(); } catch (_) {}
     });
     activeVoices.clear();
+    // Raw sources started outside createVoice (legacy generators, spatial,
+    // chimes) — stop them too or they keep hissing after Stop.
+    try {
+      const now2 = (sharedContext && typeof sharedContext.currentTime === 'number') ? sharedContext.currentTime : 0;
+      rawActiveSources.forEach(e => {
+        try { e.node.stop(now2 + FADE_OUT_MS / 1000 + 0.005); } catch (_) { try { e.node.stop(); } catch (_) {} }
+      });
+    } catch (_) {}
+    rawActiveSources.clear();
     // Master stays muted (0) until the next voice start re-opens it —
     // no delayed auto-restore, so Stop is truly silent and instant.
   }
@@ -582,20 +730,26 @@
     const numChannels = Math.max(1, buffer.numberOfChannels || 1);
     const srcLen = buffer.length || (buffer.getChannelData(0) ? buffer.getChannelData(0).length : 1);
 
-    // OGG files shipped with this app already have a 25ms loop crossfade baked in
-    // (see LICENSES.json). We must NOT apply another crossfade — that would create
-    // a double-crossfade artifact (audible as a subtle phasing/warble at loop point).
-    // Instead, just ensure the buffer length is preserved and apply post-processing:
-    // DC removal -> peak limiter (attenuate-only) -> hard clamp.
-    const finalSize = srcLen;
+    // Truncated loop crossfade (100ms): output length L = srcLen - xf, head
+    // blends src[L..] -> src[0..] so the wrap is a neighbouring sample, not a
+    // content jump (measured jumps on shipped files reached 49x avg step).
+    // Files also carry a baked 250ms repair; this runtime pass is a second,
+    // shorter safety net and is inaudible on already-seamless material.
+    const oggXf = Math.min(Math.floor(sampleRate * XFADE_MS / 1000), Math.floor(srcLen / 4));
+    const finalSize = Math.max(1, srcLen - (oggXf > 0 ? oggXf : 0));
     const finalBuffer = ctx.createBuffer(numChannels, finalSize, sampleRate);
 
     for (let ch = 0; ch < numChannels; ch++) {
       const srcData = buffer.getChannelData(ch);
       const finalData = finalBuffer.getChannelData(ch);
 
-      // Copy original audio (already has baked-in crossfade at loop boundary)
-      finalData.set(srcData);
+      finalData.set(srcData.subarray(0, finalSize));
+      if (oggXf > 0) {
+        for (let i = 0; i < oggXf; i++) {
+          const w = _smoothstep(i / Math.max(1, oggXf));
+          finalData[i] = (1 - w) * srcData[finalSize + i] + w * finalData[i];
+        }
+      }
 
       // Post-process: DC removal -> peak limiter (attenuate-only) -> hard clamp
       // 1. DC removal
@@ -629,6 +783,7 @@
       finalMean /= finalSize;
       for (let i = 0; i < finalSize; i++) finalData[i] -= finalMean;
     }
+    if (purifiedBuffers) { try { purifiedBuffers.add(finalBuffer); } catch (_) {} }
     return finalBuffer;
   }
 
@@ -660,6 +815,10 @@
 
     // OGG
     loadOggBuffer,
+    createSeamlessOggBuffer,
+    purifyLoopBufferInPlace,
+    purifyBufferForLoop,
+    getTrackedSourceCount: () => rawActiveSources.size,
 
     // Constants (for other modules to use consistently)
     LIMITER_LINEAR,

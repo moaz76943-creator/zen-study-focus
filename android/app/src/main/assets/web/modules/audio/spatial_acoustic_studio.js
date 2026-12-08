@@ -134,7 +134,8 @@
       }
 
       // Connect last EQ filter to AudioCore's master output (masterGain)
-      const masterOut = audioCore ? audioCore.getMasterOutput() : ctx.destination;
+      const masterOut = audioCore ? audioCore.getMasterOutput() : null;
+      if (!masterOut) throw new Error('AudioCore master output unavailable - refusing ctx.destination bypass');
       this.eqFilters[this.eqFilters.length - 1].connect(masterOut);
 
       // Also connect analyser for visualization (taps the signal post-EQ)
