@@ -40,7 +40,7 @@
     translations[code] = Object.freeze(Object.fromEntries(keys.map((k, i) => [k, values[i]])));
   }
   Object.freeze(translations);
-  const rtl = Object.freeze(['ar','fa','ur']);
+  const rtl = Object.freeze(['ar','fa','ps','ur']);
   const dir = code => rtl.includes(code) ? 'rtl' : 'ltr';
   const t = (code, key) => {
     if (!keys.includes(key)) return null;

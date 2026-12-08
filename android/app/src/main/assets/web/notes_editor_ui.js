@@ -257,7 +257,17 @@
     const code=String(locale||'en').toLowerCase().split(/[-_]/)[0];
     const fallback=(languages[code==='ar'?'ar':'en'][key]||languages.en[key]||key);
     const api=globalThis.DF99Locale;
-    return api&&typeof api.t==='function'?api.t(code,'notes','editor_'+key,fallback):fallback;
+    const via99=(api&&typeof api.t==='function')?api.t(code,'notes','editor_'+key,fallback):null;
+    if(via99&&via99!==fallback)return via99;
+    // Lead-100 audit: consult the shared 100-language UI catalog next, so editor chrome
+    // localizes beyond the en/ar table + DF99 scopes. Only when the catalog's active
+    // pack matches the requested code (its lookup is active-pack based).
+    const cat=globalThis.DFUiCatalog;
+    if(cat&&typeof cat.translate==='function'&&code!=='ar'&&(typeof cat.active!=='function'||cat.active()===code)){
+      const viaCatalog=cat.translate(fallback);
+      if(viaCatalog&&viaCatalog!==fallback)return viaCatalog;
+    }
+    return via99||fallback;
   }
   function t(key){return translate(instance?.adapter?.locale?.()||'en',key);}
   function refreshLocalization(){

@@ -11,6 +11,14 @@
   "ctx": "sec-calendar#sec-calendar",
   "kind": "text"
  },
+ "+ New note": {
+  "ctx": "sec-notes#nsNewButton",
+  "kind": "text"
+ },
+ "+ New task": {
+  "ctx": "sec-tasks#df22TasksHost",
+  "kind": "text"
+ },
  "+{0} Word ⏭": {
   "ctx": "sec-notes#dfPillar2SpeedReaderMount",
   "kind": "text"
@@ -95,6 +103,18 @@
   "ctx": "flashcards:allCards",
   "kind": "flashcards"
  },
+ "All notebooks": {
+  "ctx": "notesEditor:allbooks",
+  "kind": "notesEditor"
+ },
+ "All notes": {
+  "ctx": "notesEditor:all",
+  "kind": "notesEditor"
+ },
+ "All tags": {
+  "ctx": "notesEditor:alltags",
+  "kind": "notesEditor"
+ },
  "Almost — check the spelling": {
   "ctx": "flashcards:almost",
   "kind": "flashcards"
@@ -102,6 +122,10 @@
  "Analytics": {
   "ctx": "sec-timer,sec-tasks,sec-calendar,sec-notes,sec-sounds,sec-analytics,sec-flashcards,modal:langModal,modal:cloudBackupModal,modal:dailyGoalsModal,modal:timerSettingsModal,modal:customTimerModal,modal:noteModal,modal:brainDumpModal,modal:dfQuickScratchpadModal,modal:dfZenStudySuiteModal#navAnalytics",
   "kind": "text"
+ },
+ "Answer": {
+  "ctx": "notesEditor:pairA",
+  "kind": "notesEditor"
  },
  "Archive": {
   "ctx": "flashcards:archive",
@@ -259,6 +283,10 @@
   "ctx": "sec-notes#closeout-2026-11-15 sample task title (starter data)",
   "kind": "text"
  },
+ "Complete each recall question and answer before saving": {
+  "ctx": "notesEditor:completePairs",
+  "kind": "notesEditor"
+ },
  "Completed": {
   "ctx": "sec-tasks#df22TasksHost",
   "kind": "text"
@@ -299,6 +327,10 @@
   "ctx": "modal:noteModal#nsBodyLabel",
   "kind": "text"
  },
+ "Contents": {
+  "ctx": "notesEditor:contents",
+  "kind": "notesEditor"
+ },
  "Contextual Advanced Learning Studios": {
   "ctx": "modal:dfZenStudySuiteModal#dfZenStudySuiteModal",
   "kind": "text"
@@ -310,6 +342,10 @@
  "Cool-down stretch.": {
   "ctx": "sec-notes#closeout-2026-11-15 sample workout list line",
   "kind": "text"
+ },
+ "Copied": {
+  "ctx": "notesEditor:copied",
+  "kind": "notesEditor"
  },
  "Copied to clipboard": {
   "ctx": "flashcards:copied",
@@ -339,9 +375,17 @@
   "ctx": "flashcards:correctAnswers",
   "kind": "flashcards"
  },
+ "Could not copy note": {
+  "ctx": "notesEditor:copyFailed",
+  "kind": "notesEditor"
+ },
  "Could not save CSV": {
   "ctx": "analytics:exportFailed",
   "kind": "analytics"
+ },
+ "Could not save note": {
+  "ctx": "notesEditor:failed",
+  "kind": "notesEditor"
  },
  "Create Cloze Card": {
   "ctx": "sec-notes#dfStemContentPane",
@@ -463,6 +507,14 @@
   "ctx": "flashcards:del",
   "kind": "flashcards"
  },
+ "Delete forever": {
+  "ctx": "notesEditor:purge",
+  "kind": "notesEditor"
+ },
+ "Delete permanently? An exported backup is required.": {
+  "ctx": "notesEditor:confirm",
+  "kind": "notesEditor"
+ },
  "Delete this card? You can undo right after.": {
   "ctx": "flashcards:confirmDelete",
   "kind": "flashcards"
@@ -498,6 +550,10 @@
  "Distant Thunder": {
   "ctx": "sec-sounds#completionAlertPickerHost | sec-sounds#soundsGridBox",
   "kind": "text,aria-label"
+ },
+ "Draft and legacy body are kept separately": {
+  "ctx": "notesEditor:draft",
+  "kind": "notesEditor"
  },
  "Due for review": {
   "ctx": "flashcards:dueDeck",
@@ -546,6 +602,10 @@
  "Exercise sequence": {
   "ctx": "sec-timer#quickTrainingDetails",
   "kind": "text"
+ },
+ "Exit focus": {
+  "ctx": "notesEditor:normal",
+  "kind": "notesEditor"
  },
  "Explain the concept here using simple everyday words and clear analogies, as if teaching a younger sibling or beginner without any textbook notes...": {
   "ctx": "sec-notes#dfFeynmanTextarea",
@@ -811,9 +871,17 @@
   "ctx": "sec-notes#nsTemplates",
   "kind": "aria-label"
  },
+ "Link note": {
+  "ctx": "notesEditor:link",
+  "kind": "notesEditor"
+ },
  "Linked flashcard concepts (note ↔ flashcards)": {
   "ctx": "sec-notes#dfPillar1StudioMount",
   "kind": "text"
+ },
+ "Linked notes": {
+  "ctx": "notesEditor:linked",
+  "kind": "notesEditor"
  },
  "Listening": {
   "ctx": "flashcards:listening | flashcards:modeListening",
@@ -943,6 +1011,10 @@
   "ctx": "sec-timer,sec-tasks,sec-calendar,sec-notes,sec-sounds,sec-analytics,sec-flashcards,modal:langModal,modal:cloudBackupModal,modal:dailyGoalsModal,modal:timerSettingsModal,modal:customTimerModal,modal:noteModal,modal:brainDumpModal,modal:dfQuickScratchpadModal,modal:dfZenStudySuiteModal#navSounds",
   "kind": "text"
  },
+ "Nature Sounds": {
+  "ctx": "indexHtml#h2 | indexHtml#sec-sounds:aria-label",
+  "kind": "text,aria-label"
+ },
  "Nature sound controls": {
   "ctx": "sec-sounds#mixerStatusTxt",
   "kind": "text"
@@ -1011,6 +1083,10 @@
   "ctx": "sec-tasks#df-task-results",
   "kind": "text"
  },
+ "No notes in this view": {
+  "ctx": "notesEditor:empty",
+  "kind": "notesEditor"
+ },
  "No recorded sessions in this period": {
   "ctx": "sec-analytics#df22AnalyticsHost | analytics:noData",
   "kind": "text,analytics"
@@ -1030,6 +1106,14 @@
  "Note Title...": {
   "ctx": "sec-notes#dfTriZoneTitleInput",
   "kind": "placeholder"
+ },
+ "Note exceeds maximum size": {
+  "ctx": "notesEditor:large",
+  "kind": "notesEditor"
+ },
+ "Note saved": {
+  "ctx": "notesEditor:saved",
+  "kind": "notesEditor"
  },
  "Note templates": {
   "ctx": "sec-notes#nsTemplates",
@@ -1069,6 +1153,10 @@
  },
  "Open studios and tools panel": {
   "ctx": "sec-timer,sec-tasks,sec-calendar,sec-notes,sec-sounds,sec-analytics,sec-flashcards,modal:langModal,modal:cloudBackupModal,modal:dailyGoalsModal,modal:timerSettingsModal,modal:customTimerModal,modal:noteModal,modal:brainDumpModal,modal:dfQuickScratchpadModal,modal:dfZenStudySuiteModal#zenStudioTriggerPill",
+  "kind": "aria-label"
+ },
+ "Open {0}D Spatial Audio Studio": {
+  "ctx": "indexHtml#btnLaunch3DSpatialStudio:aria-label",
   "kind": "aria-label"
  },
  "Original": {
@@ -1191,6 +1279,10 @@
   "ctx": "sec-sounds,modal:noteModal#completionAlertPickerHost | flashcards:preview",
   "kind": "text,flashcards"
  },
+ "Preview limited to {0} lines; original note is unchanged.": {
+  "ctx": "notesEditor:previewLimit",
+  "kind": "notesEditor"
+ },
  "Preview: Distant Thunder": {
   "ctx": "sec-sounds#completionAlertPickerHost",
   "kind": "aria-label"
@@ -1257,6 +1349,10 @@
  },
  "Pure Vector SVG Typesetter Preview:": {
   "ctx": "sec-notes#dfStemContentPane",
+  "kind": "text"
+ },
+ "Pure, calming, and immersive natural soundscapes": {
+  "ctx": "indexHtml#p",
   "kind": "text"
  },
  "Question and answer review": {
@@ -1367,6 +1463,10 @@
   "ctx": "sec-notes#sec-notes",
   "kind": "text"
  },
+ "Recall question": {
+  "ctx": "notesEditor:pairQ",
+  "kind": "notesEditor"
+ },
  "Recently added": {
   "ctx": "flashcards:recent",
   "kind": "flashcards"
@@ -1394,6 +1494,10 @@
  "Redo": {
   "ctx": "sec-tasks,sec-notes#df22TasksHost",
   "kind": "text"
+ },
+ "Referenced by": {
+  "ctx": "notesEditor:backlinks",
+  "kind": "notesEditor"
  },
  "Reflect on your day": {
   "ctx": "sec-notes#nsTemplates",
@@ -1506,6 +1610,10 @@
  "Search language or country...": {
   "ctx": "modal:langModal#inpLangCountrySearch",
   "kind": "placeholder"
+ },
+ "Search notes": {
+  "ctx": "indexHtml#inpSearchNotes:aria-label",
+  "kind": "aria-label"
  },
  "Search notes or add task...": {
   "ctx": "sec-notes#inpSearchNotes",
@@ -1871,6 +1979,10 @@
   "ctx": "flashcards:noMale",
   "kind": "flashcards"
  },
+ "This note changed after you opened it. Copy your unsaved edits or reopen the latest version.": {
+  "ctx": "notesEditor:conflict",
+  "kind": "notesEditor"
+ },
  "This week": {
   "ctx": "flashcards:week",
   "kind": "flashcards"
@@ -1923,6 +2035,10 @@
   "ctx": "sec-notes#dfPillar1StudioMount",
   "kind": "text"
  },
+ "Toggle night calm mode to protect your eyes": {
+  "ctx": "indexHtml#toggleTwilightBtn:aria-label",
+  "kind": "aria-label"
+ },
  "Total": {
   "ctx": "flashcards:total",
   "kind": "flashcards"
@@ -1942,6 +2058,10 @@
  "Translation": {
   "ctx": "flashcards:sideBack",
   "kind": "flashcards"
+ },
+ "Trash": {
+  "ctx": "notesEditor:trash",
+  "kind": "notesEditor"
  },
  "Tri-Zone Cornell Notes and Vector Mind-Map Studio": {
   "ctx": "sec-notes#dfPillar1StudioMount",
@@ -1970,6 +2090,10 @@
  "Type your plain explanation above. The live jargon detector will flag complex academic terms in real time.": {
   "ctx": "sec-notes#dfFeynmanFeedbackBox",
   "kind": "text"
+ },
+ "Unavailable linked note": {
+  "ctx": "notesEditor:missingLink",
+  "kind": "notesEditor"
  },
  "Undo": {
   "ctx": "sec-tasks,sec-notes#df22TasksHost | flashcards:undo",
@@ -2106,6 +2230,10 @@
  "Workout {0}/{1}": {
   "ctx": "sec-timer#quickTrainingDetails",
   "kind": "text"
+ },
+ "Write": {
+  "ctx": "notesEditor:write",
+  "kind": "notesEditor"
  },
  "Write cue questions (e.g. What is [[Active Recall]]?)...": {
   "ctx": "sec-notes#dfTriZoneCuesInput",
@@ -2249,6 +2377,10 @@
  },
  "{0} ({1} logs)": {
   "ctx": "sec-notes#dfKpiRegressions",
+  "kind": "text"
+ },
+ "{0} FPS Engine": {
+  "ctx": "indexHtml#span",
   "kind": "text"
  },
  "{0} Sets Compound Exercises": {
@@ -2741,14 +2873,6 @@
  },
  "🪜 Multi-Step Problems": {
   "ctx": "sec-notes#dfPillar3StemMount",
-  "kind": "text"
- },
- "+ New note": {
-  "ctx": "sec-notes#nsNewButton",
-  "kind": "text"
- },
- "+ New task": {
-  "ctx": "sec-tasks#df22TasksHost",
   "kind": "text"
  }
 }
