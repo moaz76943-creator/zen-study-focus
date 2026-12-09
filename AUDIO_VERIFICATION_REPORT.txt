@@ -65,3 +65,28 @@ Residual hiss vectors the 2026-12-08 pass left in app.js are now eliminated:
 peaks <= 0.857 — no re-encode needed.
 Also fixed pre-existing df_polish_v28 audit failure (v28.css was never linked).
 Verification: node tools/run_tests.mjs -> tests: 525 passed: 525 failed: 0.
+
+ADDENDUM 2026-12-09 #2 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Residual vector: tab-hide only SUSPENDED the shared AudioContext — every
+voice/raw loop stayed wired to the master gain, so the first tap back on
+the tab resumed the context and all background loops burst back to life
+(constant hiss behind the UI; audio playing on tab switch-back). Also
+AudioCore.getMasterOutput() unmuted the master on ANY connection
+(build-time wiring: spatial chain init, prewarm graphs, fallback builders),
+resurrecting sound after Stop/hide.
+Fix (audio_core.js): hide = FULL STOP (stopAllVoices incl. raw sources) +
+masterGain physically disconnected from masterLimiter; getMasterOutput
+re-opens/reconnects only when gesture-armed AND tab visible; resumeContext
+(now exported as the single gated funnel) reconnects only on that path.
+dsp.js / spatial_acoustic_studio.js / natural_soundscape_sanctuary_engine.js
+raw ctx.resume() calls replaced with audioCore.resumeContext() (rechecks
+hidden+gesture at resume time, closing the entry-guard race).
+.ogg loops independently re-measured (ffprobe+ffmpeg decode): all 9 DC
+<= 2.4e-05, loop jump <= 0.0204, peaks <= 0.857 — clean, no re-encode.
+completion_alerts/*.wav measured: zero endpoints, DC <= 2.5e-04, peaks <=
+0.36 — clean.
+Guarded permanently by test/audio_hiss_resurrection_guard.test.js
+(hide-stop, no-unmute-while-hidden, no-resurrect-without-gesture,
+re-arm+explicit-play works, instant Stop intact).
+Verification: node tools/run_tests.mjs -> tests: 527 passed: 527 failed: 0
+known-failing: 0. node --check on all modified JS PASS.

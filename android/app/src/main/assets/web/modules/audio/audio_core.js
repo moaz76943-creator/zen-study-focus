@@ -56,6 +56,11 @@
   let masterLimiter = null;
   let masterDCBlock1 = null;
   let analyser = null;
+  // False while the tab is hidden: masterGain is physically disconnected
+  // from the limiter so no suspended/resumed context can leak sound into a
+  // hidden tab. Restored only by a gesture-gated path (resumeContext /
+  // getMasterOutput / unmuteMaster after re-arm).
+  let masterConnected = false;
   // User-chosen master volume (0..1). The master chain is hard-muted to 0 by
   // stopAllVoices/muteMaster; every re-open path must restore THIS value, not a
   // hard-coded 0.7 — otherwise Stop→play reset the user's volume and let the
@@ -86,10 +91,24 @@
     // any audio auto-play on tab switch. The user must interact to resume.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        // Tab switch: silence + DISARM. No source may start (or resume)
-        // while hidden, and coming back visible must NOT auto-play —
-        // only the next real user gesture (unlock above) re-arms audio.
+        // Tab switch: silence + DISARM + FULL STOP. No source may start
+        // (or resume) while hidden, and coming back visible must NOT
+        // auto-play — only the next real user gesture (unlock above)
+        // re-arms audio. Suspending alone was not enough: every voice and
+        // raw loop stayed wired to the master, so the first tap back on
+        // the tab resumed the context and all background loops burst back
+        // to life (perceived constant hiss behind the UI). Now hiding
+        // stops every voice/raw source (they must be explicitly replayed)
+        // and physically disconnects the master from the limiter chain,
+        // so even a stray resumeContext() while hidden is silent.
         gestureReceived = false;
+        try { stopAllVoices(); } catch (_) {}
+        try {
+          if (masterGain && masterConnected) {
+            masterGain.disconnect();
+            masterConnected = false;
+          }
+        } catch (_) {}
         if (sharedContext && sharedContext.state === 'running') {
           sharedContext.suspend().catch(() => {});
         }
@@ -244,9 +263,21 @@
     // tab, whatever the caller (gesture unlock, guarded start, createVoice).
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!gestureReceived) return;
+    _ensureMasterConnected();
     if (sharedContext && sharedContext.state === 'suspended') {
       sharedContext.resume().catch(() => {});
     }
+  }
+
+  // Reconnect masterGain → limiter after a hidden-tab disconnect. Only ever
+  // called from gesture-gated paths (resumeContext, unmuteMaster,
+  // getMasterOutput) — never from boot/prewarm code while hidden.
+  function _ensureMasterConnected() {
+    if (masterConnected || !masterGain || !masterLimiter) return;
+    try {
+      masterGain.connect(masterLimiter);
+      masterConnected = true;
+    } catch (_) {}
   }
 
   function buildMasterChain(ctx) {
@@ -283,16 +314,23 @@
 
     // Chain: masterGain → limiter → DC block → analyser → destination
     masterGain.connect(masterLimiter);
+    masterConnected = true;
     masterLimiter.connect(masterDCBlock1);
     masterDCBlock1.connect(analyser);
     analyser.connect(ctx.destination);
   }
 
   function getMasterOutput() {
-    // Every audible node connects to the master through here — if the app is
-    // wiring up sound, that implies a user gesture, so re-open the ceiling
-    // (instant Stop closed it). Pure read/connection use is idempotent.
-    unmuteMaster();
+    // Every audible node connects to the master through here. Connection
+    // alone must NOT resurrect sound: only a gesture-armed, visible tab may
+    // re-open the master. Build-time wiring (spatial chain init, prewarm
+    // graphs, fallback builders) also flows through here — while hidden (or
+    // before any gesture) it must stay silent, otherwise a tab switch back
+    // burst background loops to life at full master gain (constant hiss).
+    const hiddenTab = typeof document !== 'undefined' && document.hidden;
+    if (!hiddenTab && (gestureReceived || typeof document === 'undefined')) {
+      unmuteMaster(); // reconnects master chain + ramps open
+    }
     return masterGain; // voices connect HERE, not to destination
   }
 
@@ -669,6 +707,7 @@
   function unmuteMaster() {
     // Re-open the master ceiling after an instant-stop with a fast 30ms ramp
     // to avoid any click when audio resumes.
+    _ensureMasterConnected();
     const FADE_MS = 30;
     if (masterGain && sharedContext) {
       const t = sharedContext.currentTime;
@@ -804,6 +843,10 @@
     // Context
     getContext: getAudioContext,
     bindGesture,
+    // Gesture+visible gated resume funnel — the ONLY resume path external
+    // engines should use (never ctx.resume() directly, which resurrects
+    // audio into hidden tabs).
+    resumeContext,
     isGestureReceived: () => gestureReceived,
 
     // Buffer generation
