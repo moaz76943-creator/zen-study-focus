@@ -196,6 +196,31 @@ if (!/labelEn\.toLowerCase\(\) === labelNative\.toLowerCase\(\)/.test(appSource)
 if (!/String\(l\.enName\)\.trim\(\)\.toLowerCase\(\) === String\(l\.nativeName\)\.trim\(\)\.toLowerCase\(\)/.test(appSource)) issue('picker row dedupe missing');
 console.log('   checked app.js RTL/dedupe code');
 
+console.log('\n10. Quick-training coverage (all 100 languages, no silent English fallback)');
+{
+  const qtSrc = readWeb('quick_training.js');
+  const seg = qtSrc.slice(qtSrc.indexOf('const QUICK_KEYS'), qtSrc.indexOf('let quickTraining'));
+  const ctx = {};
+  vm.runInNewContext(seg + ';this.QT=QUICK_TRANSLATIONS;this.QK=QUICK_KEYS;', ctx);
+  for (const l of official) {
+    const row = ctx.QT[l.code];
+    if (!Array.isArray(row)) { issue(`${l.code}: missing from QUICK_TRANSLATIONS`); continue; }
+    if (row.length !== ctx.QK.length) issue(`${l.code}: quick-training row length ${row.length} != ${ctx.QK.length}`);
+    const empty = row.filter((v) => typeof v !== 'string' || !v.trim()).length;
+    if (empty) issue(`${l.code}: ${empty} empty quick-training values`);
+  }
+  console.log(`   quick-training: ${Object.keys(ctx.QT).length} languages x ${ctx.QK.length} keys`);
+}
+
+console.log('\n11. Final dock guard in index.html (loaded last)');
+{
+  const html = readWeb('index.html');
+  const guardAt = html.indexOf('id="android15-systembars-final-guard"');
+  if (guardAt < 0) issue('android15-systembars-final-guard style missing from index.html');
+  else if (guardAt < html.indexOf('styles/df_polish_v27.css')) issue('dock guard must load after df_polish_v27.css');
+  console.log('   checked index.html dock guard');
+}
+
 console.log('\n=== AUDIT COMPLETE ===');
 console.log(issues === 0 ? 'OK: ZERO ISSUES FOUND' : `FAIL: ${issues} ISSUE(S) FOUND`);
 process.exit(issues === 0 ? 0 : 1);
