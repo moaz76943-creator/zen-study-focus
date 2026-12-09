@@ -4354,6 +4354,13 @@ document.addEventListener('click', function (e) {
 
 function openQuickTrainingFromNav(btn) {
   switchTab('sec-timer', btn);
+  // Training is a destination inside the Timer section: the visible section
+  // is Timer, so aria-current="page" belongs to navTimer even though the
+  // Training button keeps the visual active treatment (solid fill, see
+  // df_polish_v29.css). Claiming the page for Training lied to AT users.
+  const timerBtn = document.getElementById('navTimer');
+  if (timerBtn) timerBtn.setAttribute('aria-current', 'page');
+  if (btn && btn !== timerBtn) btn.removeAttribute('aria-current');
   const details = document.getElementById('quickTrainingDetails');
   if (details) details.open = true;
   setTimeout(() => {
@@ -6380,6 +6387,18 @@ function renderSoundsStudio() {
     category: soundCat,
     legacy: { locale: cfg.lang, sounds: d.sounds }
   });
+  // Keep the mixer status truthful: the locale bridge above rewrites it to
+  // "ready" on every render, so a playing soundscape still claimed Ready.
+  // Sound names are language-neutral content, so no new strings are added.
+  const mixerStatus = document.getElementById('mixerStatusTxt');
+  if (mixerStatus) {
+    const playingNames = SOUNDS_DATA
+      .filter(s => activePlayers[s.id])
+      .map(s => d.sounds[s.id] || s.id);
+    if (playingNames.length) {
+      mixerStatus.textContent = '🎵 ' + playingNames.join(' · ');
+    }
+  }
   if (focusedSound) {
     const control = [...box.querySelectorAll('[data-sound-toggle]')]
       .find(node => node.getAttribute('data-sound-toggle') === focusedSound);
@@ -66369,8 +66388,12 @@ function() {
         window.dfRenderMasterPillar6StudioDom('dfPillar6SyllabusMount');
         mount = document.getElementById('dfPillar6SyllabusMount');
       }
+      // The df22 live-host rule hides this mount until its opener marks it
+      // open (df_polish_v29.css); without the class it rendered invisibly.
+      if (mount && mount.classList) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
-        mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       }
     }
     return { opened: true };
@@ -72631,8 +72654,12 @@ window.dfOpenBotanicalZenGardenStudio = function(subTab) {
   if (subTab && typeof window.dfSwitchPillar9SubTab === 'function') {
     window.dfSwitchPillar9SubTab(subTab);
   }
+  // The df22 live-host rule hides this mount until its opener marks it open
+  // (df_polish_v29.css); without the class the studio rendered invisibly.
+  if (host && host.classList) host.classList.add('df-studio-open');
   if (host && typeof host.scrollIntoView === 'function') {
-    host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
   return { opened: true };
 };
@@ -74910,8 +74937,12 @@ window.dfOpenHighPerformanceStudio = function(subTab) {
   if (subTab && typeof window.dfSwitchPillar10SubTab === 'function') {
     window.dfSwitchPillar10SubTab(subTab);
   }
+  // The df22 live-host rule hides this mount until its opener marks it open
+  // (df_polish_v29.css); without the class the studio rendered invisibly.
+  if (host && host.classList) host.classList.add('df-studio-open');
   if (host && typeof host.scrollIntoView === 'function') {
-    host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
   return { opened: true };
 };

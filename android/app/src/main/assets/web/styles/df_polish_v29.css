@@ -1,0 +1,109 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v29 (Lead Designer live audit, 412px + 320px)
+   Extends df_polish_v28.css (…→v27→v28→v29). Loaded after v28 and BEFORE
+   the Android-15 systemBars final guard in index.html, which stays last
+   in <head>. Live-audit findings repaired here:
+
+   1. DEAD STUDIOS (sanctuary/performance): the df22 live-host rule in
+      index.html hides every direct child of sec-analytics/sec-tasks
+      except the live host, including the rendered Pillar 9/10 mounts.
+      Their openers rendered content into a display:none mount and
+      scrollIntoView'd nothing. Mounts now appear only when their opener
+      adds .df-studio-open (set in app.js alongside the render), so the
+      Analytics tab does not gain two permanent panels.
+   2. CONTRAST: the active Training nav button has a solid #2563eb fill
+      but inherited the navy active-label colour (#1759ad on blue,
+      ~2:1 — unreadable in the live audit). Active Training label and
+      icon are now white. The studio drawer's close button rendered
+      near-invisible (dark ink forced by a global button rule); it now
+      re-claims white on the near-black sheet at 44px.
+   3. NAV LABELS: "Analytics" (and long translations) broke mid-word at
+      phone width because the v28 clamp allowed 9.5px. The label size is
+      now viewport-scaled so single long words fit their column; the
+      2-line clamp remains the last resort for long phrases.
+   4. SOUNDS: the 3D Spatial sub-tab bar cut a tab mid-word at the edge
+      with no scroll affordance. A symmetric edge-fade mask (both
+      directions) now signals the horizontal scroll without hiding the
+      first/last tabs' beginnings. No layout/DOM-order change: Nature
+      Sounds still lead, 3D Spatial still sits below the grid collapsed.
+
+   120Hz budget unchanged: transform/opacity motion only, no blanket
+   will-change, no perpetual animation, real reduced-motion block.
+   Security/SAF/test invariants untouched: no env(safe-area-inset-*)
+   in this file (the final guard owns insets), no storage/audio/DOM
+   order changes.
+   ============================================================================ */
+
+/* ---------- 1. Rendered studio mounts hidden by the df22 live-host rule - */
+#sec-analytics.df22-analytics-live > :is(
+  #dfPillar9BotanicalHeatmapMount,
+  #dfPillar10HighPerfMount,
+  #dfSystemHealthMount
+).df-studio-open,
+#sec-tasks.df22-tasks-live > :is(
+  #dfPillar1StudioMount,
+  #dfPillar2SpeedReaderMount,
+  #dfPillar3StemMount,
+  #dfPillar4WhiteboardMount,
+  #dfPillar6SyllabusMount,
+  #dfPillar7FeynmanMount
+).df-studio-open {
+  display: block;
+}
+/* An opened mount is a destination: land it clear of the app header and
+   of the floating Studios pill (v28 scroll-margin pattern). */
+#sec-analytics .df-studio-open,
+#sec-tasks .df-studio-open {
+  scroll-margin-top: 16px;
+  scroll-margin-bottom: 140px;
+}
+
+/* ---------- 2. Contrast: solid-blue active Training + drawer close ------ */
+#navTraining.active,
+#navTraining[aria-current="page"] {
+  color: #ffffff;
+}
+#navTraining.active > svg,
+#navTraining[aria-current="page"] > svg {
+  fill: #ffffff;
+}
+#navTraining.active > :is(span[data-i18n], #navTrainingText),
+#navTraining[aria-current="page"] > :is(span[data-i18n], #navTrainingText) {
+  color: #ffffff !important;
+}
+#zenCloseDrawerBtn {
+  color: #ffffff !important;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ---------- 3. Nav labels: long single words fit their column ----------- */
+body:not(.deep-lockdown) .bottom-nav-capsule .bnav-btn > :is(span[data-i18n], #navTrainingText) {
+  font-size: clamp(7px, 2vw, 8.5px) !important;
+  letter-spacing: -0.3px;
+}
+/* white_2100.css bumps the ACTIVE label to clamp(0.7rem, 2vw, 0.85rem)
+   (~9.8px at the 14px root) with higher specificity, which is exactly the
+   state where "Analytics" broke mid-word. Re-claim the same size. */
+body:not(.deep-lockdown) .bottom-nav-capsule .bnav-btn:is(.active, [aria-current="page"]) > :is(span[data-i18n], #navTrainingText) {
+  font-size: clamp(7px, 2vw, 8.5px) !important;
+}
+
+/* ---------- 4. Spatial sub-tab scroll affordance (edge fade) ------------ */
+#dfPillar5SpatialMount .df-spatial-body > div:first-child {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  padding-inline: 2px;
+}
+[dir="rtl"] #dfPillar5SpatialMount .df-spatial-body > div:first-child {
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+
+/* ---------- Reduced motion (mirrors v27/v28) ---------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  #dfPillar5SpatialMount .df-spatial-body > div:first-child {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
