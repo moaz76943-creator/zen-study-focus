@@ -190,11 +190,13 @@ input::placeholder, textarea::placeholder, select::placeholder {
 .studio-card { min-height: 52px; touch-action: manipulation; }
 
 /* The Studios pill is position:fixed (its own bottom dock offset). The
-   in-flow dock-reserve padding must never inflate the pill itself. */
+  in-flow dock-reserve padding must never inflate the pill itself. */
 #zenStudioTriggerPill {
   padding-bottom: 12px !important;
   height: auto;
   max-height: 64px;
+  /* Prevent Studios pill from reaching into FAB zone on narrow screens */
+  max-width: min(320px, calc(100vw - 90px)) !important;
 }
 
 /* ---------- 5. Reduced motion: real block, incl. smooth-scroll opt-out -- */
