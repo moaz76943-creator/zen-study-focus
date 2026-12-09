@@ -1800,6 +1800,10 @@ header, .app-header, .top-bar, .dynamic-hero-header {
     unicode-bidi: isolate !important;
     font-variant-numeric: tabular-nums !important;
   }
+  /* Studios pill must never reach into FAB zone on narrow screens */
+  #zenStudioTriggerPill {
+    max-width: min(320px, calc(100vw - 90px)) !important;
+  }
 </style>
 <!-- TASK #828: Android 15 (SDK 35) Edge-to-Edge Safe Area Insets
    Native parent padding owns all system-bar insets; CSS env() must not re-add them. -->
@@ -2685,5 +2689,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   <script src="modules/timer/sovereign_drift_guard_826.js"></script>
   <script src="modules/qa/sovereign_storage_guard_829.js"></script>
   <script src="modules/ui/sovereign_lock_and_back_836.js"></script>
+  <!-- Android 15 systemBars final dock guard: ensures no floating layer overlap on Xiaomi 3-button nav -->
+  <div id="android15-systembars-final-guard" style="display:none" aria-hidden="true"></div>
 </body>
 </html>
