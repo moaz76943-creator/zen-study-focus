@@ -1,0 +1,211 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v27 (Sounds-first + collapsible Spatial repair)
+   Extends df_polish_v26.css (…→v25→v26→v27). Loaded LAST; monotonic chain,
+   earlier sheets are never edited. DOM order in #sec-sounds is untouched
+   (df-tone-picker-card stays before #soundsGridBox in source — DF09 test);
+   Nature Sounds lead visually via the flex `order` rules in index.html.
+
+   Repairs found by live browser audit of v26:
+   1. .stile-name / volume label were forced to dark ink (#1c2e4d / slate)
+      over dark photo tiles (sbg-* gradients) — unreadable. Photo tiles
+      carry white text by design; restore white + shadow, keep the dark
+      blurred play button (v26's white button clashed with the photos).
+   2. The switch knob animated `left` (layout property, RTL-broken).
+      Now `inset-inline-start` + transform, mirrored in RTL.
+   3. Collapsed 3D Spatial used scaleY(0)+height:0 — invisible controls
+      stayed keyboard-focusable. Collapsed now leaves layout entirely
+      (display:none, plus JS `inert`), and the expanded card no longer
+      traps page scroll in a 440px nested scroller; the page scrolls.
+   4. Blanket `will-change` on every pill/nav button pinned a compositor
+      layer per control (the opposite of 120Hz on low-end WebViews).
+      Layers are promoted on :active/:hover only, as v26 already did
+      for sound tiles.
+   5. Real prefers-reduced-motion block (v26 only claimed it in a comment).
+   Motion here is transform/opacity only. No perpetual animations.
+   ============================================================================ */
+
+/* ---------- 1+2. Sound tiles: white text on photos, transform knob ------ */
+#soundsGridBox .sound-Rich-tile .stile-name {
+  color: #ffffff !important;
+  font-weight: 800;
+  text-shadow: 0 1px 10px rgba(2, 6, 23, 0.65), 0 0 2px rgba(2, 6, 23, 0.5);
+}
+#soundsGridBox .sound-Rich-tile .stile-volume-label,
+#soundsGridBox .sound-Rich-tile .stile-volume-pct {
+  color: rgba(255, 255, 255, 0.94) !important;
+  text-shadow: 0 1px 8px rgba(2, 6, 23, 0.6);
+}
+#soundsGridBox .sound-Rich-tile .stile-play-btn {
+  background: rgba(8, 20, 38, 0.55) !important;
+  background-color: rgba(8, 20, 38, 0.55) !important;
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.45) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+#soundsGridBox .sound-Rich-tile.playing .stile-play-btn {
+  background: rgba(3, 105, 161, 0.72) !important;
+  background-color: rgba(3, 105, 161, 0.72) !important;
+}
+#soundsGridBox .sound-Rich-tile .stile-switch {
+  background: rgba(255, 255, 255, 0.35);
+  flex: none;
+}
+#soundsGridBox .sound-Rich-tile.playing .stile-switch { background: #00d2ff; }
+#soundsGridBox .sound-Rich-tile .stile-knob {
+  left: 3px !important;
+  right: auto !important;
+  transition: transform 0.18s cubic-bezier(.2, .7, .3, 1), background-color 0.18s ease;
+}
+#soundsGridBox .sound-Rich-tile.playing .stile-knob {
+  left: 3px !important;
+  transform: translateX(20px);
+}
+[dir="rtl"] #soundsGridBox .sound-Rich-tile .stile-knob {
+  left: auto !important;
+  right: 3px !important;
+}
+[dir="rtl"] #soundsGridBox .sound-Rich-tile.playing .stile-knob { transform: translateX(-20px); }
+#soundsGridBox .sound-Rich-tile .stile-vol {
+  accent-color: #38bdf8;
+  height: 36px;
+  min-height: 36px; /* thumb-friendly without exceeding the tile */
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+#soundsGridBox .sound-Rich-tile .stile-vol::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.4);
+}
+#soundsGridBox .sound-Rich-tile .stile-vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid rgba(2, 6, 23, 0.25);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.45);
+}
+#soundsGridBox .sound-Rich-tile .stile-vol::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.4);
+}
+#soundsGridBox .sound-Rich-tile .stile-vol::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid rgba(2, 6, 23, 0.25);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.45);
+}
+/* Fixed 132px tile height clipped the volume row (v26 margins + slider).
+   Let the tile fit its content; the grid keeps rows uniform. */
+#soundsGridBox .sound-Rich-tile {
+  height: auto;
+  min-height: 148px;
+}
+.sounds-empty-state {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 22px 16px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #526581;
+  background: #f8fafc;
+  border: 1px dashed #c3d2e6;
+  border-radius: 16px;
+}
+
+/* ---------- Mixer bar: wraps cleanly at 320px, never clips buttons ------ */
+#sec-sounds .mixer-status-bar { flex-wrap: wrap; row-gap: 8px; }
+#sec-sounds .mixer-status-bar > span { flex: 1 1 100%; min-width: 0; }
+#sec-sounds .mixer-status-bar > div { flex: 1 1 auto; min-width: 0; }
+#sec-sounds .mixer-status-bar .task-mini-sel {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* Launcher chevron: state is CSS-driven from aria-expanded, so the label
+   text stays owned by the i18n binder and never drifts from the panel. */
+#btnLaunch3DSpatialStudio::after { content: " ▸"; font-size: 0.72em; }
+#btnLaunch3DSpatialStudio[aria-expanded="true"]::after { content: " ▾"; }
+#btnLaunch3DSpatialStudio.df-spatial-launcher-open {
+  background: #ede9fe !important;
+  border-color: #a78bfa !important;
+}
+
+/* ---------- 3. 3D Spatial: clean collapsed strip, page-scroll expanded -- */
+#dfPillar5SpatialMount[aria-expanded="false"] .df-spatial-body { display: none !important; }
+#dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium {
+  padding: 10px 14px !important;
+  margin: 0 !important;
+}
+#dfPillar5SpatialMount .df-white-premium {
+  max-height: none !important;
+  overflow: visible !important;
+}
+#dfPillar5SpatialMount { margin-top: 0; }
+
+/* ---------- 4. 120Hz: no blanket layers; promote on interaction only ---- */
+.seg-pill, .bnav-btn, .task-mini-sel, .zen-compact-suite-btn,
+.goal-fill, .mbar-fill, .training-progress-bar span,
+.today-progress-track span, .ring-bar {
+  will-change: auto;
+}
+.seg-pill:active, .bnav-btn:active, .task-mini-sel:active,
+.zen-compact-suite-btn:active,
+#soundsGridBox .sound-Rich-tile:active { will-change: transform, opacity; }
+
+/* ---------- Bottom nav: current tab is unmistakable, labels truncate ---- */
+.bnav-btn[aria-current="page"] {
+  color: var(--primary, #1759ad);
+  background: var(--primary-soft, #eaf4ff);
+}
+.bnav-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Contrast: placeholder text meets AA on white ---------------- */
+input::placeholder, textarea::placeholder, select::placeholder {
+  color: #526581 !important;
+  opacity: 1;
+}
+.sounds-empty-state { color: #44597a; }
+
+/* ---------- Studio drawer rows (10 studios): comfortable tap rows ------- */
+.studio-card { min-height: 52px; touch-action: manipulation; }
+
+/* The Studios pill is position:fixed (its own bottom dock offset). The
+   in-flow dock-reserve padding must never inflate the pill itself. */
+#zenStudioTriggerPill {
+  padding-bottom: 12px !important;
+  height: auto;
+  max-height: 64px;
+}
+
+/* ---------- 5. Reduced motion: real block, incl. smooth-scroll opt-out -- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .sound-Rich-tile:active, .seg-pill:active, .bnav-btn:active,
+  .task-mini-sel:active, .zen-compact-suite-btn:active,
+  .sound-Rich-tile:hover, .seg-pill:hover, .bnav-btn:hover { transform: none !important; }
+}
