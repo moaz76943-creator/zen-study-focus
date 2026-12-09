@@ -63974,6 +63974,7 @@ function() {
 
     // Sub-Tab Navigation Bar
     const navBar = document.createElement('div');
+    navBar.setAttribute('role', 'tablist');
     navBar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;background:#f8fafc;padding:6px;border-radius:14px;border:1px solid #e2e8f0;';
 
     const tabs = [
@@ -63993,6 +63994,7 @@ function() {
       activeTabId = tId;
       Array.from(navBar.children).forEach(function(b, idx) {
         const isSelected = tabs[idx].id === tId;
+        b.setAttribute('aria-selected', String(isSelected));
         b.style.background = isSelected ? '#ffffff' : 'transparent';
         b.style.color = isSelected ? '#7c3aed' : '#475569';
         b.style.fontWeight = isSelected ? '800' : '600';
@@ -64008,6 +64010,8 @@ function() {
     tabs.forEach(function(t) {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(t.id === activeTabId));
       btn.style.cssText = 'padding:6px 12px;border-radius:10px;border:none;font-size:11px;cursor:pointer;transition:all 0.15s;';
       btn.textContent = t.label;
       btn.onclick = function() { switchSubTab(t.id); };
@@ -64020,7 +64024,7 @@ function() {
     const bodyWrap = document.createElement('div');
     bodyWrap.className = 'df-spatial-body';
     bodyWrap.id = 'dfSpatialBody';
-    bodyWrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;overflow:hidden;will-change:transform,opacity;';
+    bodyWrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;overflow:hidden;';
     bodyWrap.appendChild(navBar);
     bodyWrap.appendChild(tabContainer);
 

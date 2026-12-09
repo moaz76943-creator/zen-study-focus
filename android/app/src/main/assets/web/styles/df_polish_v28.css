@@ -176,3 +176,55 @@ summary:focus-visible, [tabindex]:focus-visible {
   .task-mini-sel:active, .delta-chip:active, .studio-card:active,
   .sound-Rich-tile:hover, .seg-pill:hover, .bnav-btn:hover { transform: none !important; }
 }
+
+/* ---------- 6. Lead-designer elevation (Sounds lead + clean collapse) ---- */
+/* Nature Sounds stay the unmistakable lead of the Sounds tab: flush header,
+   high-contrast subtitle, 44px category pills that scroll (never squeeze). */
+#sec-sounds > #natureSoundsHeader { margin: 0; }
+#sec-sounds .ns-header-subtitle { color: #3f4c63; font-weight: 600; }
+#sec-sounds .segmented-pills-bar > .seg-pill { min-height: 44px; padding-inline: 14px; }
+#sec-sounds .segmented-pills-bar > .seg-pill.active { box-shadow: 0 2px 10px rgba(37, 99, 235, 0.16); }
+/* Clean collapse: a collapsed 3D Spatial is one slim header row, not a tall
+   empty card. The mount carries aria-expanded (single setter in app.js), so
+   compactness follows the same source of truth as visibility/inertness. */
+#sec-sounds > #dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium {
+  padding: 10px 14px !important;
+  margin: 4px 0 !important;
+}
+#sec-sounds > #dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium > div:first-child {
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+}
+#dfPillar5SpatialMount[aria-expanded="false"] { scroll-margin-bottom: 140px; }
+/* Collapsed header becomes ONE row: eyebrow + live badge yield, title
+   truncates cleanly, and the 44px toggle sits beside it (not stacked). */
+#sec-sounds > #dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium > div:first-child > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap !important;
+}
+#sec-sounds > #dfPillar5SpatialMount[aria-expanded="false"] #dfHrtfLiveStatusBadge { display: none !important; }
+#sec-sounds > #dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium > div:first-child > div:first-child > div:first-child { display: none; }
+#sec-sounds > #dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium h2 {
+  font-size: 15px !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sec-sounds > #dfPillar5SpatialMount[aria-expanded="false"] #dfSpatialCollapseToggle { margin-top: 0 !important; flex: none; }
+/* Expanded Spatial sub-tabs: one horizontally scrolling row of 44px tabs. */
+#dfPillar5SpatialMount .df-spatial-body > div:first-child > button { min-height: 44px; }
+/* Sound-tile volume sliders: keep the thin track, grow the touch area. */
+#soundsGridBox input[type="range"] { min-height: 44px; margin: 0; }
+/* 120Hz smoothness: kill the double-tap-zoom delay and grey flash on taps;
+   motion elsewhere stays transform/opacity only (see section 4). */
+button, a, [role="button"], .seg-pill, .bnav-btn, .studio-card {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.bnav-btn, .seg-pill { transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s linear, background-color 0.12s linear, color 0.12s linear; }
+/* Studio drawer descriptions/chevron on near-black: AA on #121212. */
+#zenStudioDrawerSheet .studio-card > div > div:last-child { color: #b8bfca; }

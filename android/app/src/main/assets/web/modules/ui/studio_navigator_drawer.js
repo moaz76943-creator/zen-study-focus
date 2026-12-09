@@ -102,6 +102,8 @@
         bodyEl.textContent = "";
         if (typeof buildBody === "function") buildBody(bodyEl);
         ov.classList.add("open");
+        // Keyboard/switch users land inside the surface they just opened.
+        try { const cb = document.getElementById("dfStudioLauncherClose"); if (cb && typeof cb.focus === "function") cb.focus(); } catch (e) { /* fake-DOM safe */ }
     }
 
     function notify(message) {
@@ -680,7 +682,7 @@
             let itemsHtml = "";
             studiosList.forEach(s => {
                 const label = studioIsAr() ? s.name : s.nameEn;
-                itemsHtml += '<button type="button" class="studio-card interactive-action" data-studio="' + s.id + '" aria-label="' + (studioIsAr() ? s.name : s.nameEn) + '" style="display: flex; align-items: center; gap: 14px; background: #121212; border: 1px solid #222; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; width: 100%; text-align: start; font: inherit; color: inherit;"><span style="font-size: 1.6rem;" aria-hidden="true">' + s.icon + '</span><div style="flex: 1;"><div style="font-weight: 600; font-size: 0.98rem;">' + label + '</div><div style="font-size: 0.8rem; color: #888;">' + s.desc + '</div></div><span style="color: #555; font-size: 1.1rem;">›</span></button>';
+                itemsHtml += '<button type="button" class="studio-card interactive-action" data-studio="' + s.id + '" aria-label="' + (studioIsAr() ? s.name : s.nameEn) + '" style="display: flex; align-items: center; gap: 14px; background: #121212; border: 1px solid #222; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; width: 100%; text-align: start; font: inherit; color: inherit;"><span style="font-size: 1.6rem;" aria-hidden="true">' + s.icon + '</span><div style="flex: 1;"><div style="font-weight: 600; font-size: 0.98rem;">' + label + '</div><div style="font-size: 0.8rem; color: #b8bfca;">' + s.desc + '</div></div><span style="color: #9aa3ad; font-size: 1.1rem;" aria-hidden="true">›</span></button>';
             });
 
             const drawerTitle = studioIsAr() ? "✨ استوديوهات DEEP FOCUS" : "✨ DEEP FOCUS Studios";
@@ -717,22 +719,31 @@
             this.isOpen = true;
             const pill = document.getElementById("zenStudioTriggerPill");
             if (pill) pill.setAttribute("aria-expanded", "true");
+            // Move focus into the drawer so keyboard/switch users start at the
+            // close control instead of tabbing from behind the overlay.
+            try { const cb = document.getElementById("zenCloseDrawerBtn"); if (cb && typeof cb.focus === "function") cb.focus(); } catch (e) { /* fake-DOM safe */ }
             if (typeof navigator !== "undefined" && navigator.vibrate) try { ((navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) ? navigator.vibrate(20) : false); } catch (e) {}
         },
 
-        closeDrawer: function () {
+        closeDrawer: function (returnFocus) {
             const overlay = document.getElementById("zenStudioDrawerOverlay");
             if (!overlay) return;
+            // If focus is about to be hidden with the sheet, hand it back to
+            // the pill (unless a studio is opening next and takes focus itself).
+            const focusInside = typeof document !== "undefined" && document.activeElement && typeof overlay.contains === "function" && overlay.contains(document.activeElement);
             overlay.style.opacity = "0";
             setTimeout(() => { overlay.style.display = "none"; }, 250);
             this.isOpen = false;
             const pill = document.getElementById("zenStudioTriggerPill");
             if (pill) pill.setAttribute("aria-expanded", "false");
+            if (returnFocus !== false && focusInside && pill && typeof pill.focus === "function") {
+                try { pill.focus(); } catch (e) { /* fake-DOM safe */ }
+            }
         },
 
         launchStudio: function (studioId) {
             console.log("[StudioNavigator] Launching studio:", studioId);
-            this.closeDrawer();
+            this.closeDrawer(false);
             if (typeof navigator !== "undefined" && navigator.vibrate) try { ((navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) ? navigator.vibrate(25) : false); } catch (e) {}
 
             const id = String(studioId || '');
