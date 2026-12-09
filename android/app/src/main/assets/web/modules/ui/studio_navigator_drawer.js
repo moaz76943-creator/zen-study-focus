@@ -484,6 +484,11 @@
             return false;
         }
         try {
+            // Never stack surfaces: a previous launcher card (or a studio that
+            // opened its own modal) must close before the next one opens, or
+            // the old card stays visible behind the new one (audit: i18n
+            // picker stacked over a stale launcher modal).
+            close();
             launcher();
             return true;
         } catch (e) {
@@ -495,12 +500,13 @@
         }
     }
 
-    // Close on Escape
+    // Close on Escape (launcher modal AND studio drawer)
     if (typeof document !== "undefined") {
         document.addEventListener("keydown", function (event) {
             if (event && event.key === "Escape") {
                 const ov = document.getElementById(MODAL_ID);
                 if (ov && ov.classList.contains("open")) close();
+                else if (typeof StudioNavigatorDrawer !== "undefined" && StudioNavigatorDrawer.isOpen) StudioNavigatorDrawer.closeDrawer();
             }
         });
     }
@@ -548,6 +554,8 @@
             pill.id = "zenStudioTriggerPill";
             pill.className = "interactive-action";
             pill.setAttribute("aria-label", (document.documentElement.lang || "").toLowerCase().indexOf("ar") === 0 ? "فتح لوحة الاستوديوهات والأدوات" : "Open studios and tools panel");
+            pill.setAttribute("aria-haspopup", "dialog");
+            pill.setAttribute("aria-expanded", "false");
             pill.style.position = "fixed";
             // Docked to the bottom-right corner above the bottom nav capsule: never covers the FAB (left) or the centred nav tabs.
             // Use calibrator CSS variable --df-studios-pill-bottom (single owner: SovereignInsetsCalibrator).
@@ -672,11 +680,11 @@
             let itemsHtml = "";
             studiosList.forEach(s => {
                 const label = studioIsAr() ? s.name : s.nameEn;
-                itemsHtml += '<div class="studio-card interactive-action" data-studio="' + s.id + '" style="display: flex; align-items: center; gap: 14px; background: #121212; border: 1px solid #222; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;"><span style="font-size: 1.6rem;">' + s.icon + '</span><div style="flex: 1;"><div style="font-weight: 600; font-size: 0.98rem;">' + label + '</div><div style="font-size: 0.8rem; color: #888;">' + s.desc + '</div></div><span style="color: #555; font-size: 1.1rem;">›</span></div>';
+                itemsHtml += '<button type="button" class="studio-card interactive-action" data-studio="' + s.id + '" aria-label="' + (studioIsAr() ? s.name : s.nameEn) + '" style="display: flex; align-items: center; gap: 14px; background: #121212; border: 1px solid #222; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; width: 100%; text-align: start; font: inherit; color: inherit;"><span style="font-size: 1.6rem;" aria-hidden="true">' + s.icon + '</span><div style="flex: 1;"><div style="font-weight: 600; font-size: 0.98rem;">' + label + '</div><div style="font-size: 0.8rem; color: #888;">' + s.desc + '</div></div><span style="color: #555; font-size: 1.1rem;">›</span></button>';
             });
 
             const drawerTitle = studioIsAr() ? "✨ استوديوهات DEEP FOCUS" : "✨ DEEP FOCUS Studios";
-            sheet.innerHTML = '<div style="width: 40px; height: 4px; background: #333; border-radius: 2px; margin: 0 auto 18px;"></div><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;"><h3 style="margin: 0; font-size: 1.2rem;">' + drawerTitle + '</h3><button id="zenCloseDrawerBtn" style="background: transparent; border: none; color: #888; font-size: 1.2rem; cursor: pointer;">✕</button></div><div>' + itemsHtml + '</div>';
+            sheet.innerHTML = '<div style="width: 40px; height: 4px; background: #333; border-radius: 2px; margin: 0 auto 18px;"></div><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;"><h3 style="margin: 0; font-size: 1.2rem;">' + drawerTitle + '</h3><button id="zenCloseDrawerBtn" type="button" aria-label="Close studios panel" style="background: transparent; border: none; color: #ccc; font-size: 1.2rem; cursor: pointer; min-width: 44px; min-height: 44px;">✕</button></div><div>' + itemsHtml + '</div>';
 
             overlay.appendChild(sheet);
             document.body.appendChild(overlay);
@@ -707,6 +715,8 @@
             overlay.style.display = "block";
             setTimeout(() => { overlay.style.opacity = "1"; }, 10);
             this.isOpen = true;
+            const pill = document.getElementById("zenStudioTriggerPill");
+            if (pill) pill.setAttribute("aria-expanded", "true");
             if (typeof navigator !== "undefined" && navigator.vibrate) try { ((navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) ? navigator.vibrate(20) : false); } catch (e) {}
         },
 
@@ -716,6 +726,8 @@
             overlay.style.opacity = "0";
             setTimeout(() => { overlay.style.display = "none"; }, 250);
             this.isOpen = false;
+            const pill = document.getElementById("zenStudioTriggerPill");
+            if (pill) pill.setAttribute("aria-expanded", "false");
         },
 
         launchStudio: function (studioId) {

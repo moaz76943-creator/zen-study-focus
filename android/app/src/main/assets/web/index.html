@@ -1854,6 +1854,39 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   <link rel="stylesheet" href="styles/df_polish_v25.css">
   <link rel="stylesheet" href="styles/df_polish_v26.css">
   <link rel="stylesheet" href="styles/df_polish_v27.css">
+  <link rel="stylesheet" href="styles/df_polish_v28.css">
+<style id="android15-systembars-final-guard">
+  /* Final guard (loaded last, wins over earlier dock rules): on Android 15 the
+     native parent padding in MainActivity (WindowInsetsCompat.Type.systemBars()
+     union) already ends the WebView viewport above the status bar and the
+     3-button nav bar, so every fixed dock layer below is anchored to that safe
+     content edge via the calibrator variables ONLY -- never env(safe-area-inset-*),
+     which would re-add the bars the native side just removed. */
+  html {
+    scroll-padding-top: calc(12px + var(--df-safe-top, 0px));
+    scroll-padding-bottom: var(--df-inflow-bottom, 380px);
+  }
+  .bottom-nav-capsule {
+    bottom: var(--df-dock-bottom, 12px) !important;
+  }
+  #zenStudioTriggerPill {
+    bottom: var(--df-studios-pill-bottom, 76px) !important;
+    /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap) on
+       narrow screens: the inline 220px min-width forced the pill over the FAB /
+       scratchpad trigger on 320-360px devices. */
+    min-width: 0 !important;
+    max-width: min(320px, calc(100vw - 90px)) !important;
+  }
+  .floating-plus-fab {
+    bottom: var(--df-fab-bottom, 132px) !important;
+  }
+  /* Nested sections each carrying the full inflow reserve stacked empty bands
+     and pushed the last card's scroll target under the dock; the reserve belongs
+     to <main>/body exactly once. */
+  main .tab-content, main .tab-panel, main .view-section, main section[id*="view"] {
+    padding-bottom: 0 !important;
+  }
+</style>
 </head>
 <body>
 
