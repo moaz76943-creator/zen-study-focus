@@ -492,7 +492,7 @@
   "Tue": "Bin",
   "Tue {0}-{1}-{2}": "Bin {0}-{1}-{2}",
   "Type": "Uhlobo",
-  "Type LaTeX or formula (e.g. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...": "Type LaTeX or formula (e.g. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...",
+  "Type LaTeX or formula (e.g. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...": "Chwetheza i-LaTeX okanye ifomyula (umz. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...",
   "Type your answer": "Bhala impendulo yakho",
   "Type your plain explanation above. The live jargon detector will flag complex academic terms in real time.": "Bhala inkcazelo yakho elula apha ngasentla. Isixhobo sokubona ijagoni siya kuphawula amagama aqatha ezifundo ngexesha lokwenyani.",
   "Undo": "Ndulula",

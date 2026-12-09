@@ -7440,7 +7440,7 @@ const VocabUIController = (function() {
       }
 
       const transCol = document.createElement('div');
-      transCol.style.cssText = 'flex:1;border-right:1px solid #f1f5f9;padding-right:12px;direction:rtl;text-align:right;';
+      transCol.style.cssText = 'flex:1;border-inline-end:1px solid #f1f5f9;padding-inline-end:12px;text-align:start;';
       const transInner = document.createElement('div');
       transInner.style.cssText = 'display:flex;align-items:center;gap:6px;margin-bottom:4px;';
       const colorDot = document.createElement('span');
@@ -7860,7 +7860,7 @@ const FlashQuizEngine = (function() {
 
     const answerInner = document.createElement('div');
     answerInner.id = 'df-quiz-answer-inner';
-    answerInner.style.cssText = 'background:#0284c715;border:1px solid #0284c740;border-radius:18px;padding:16px;direction:rtl;text-align:right;';
+    answerInner.style.cssText = 'background:#0284c715;border:1px solid #0284c740;border-radius:18px;padding:16px;text-align:start;';
 
     const transTxtEl = document.createElement('div');
     transTxtEl.id = 'df-quiz-trans-txt';
