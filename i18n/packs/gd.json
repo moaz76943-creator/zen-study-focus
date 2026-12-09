@@ -492,7 +492,7 @@
   "Tue": "Màirt",
   "Tue {0}-{1}-{2}": "Màirt {0}-{1}-{2}",
   "Type": "Seòrsa",
-  "Type LaTeX or formula (e.g. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...": "Type LaTeX or formula (e.g. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...",
+  "Type LaTeX or formula (e.g. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...": "Sgrìobh LaTeX no foirmle (m.e. x = \\frac{-b \\pm \\sqrt{b^{0} - {1}ac}}{{2}a})...",
   "Type your answer": "Taip am freagairt agad",
   "Type your plain explanation above. The live jargon detector will flag complex academic terms in real time.": "Taip do mhìneachadh sìmplidh gu h-àrd. Comharraichidh an lorgair beò faclan acadaimigeach toinnte ann am fìor-ùine.",
   "Undo": "Neo-dhèan",

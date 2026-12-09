@@ -1,0 +1,398 @@
+{
+ "_comment": "Reviewed identical-to-English allowances for the 100-locale audit. universal: keys allowed untranslated in every pack. packs/core20: per-language keys whose English spelling is the correct native word (cognate/loanword) in that language. Anything else identical to English fails test/comprehensive_100_locale.test.js.",
+ "universal": [
+  "📥 TXT",
+  "{0} WPM",
+  "{0}Hz AMOLED",
+  "min"
+ ],
+ "core20Universal": [
+  "ui_120fps_engine"
+ ],
+ "packs": {
+  "af": [
+   "Filters",
+   "Medium",
+   "November {0}",
+   "Sport",
+   "Sport: {0} min",
+   "Status",
+   "Stop",
+   "Timer",
+   "Water {0}/{1}",
+   "⏹ Stop",
+   "✏️ Pen",
+   "🔉 Volume"
+  ],
+  "az": [
+   "Status",
+   "Zen Study Suite"
+  ],
+  "bs": [
+   "Filter",
+   "Original",
+   "Sport",
+   "Sport: {0} min",
+   "Status"
+  ],
+  "ca": [
+   "Intervals {0}/{1}",
+   "Notes",
+   "Original",
+   "Sessions",
+   "Total",
+   "subvocal"
+  ],
+  "co": [
+   "Flashcards",
+   "Sport",
+   "Sport: {0} min",
+   "Timer"
+  ],
+  "cs": [
+   "Sport",
+   "Sport: {0} min"
+  ],
+  "cy": [
+   "Tag"
+  ],
+  "da": [
+   "Flashcards",
+   "Multiple choice",
+   "Note #{0}",
+   "November {0}",
+   "Original",
+   "Sport",
+   "Sport: {0} min",
+   "Start",
+   "Status",
+   "Stop",
+   "Term → Definition",
+   "Timer",
+   "Type",
+   "regression",
+   "⏹ Stop",
+   "✏️ Pen",
+   "✨ Mix"
+  ],
+  "de": [
+   "Deep Work",
+   "November {0}",
+   "Original",
+   "Sport",
+   "Start",
+   "Status",
+   "Timer",
+   "✨ Studios"
+  ],
+  "es": [
+   "Original",
+   "Total",
+   "subvocal"
+  ],
+  "et": [
+   "November {0}",
+   "Sport",
+   "Sport: {0} min"
+  ],
+  "fil": [
+   "Analytics",
+   "Checklist",
+   "Custom ⚡",
+   "Deck",
+   "Focus · min",
+   "Heading",
+   "Preview",
+   "Status",
+   "Tag",
+   "Timer",
+   "Zen Sanctuary",
+   "Zen Study Suite",
+   "peripheral",
+   "subvocal",
+   "🎯 Target:",
+   "🔉 Volume",
+   "🔖 Bookmark",
+   "🖍️ Highlighter"
+  ],
+  "fr": [
+   "Date",
+   "Description",
+   "Minutes ({0}-{1})",
+   "Nature",
+   "Notes",
+   "Original",
+   "Sport",
+   "Total",
+   "Type",
+   "fixation",
+   "lexical",
+   "minutes",
+   "subvocal",
+   "✨ Studios",
+   "🔉 Volume"
+  ],
+  "fy": [
+   "Sport",
+   "Sport: {0} min",
+   "Timer"
+  ],
+  "ga": [
+   "Stop",
+   "⏹ Stop"
+  ],
+  "gd": [
+   "Tag"
+  ],
+  "gl": [
+   "Total",
+   "subvocal",
+   "🔉 Volume"
+  ],
+  "ha": [
+   "✨ Studios"
+  ],
+  "haw": [
+   "Nature"
+  ],
+  "hmn": [
+   "Timer"
+  ],
+  "hr": [
+   "Sport",
+   "Sport: {0} min"
+  ],
+  "hu": [
+   "November {0}",
+   "Sport"
+  ],
+  "id": [
+   "Edit",
+   "Filter",
+   "November {0}",
+   "Status",
+   "Tag",
+   "Timer",
+   "Total",
+   "🎯 Target:",
+   "🔉 Volume"
+  ],
+  "ig": [
+   "Timer"
+  ],
+  "is": [
+   "Sun",
+   "Sun {0}-{1}-{2}"
+  ],
+  "it": [
+   "Sport",
+   "Sport: {0} min",
+   "Timer",
+   "✨ Mix",
+   "🔉 Volume"
+  ],
+  "jv": [
+   "Reset",
+   "Timer",
+   "🎯 Target:"
+  ],
+  "ka": [
+   "Zen Study Suite"
+  ],
+  "kk": [
+   "Zen Study Suite"
+  ],
+  "kn": [
+   "Zen Study Suite"
+  ],
+  "la": [
+   "Medium",
+   "Status"
+  ],
+  "lv": [
+   "Progress"
+  ],
+  "ml": [
+   "Zen Study Suite"
+  ],
+  "ms": [
+   "Edit",
+   "Import",
+   "November {0}",
+   "Status",
+   "Tag",
+   "Zen Sanctuary",
+   "Zen Study Suite",
+   "✏️ Pen"
+  ],
+  "mt": [
+   "Flashcards",
+   "Preview",
+   "Progress",
+   "Settings",
+   "Sport",
+   "Sport: {0} min",
+   "Status",
+   "Studio Suite",
+   "Tag",
+   "Timer",
+   "Total",
+   "Workout",
+   "Workout {0}/{1}",
+   "Zen Study Suite",
+   "✨ Mix",
+   "✨ Studios",
+   "🔖 Bookmark",
+   "🖍️ Highlighter"
+  ],
+  "nl": [
+   "Checklist",
+   "Deep work {0}/{1}",
+   "Filters",
+   "Flashcards",
+   "Focus · min",
+   "Sets",
+   "Sport",
+   "Sport: {0} min",
+   "Start",
+   "Status",
+   "Timer",
+   "Type",
+   "Water {0}/{1}",
+   "✏️ Pen",
+   "🔉 Volume"
+  ],
+  "no": [
+   "Flashcards",
+   "November {0}",
+   "Original",
+   "Sport",
+   "Sport: {0} min",
+   "Start",
+   "Status",
+   "Type"
+  ],
+  "ny": [
+   "Timer"
+  ],
+  "pl": [
+   "Reset",
+   "Sport",
+   "Sport: {0} min",
+   "Start",
+   "Status",
+   "Tag",
+   "Timer"
+  ],
+  "pt": [
+   "Original",
+   "Status",
+   "Total",
+   "lexical",
+   "subvocal",
+   "🔉 Volume"
+  ],
+  "ro": [
+   "Calendar",
+   "Original",
+   "Sport",
+   "Sport: {0} min",
+   "Start",
+   "Total",
+   "lexical"
+  ],
+  "rw": [
+   "Timer"
+  ],
+  "sk": [
+   "November {0}",
+   "✨ Mix"
+  ],
+  "sl": [
+   "November {0}"
+  ],
+  "sm": [
+   "Zen Study Suite",
+   "🎧 {0}D Spatial & {1}Hz",
+   "🎧 {0}D Spatial & {1}Hz ↗"
+  ],
+  "sn": [
+   "Timer"
+  ],
+  "so": [
+   "Timer"
+  ],
+  "sq": [
+   "Sport",
+   "Sport: {0} min"
+  ],
+  "st": [
+   "Timer"
+  ],
+  "su": [
+   "Reset",
+   "Status",
+   "Tag",
+   "Timer",
+   "Total",
+   "🎯 Target:",
+   "🔉 Volume"
+  ],
+  "sv": [
+   "Flashcards",
+   "November {0}",
+   "Original",
+   "Period",
+   "Sport",
+   "Sport: {0} min",
+   "Status",
+   "Term → Definition",
+   "Timer",
+   "regression"
+  ],
+  "tk": [
+   "Sport",
+   "Sport: {0} min"
+  ],
+  "uz": [
+   "Import",
+   "Sport",
+   "Zen Study Suite"
+  ],
+  "xh": [
+   "🎧 {0}D Spatial & {1}Hz",
+   "🎧 {0}D Spatial & {1}Hz ↗"
+  ]
+ },
+ "core20": {
+  "de": [
+   "pause",
+   "studios",
+   "ui_zen_sanctuary_heatmap"
+  ],
+  "fr": [
+   "pause",
+   "studios",
+   "minutes",
+   "soundVolume",
+   "ui_zen_sanctuary_heatmap",
+   "ui_recorded_min_7d",
+   "phCustomMins"
+  ],
+  "id": [
+   "soundVolume"
+  ],
+  "it": [
+   "soundVolume"
+  ],
+  "nl": [
+   "start",
+   "soundVolume",
+   "ui_syllabus",
+   "ui_sets"
+  ],
+  "pt": [
+   "soundVolume"
+  ]
+ }
+}

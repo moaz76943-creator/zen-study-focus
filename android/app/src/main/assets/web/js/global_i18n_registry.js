@@ -269,7 +269,7 @@
   },
   {
     code: "kk",
-    name: "Қазақ тілі",
+    name: "Қазақ",
     isRtl: false
   },
   {
@@ -354,7 +354,7 @@
   },
   {
     code: "uz",
-    name: "O‘zbek",
+    name: "Oʻzbek",
     isRtl: false
   },
   {
@@ -509,7 +509,7 @@
   },
   {
     code: "tk",
-    name: "Türkmençe",
+    name: "Türkmen",
     isRtl: false
   },
   {
