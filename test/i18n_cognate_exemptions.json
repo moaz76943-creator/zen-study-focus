@@ -60,7 +60,6 @@
    "Flashcards",
    "Multiple choice",
    "Note #{0}",
-   "November {0}",
    "Original",
    "Sport",
    "Sport: {0} min",
@@ -91,7 +90,6 @@
    "subvocal"
   ],
   "et": [
-   "November {0}",
    "Sport",
    "Sport: {0} min"
   ],
@@ -163,7 +161,6 @@
    "Sport: {0} min"
   ],
   "hu": [
-   "November {0}",
    "Sport"
   ],
   "id": [
@@ -264,7 +261,6 @@
   ],
   "no": [
    "Flashcards",
-   "November {0}",
    "Original",
    "Sport",
    "Sport: {0} min",
@@ -305,12 +301,9 @@
    "Timer"
   ],
   "sk": [
-   "November {0}",
    "✨ Mix"
   ],
-  "sl": [
-   "November {0}"
-  ],
+  "sl": [],
   "sm": [
    "Zen Study Suite",
    "🎧 {0}D Spatial & {1}Hz",
@@ -340,7 +333,6 @@
   ],
   "sv": [
    "Flashcards",
-   "November {0}",
    "Original",
    "Period",
    "Sport",
