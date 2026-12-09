@@ -443,6 +443,15 @@
               // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
               // shifts up when IME opens OR when viewport compression requires it.
               var studiosPillBottom = capsuleHeight + 20 + totalFloatingStackShift;
+              // Hard cap: the floating stack must never leave the (already native-padded)
+              // viewport or float over the topmost card on short/landscape/split-screen
+              // viewports. FAB top = studiosPillBottom + 56 (gap+FAB offset) + 54 (FAB
+              // height); keep it at least 12px inside the viewport bottom edge. The
+              // stack may compress toward base position but never below it.
+              if (actualViewportHeight > 0) {
+                var maxStudiosPillBottom = Math.max(capsuleHeight + 20, actualViewportHeight - 122);
+                if (studiosPillBottom > maxStudiosPillBottom) studiosPillBottom = maxStudiosPillBottom;
+              }
               root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
 
               // FAB position: above Studios pill with 8px gap.
