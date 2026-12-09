@@ -20,6 +20,7 @@
     },
 
     playBrownNoise: function() {
+      if (typeof document !== 'undefined' && document.hidden) return; // zero-autoplay: never start/resume into a hidden tab
       if (!audioCore.isGestureReceived()) {
         console.warn('[DSP] Brown noise blocked: user interaction required');
         return;
@@ -42,6 +43,7 @@
     },
 
     playPinkNoise: function() {
+      if (typeof document !== 'undefined' && document.hidden) return; // zero-autoplay: never start/resume into a hidden tab
       if (!audioCore.isGestureReceived()) return;
       const ctx = this.getCtx();
       if (!ctx) return;
@@ -57,6 +59,7 @@
     },
 
     playWhiteNoise: function() {
+      if (typeof document !== 'undefined' && document.hidden) return; // zero-autoplay: never start/resume into a hidden tab
       if (!audioCore.isGestureReceived()) return;
       const ctx = this.getCtx();
       if (!ctx) return;

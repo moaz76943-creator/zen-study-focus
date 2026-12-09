@@ -54,8 +54,10 @@
         // Context not yet available (no user gesture) - caller must handle
         return false;
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+      // Zero-autoplay: resume only on explicit gesture into a visible tab.
+      if (this.ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)
+          && (!audioCore || typeof audioCore.isGestureReceived !== 'function' || audioCore.isGestureReceived())) {
+        try { const rp = this.ctx.resume(); if (rp && rp.catch) rp.catch(() => {}); } catch (_) {}
       }
       return true;
     }

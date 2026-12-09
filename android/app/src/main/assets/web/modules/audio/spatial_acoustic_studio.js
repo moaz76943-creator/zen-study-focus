@@ -253,6 +253,9 @@
   }
 
     startPreset(presetName = 'pink_noise') {
+      if (typeof document !== 'undefined' && document.hidden) {
+        return { preset: this.activePreset, isPlaying: false, reason: 'document_hidden' };
+      }
       if (!audioCore || !audioCore.isGestureReceived()) {
         return { preset: this.activePreset, isPlaying: false, reason: 'user_gesture_required' };
       }

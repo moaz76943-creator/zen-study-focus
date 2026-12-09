@@ -240,6 +240,10 @@
   }
 
   function resumeContext() {
+    // Zero-autoplay: a resume funnel must never resurrect audio into a hidden
+    // tab, whatever the caller (gesture unlock, guarded start, createVoice).
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!gestureReceived) return;
     if (sharedContext && sharedContext.state === 'suspended') {
       sharedContext.resume().catch(() => {});
     }
@@ -605,7 +609,15 @@
         // Defer disconnect until fade completes via onended — disconnecting immediately
         // would cut off the scheduled fade ramp and produce a click.
         // Also disconnect any shapers that were inserted.
-        source.onended = () => {
+        // CHAIN any previous onended (the guarded-source wrapper installed one
+        // at start() to untrack the source): overwriting it leaked the source
+        // in rawActiveSources forever, so every later Stop re-stopped dead
+        // nodes and the registry grew without bound.
+        const prevVoiceOnEnded = source.onended;
+        source.onended = (ev) => {
+          rawActiveSources.delete({ node: source });
+          rawActiveSources.forEach(e => { if (e.node === source) rawActiveSources.delete(e); });
+          if (prevVoiceOnEnded) { try { prevVoiceOnEnded.call(source, ev); } catch (_) {} }
           try { source.disconnect(); } catch (_) {}
           if (shapers && shapers.length) {
             shapers.forEach(s => { try { s.disconnect(); } catch (_) {} });

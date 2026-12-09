@@ -386,6 +386,7 @@
     // (mixAmbient) are all valid — only a stop invalidates in-flight builds.
     const gen = S.noiseGeneration || 0;
     buildLoopBuffer(ctx, srcKey).then(function (buffer) {
+      if (typeof document !== 'undefined' && document.hidden) return; // tab hid during load: stay silent
       if (gen !== (S.noiseGeneration || 0)) return; // stale request (stop happened)
       if (!buffer) return;
       // Use AudioCore's createVoice for consistent gain staging, DC blocking, and master connection.
@@ -445,6 +446,7 @@
       // scheduled attack, but the bell itself must not cancel ambient builds.
       const gen = S.noiseGeneration || 0;
       buildLoopBuffer(ctx, 'cue').then(function (buffer) {
+        if (typeof document !== 'undefined' && document.hidden) return; // tab hid during load: stay silent
         if (gen !== (S.noiseGeneration || 0)) return;
         if (!buffer) return;
         const source = ctx.createBufferSource();

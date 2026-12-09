@@ -44,3 +44,24 @@ Verification
 - node test_audio_analysis_fixed.mjs — PASS
 - node tools/run_tests.mjs — 519/519 passed, 0 failed, 0 known-failing
 - node --check on all modified JS — PASS
+
+ADDENDUM 2026-12-09 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Residual hiss vectors the 2026-12-08 pass left in app.js are now eliminated:
+(1) every executable `ctx.destination` fallback in app.js removed (23 sites +
+    dfGetSafeMasterDestination parallel compressor chain): fail-silent on the
+    shared AudioCore master chain; the sole remaining destination connect in
+    production is AudioCore's analyser terminus. Guarded by
+    test/audio_no_destination_bypass.test.js.
+(2) dfStartGuardedRawLoop now assigns purifyBufferForLoop's returned buffer
+    (previously discarded -> raw loops stayed unpurified).
+(3) AudioCore.resumeContext gated on gesture + visible tab; createVoice stop
+    chains the guarded-source onended (source registry no longer leaks).
+(4) window.audioContext-dependent engines (brainwave, exam cue, zen bowl,
+    breathing chime, SovereignAudioGuardian, prewarmer) resolve the shared
+    AudioCore context with hidden/gesture gates and fail silent.
+(5) Hidden-tab rechecks in dsp.js, spatial_acoustic_studio, sanctuary engine,
+    and sovereign_ambient_dsp buffer-ready callbacks.
+.ogg re-measured 2026-12-09: all 9 loops DC <= 8.1e-05, loop jump <= 0.0204,
+peaks <= 0.857 — no re-encode needed.
+Also fixed pre-existing df_polish_v28 audit failure (v28.css was never linked).
+Verification: node tools/run_tests.mjs -> tests: 525 passed: 525 failed: 0.
