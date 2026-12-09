@@ -5742,6 +5742,32 @@ function generateNoiseBuffer(ctx, color, durationSec = 5.0) {
   return buffer;
 }
 
+// Registry of raw (non-AudioCore-voice) loop sources started by the legacy
+// dfSynthesize*/dfGenerate* procedural generators. Those sources are returned
+// to callers only as an unconnected filter {output,type} — the source itself
+// was unstoppable, so once started it hissed forever. Every raw start now
+// goes through dfStartGuardedRawLoop: hidden-tab refusal, loop purification
+// (DC removal + peak normalize + seamless crossfade) via AudioCore when
+// present, and registration here so stopAllAudio() can kill it instantly.
+const dfRawLoopSources = new Set();
+function dfStartGuardedRawLoop(ctx, src) {
+  try {
+    if (!src || typeof src.start !== 'function') return false;
+    if (typeof document !== 'undefined' && document.hidden) return false;
+    if (src.loop && src.buffer && typeof window !== 'undefined' && window.AudioCore && window.AudioCore.purifyBufferForLoop) {
+      try { window.AudioCore.purifyBufferForLoop(ctx, src.buffer); } catch (_) {}
+    }
+    dfRawLoopSources.add(src);
+    const prevOnEnded = src.onended;
+    src.onended = function(ev) {
+      dfRawLoopSources.delete(src);
+      if (typeof prevOnEnded === 'function') { try { prevOnEnded.call(src, ev); } catch (_) {} }
+    };
+    src.start();
+    return true;
+  } catch (_) { return false; }
+}
+
 function createNoiseSource(ctx, color, gainValue = 0.25) {
   const buffer = generateNoiseBuffer(ctx, color);
   // Use AudioCore's voice management for consistent behavior
@@ -5789,6 +5815,13 @@ function createNoiseSource(ctx, color, gainValue = 0.25) {
     activeNoiseSources.delete(noiseSource);
     return originalStop(...args);
   };
+  // The fallback previously built+connected the source but NEVER started it
+  // (silent nature sounds whenever AudioCore.createVoice was unavailable).
+  // Start it — but never while the tab is hidden (zero-autoplay invariant).
+  // Callers must NOT call source.start() again (real browsers throw).
+  if (!(typeof document !== 'undefined' && document.hidden)) {
+    try { source.start(); } catch (_) {}
+  }
   return noiseSource;
 }
 
@@ -5833,14 +5866,18 @@ function dfTriggerTibetanSingingBell(vol = 0.65) {
           }
         }, 1, { crossfade: false });
         if (buffer) {
-          const voice = window.AudioCore.createVoice(buffer, false);
+          // Route through bellFilter -> masterBellGain (previously the voices
+          // bypassed both straight into the master, so the filter sweep and
+          // master bell envelope did nothing). createVoice ALREADY calls
+          // source.start() — a second start() threw InvalidStateError in real
+          // browsers, aborting the remaining partials. Never re-start.
+          const voice = window.AudioCore.createVoice(buffer, false, undefined, [bellFilter]);
           if (voice) {
             const startTime = now;
             voice.gain.gain.cancelScheduledValues(startTime);
             voice.gain.gain.setValueAtTime(0.0001, startTime);
             voice.gain.gain.linearRampToValueAtTime(p.amp, startTime + 0.02);
             voice.gain.gain.exponentialRampToValueAtTime(0.0001, startTime + p.decay);
-            voice.source.start(startTime);
             voice.source.stop(startTime + p.decay + 0.08);
           }
         }
@@ -6200,6 +6237,20 @@ function stopAllAudio() {
     if (window.SovereignBinauralAlpha && typeof window.SovereignBinauralAlpha.stop === "function") { try { window.SovereignBinauralAlpha.stop(); } catch (_) {} }
     if (window.activeAcousticStudio && typeof window.activeAcousticStudio.stop === "function") { try { window.activeAcousticStudio.stop(); } catch (_) {} }
     if (window.NaturalSoundscapeSanctuary && typeof window.NaturalSoundscapeSanctuary.stopAll === "function") { try { window.NaturalSoundscapeSanctuary.stopAll(); } catch (_) {} }
+    // Raw procedural loops (dfSynthesize*/dfGenerate* family + dfWindBreeze):
+    // their sources are not AudioCore voices, so stopAllVoices cannot reach
+    // them — drain the registry or they hiss on after Stop.
+    try {
+      dfRawLoopSources.forEach(function(rawSrc) {
+        try { rawSrc.stop(); } catch (_) {}
+        try { rawSrc.disconnect(); } catch (_) {}
+      });
+      dfRawLoopSources.clear();
+    } catch (_) {}
+    if (window.dfWindBreeze && typeof window.dfWindBreeze.stopBreeze === "function") { try { window.dfWindBreeze.stopBreeze(); } catch (_) {} }
+    // HTMLAudio nature channels (nature_audio_guard) live outside the Web
+    // Audio graph — pause them or .ogg loops keep playing after Stop.
+    if (window.ZenNatureAudio && typeof window.ZenNatureAudio.stopAllSoundChannels === "function") { try { window.ZenNatureAudio.stopAllSoundChannels(); } catch (_) {} }
   }
   renderSoundsStudio();
 }
@@ -22090,7 +22141,6 @@ window.dfSynthesizeTatamiRainAcoustics = function(ctx) {
   noiseSource.source.connect(noiseSource.dcBlock);
   noiseSource.dcBlock.connect(noiseSource.gain);
   noiseSource.gain.connect(lpf);
-  noiseSource.source.start();
   return { output: lpf, pattern: "CONTINUOUS_SOFT_TATAMI", noiseSource: noiseSource };
 };
 
@@ -22166,7 +22216,6 @@ window.dfSynthesizeSaunaSteamHearthAcoustics = function(ctx) {
   noiseSource.source.connect(noiseSource.dcBlock);
   noiseSource.dcBlock.connect(noiseSource.gain);
   noiseSource.gain.connect(hpf);
-  noiseSource.source.start();
   
   const masterGain = ctx.createGain();
   masterGain.gain.value = 0.3;
@@ -22233,7 +22282,6 @@ window.dfSynthesizeDeepForestMistAcoustics = function(ctx, dur) {
   noiseSource.source.connect(noiseSource.dcBlock);
   noiseSource.dcBlock.connect(noiseSource.gain);
   noiseSource.gain.connect(lpf);
-  noiseSource.source.start();
   return { source: noiseSource.source, filter: lpf, duration: d, noiseSource: noiseSource };
 };
 
@@ -22270,7 +22318,6 @@ window.dfSynthesizeRiverbedPebblesAcoustics = function(ctx) {
   noiseSource.source.connect(noiseSource.dcBlock);
   noiseSource.dcBlock.connect(noiseSource.gain);
   noiseSource.gain.connect(bpf);
-  noiseSource.source.start();
   
   const masterGain = ctx.createGain();
   masterGain.gain.value = 0.3;
@@ -22326,7 +22373,6 @@ window.dfSynthesizeHimalayanWindAcoustics = function(ctx) {
   noiseSource.source.connect(noiseSource.dcBlock);
   noiseSource.dcBlock.connect(noiseSource.gain);
   noiseSource.gain.connect(bpf);
-  noiseSource.source.start();
   return { output: bpf, resonance: "HIMALAYAN_RIDGE", noiseSource: noiseSource };
 };
 
@@ -22368,7 +22414,6 @@ window.dfSynthesizeZenGravelRakeAcoustics = function(ctx) {
   
   noiseSource.gain.connect(env);
   env.connect(bpf);
-  noiseSource.source.start();
   
   return { output: bpf, duration: 1.5, noiseSource: noiseSource };
 };
@@ -22462,7 +22507,6 @@ window.dfSynthesizeHearthEmbersAcoustics = function(ctx) {
   noiseSource.source.connect(noiseSource.dcBlock);
   noiseSource.dcBlock.connect(noiseSource.gain);
   noiseSource.gain.connect(lpf);
-  noiseSource.source.start();
   
   const masterGain = ctx.createGain();
   masterGain.gain.value = 0.3;
@@ -22576,7 +22620,6 @@ window.dfSynthesizeAutumnCanopyRustle = function(ctx) {
   
   noiseSource.gain.connect(env);
   env.connect(bpf);
-  noiseSource.source.start();
   noiseSource.source.stop(now + dur + 0.1);
   
   return { output: bpf, duration: 2.5, noiseSource: noiseSource };
@@ -22811,7 +22854,7 @@ window.dfSynthesizeGeothermalVentAcoustics = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 380;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, duration: 2.5 };
 };
 
@@ -22944,7 +22987,7 @@ window.dfSynthesizeHorizonThunderRumble = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 140;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, duration: 3.0 };
 };
 
@@ -23002,7 +23045,7 @@ window.dfSynthesizeNightCliffTideSurge = function(ctx) {
   }
   const src = ctx.createBufferSource(); src.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 350;
-  src.connect(lpf); src.start();
+  src.connect(lpf); dfStartGuardedRawLoop(ctx, src);
   return { output: lpf, duration: 4.0 };
 };
 
@@ -23131,7 +23174,7 @@ window.dfSynthesizeWhisperingPineNeedles = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 1400;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.5 };
 };
 
@@ -23216,7 +23259,7 @@ window.dfSynthesizeDistantWaterfallMist = function(ctx) {
   for (let i = 0; i < data.length; i++) { data[i] = (Math.random() * 2 - 1) * 0.16; }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 520;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "CONTINUOUS_WATERFALL" };
 };
 
@@ -23303,7 +23346,7 @@ window.dfSynthesizeCaveAirflowDraft = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 180; bpf.Q.value = 6.0;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.5 };
 };
 
@@ -23394,7 +23437,7 @@ window.dfSynthesizeLakeRainAcoustics = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 800;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, duration: 2.5 };
 };
 
@@ -23449,7 +23492,7 @@ window.dfSynthesizeTwilightWindDrone = function(ctx) {
   for (let i = 0; i < data.length; i++) { data[i] = (Math.random() * 2 - 1) * 0.14; }
   const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 210; bpf.Q.value = 4.5;
-  src.connect(bpf); src.start();
+  src.connect(bpf); dfStartGuardedRawLoop(ctx, src);
   return { output: bpf, droneType: "MOUNTAIN_PASS_TWILIGHT" };
 };
 
@@ -23481,7 +23524,7 @@ window.dfSynthesizeHearthLogCrackle = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1100; bpf.Q.value = 2.5;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -23663,7 +23706,7 @@ window.dfSynthesizeMeadowBreezeAcoustics = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 540; bpf.Q.value = 3.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -23743,7 +23786,7 @@ window.dfSynthesizeCharcoalHearthFlame = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 950; bpf.Q.value = 2.0;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -23831,7 +23874,7 @@ window.dfSynthesizeLakeRipplesAcoustics = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 450;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, duration: 2.0 };
 };
 
@@ -23910,7 +23953,7 @@ window.dfSynthesizeCharcoalGlowAcoustics = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1300; bpf.Q.value = 2.0;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -23999,7 +24042,7 @@ window.dfSynthesizeCrystallineStreamTrickle = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 1800;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -24054,7 +24097,7 @@ window.dfSynthesizeCedarTempleRain = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 750;
-  node.connect(lpf); lpf.connect(master); node.start();
+  node.connect(lpf); lpf.connect(master); dfStartGuardedRawLoop(ctx, node);
   return { output: master, duration: 2.5 };
 };
 
@@ -24091,7 +24134,7 @@ window.dfSynthesizePineCanopyWind = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 620; bpf.Q.value = 3.5;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -24137,7 +24180,7 @@ window.dfSynthesizeDesertSandDrift = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 280;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, duration: 3.0 };
 };
 
@@ -24170,7 +24213,7 @@ window.dfSynthesizeCharcoalThermalCrackle = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1400; bpf.Q.value = 2.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -24217,7 +24260,7 @@ window.dfSynthesizeHimalayanCrevasseAcoustics = function(ctx) {
   for (let i = 0; i < data.length; i++) { data[i] = (Math.random() * 2 - 1) * 0.16; }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 210; bpf.Q.value = 7.0;
-  node.connect(bpf); bpf.connect(master); node.start();
+  node.connect(bpf); bpf.connect(master); dfStartGuardedRawLoop(ctx, node);
   return { output: master, droneType: "CREVASSE_RESONANCE" };
 };
 
@@ -24257,7 +24300,7 @@ window.dfSynthesizeCrystallineMountainRapids = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 1900;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -24348,7 +24391,7 @@ window.dfSynthesizeMountainSpruceAirflow = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 580; bpf.Q.value = 3.8;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -24429,7 +24472,7 @@ window.dfSynthesizeEmbersMicroCrackle = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1500; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -24522,7 +24565,7 @@ window.dfSynthesizeCrystallineHighAltitudeTrickle = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2100;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -24611,7 +24654,7 @@ window.dfSynthesizeForestMeadowWind = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 480;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, duration: 2.5 };
 };
 
@@ -24657,7 +24700,7 @@ window.dfSynthesizeCanyonWindDrift = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 230; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -24691,7 +24734,7 @@ window.dfSynthesizeCharcoalThermalBurst = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1450; bpf.Q.value = 2.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -24784,7 +24827,7 @@ window.dfSynthesizeCrystallineStreamRapids = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2200;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -24872,7 +24915,7 @@ window.dfSynthesizeAutumnLeavesSwell = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 540; bpf.Q.value = 4.0;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -24918,7 +24961,7 @@ window.dfSynthesizeSandDuneWindEcho = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 240; bpf.Q.value = 4.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -24952,7 +24995,7 @@ window.dfSynthesizeCharcoalFireCrackle = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1450; bpf.Q.value = 2.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -25045,7 +25088,7 @@ window.dfSynthesizeCrystallineWaterfall = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2300;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -25099,7 +25142,7 @@ window.dfSynthesizePineShingleRain = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 720;
-  node.connect(lpf); lpf.connect(master); node.start();
+  node.connect(lpf); lpf.connect(master); dfStartGuardedRawLoop(ctx, node);
   return { output: master, duration: 2.5 };
 };
 
@@ -25135,7 +25178,7 @@ window.dfSynthesizeRidgeBreezeSwell = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 560; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -25181,7 +25224,7 @@ window.dfSynthesizeDesertCanyonEchoDrone = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 250; bpf.Q.value = 4.0;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -25215,7 +25258,7 @@ window.dfSynthesizeCharcoalCrackleDrone = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1420; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -25308,7 +25351,7 @@ window.dfSynthesizeCrystallineWaterfallDrone = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2300;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -25396,7 +25439,7 @@ window.dfSynthesizeMeadowWindDrift = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 460;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, duration: 2.5 };
 };
 
@@ -25442,7 +25485,7 @@ window.dfSynthesizeSandCanyonEcho = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 240; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -25476,7 +25519,7 @@ window.dfSynthesizeCharcoalFireDroneArray = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1450; bpf.Q.value = 2.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -25569,7 +25612,7 @@ window.dfSynthesizeCrystallineRapidsDrone = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2350;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -25665,7 +25708,7 @@ window.dfSynthesizeCanopyWindSwellNode = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 570; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -25711,7 +25754,7 @@ window.dfSynthesizeCanyonSandEchoDrone = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 250; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -25745,7 +25788,7 @@ window.dfSynthesizeCharcoalCrackleNode = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1420; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -25838,7 +25881,7 @@ window.dfSynthesizeCrystallineWaterfallNode = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2350;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -25926,7 +25969,7 @@ window.dfSynthesizeCanopyWindSwellArray = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 570; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -25972,7 +26015,7 @@ window.dfSynthesizeCanyonSandEchoDroneArray = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 250; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -26006,7 +26049,7 @@ window.dfSynthesizeCharcoalCrackleNodeArray = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1420; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -26099,7 +26142,7 @@ window.dfSynthesizeCrystallineWaterfallDroneArray = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2350;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -26187,7 +26230,7 @@ window.dfSynthesizeCanopyWindSwellMatrix = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 570; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -26233,7 +26276,7 @@ window.dfSynthesizeCanyonSandEchoMatrix = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 250; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -26267,7 +26310,7 @@ window.dfSynthesizeCharcoalCrackleArrayNode = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1420; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -26360,7 +26403,7 @@ window.dfSynthesizeCrystallineWaterfallArrayNode = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2350;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -26414,7 +26457,7 @@ window.dfSynthesizeWinterHearthWind = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 460;
-  node.connect(lpf); lpf.connect(master); node.start();
+  node.connect(lpf); lpf.connect(master); dfStartGuardedRawLoop(ctx, node);
   return { output: master, duration: 2.5 };
 };
 
@@ -26450,7 +26493,7 @@ window.dfSynthesizeRidgeThermalBreeze = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 520; bpf.Q.value = 3.8;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -26497,7 +26540,7 @@ window.dfSynthesizeFrostWindowAcoustics = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2400;
-  node.connect(hpf); hpf.connect(master); node.start();
+  node.connect(hpf); hpf.connect(master); dfStartGuardedRawLoop(ctx, node);
   return { output: master, duration: 2.5 };
 };
 
@@ -26531,7 +26574,7 @@ window.dfSynthesizeRidgeAfternoonBreeze = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 540; bpf.Q.value = 4.0;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.5 };
 };
 
@@ -26576,7 +26619,7 @@ window.dfSynthesizeSandstoneRidgeEcho = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 260; bpf.Q.value = 4.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 3.0 };
 };
 
@@ -26610,7 +26653,7 @@ window.dfSynthesizeCharcoalFireDroneNode = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1420; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, duration: 2.0 };
 };
 
@@ -26703,7 +26746,7 @@ window.dfSynthesizeCrystallineRapidsDroneArray = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2400;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, duration: 2.0 };
 };
 
@@ -26768,7 +26811,7 @@ window.dfGenerateRealNaturalRainWav = function(ctx) {
   }
   const source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
   const gain = ctx.createGain(); gain.gain.value = 0.35;
-  source.connect(gain); source.start();
+  source.connect(gain); dfStartGuardedRawLoop(ctx, source);
   return { output: gain, type: "REAL_STEADY_RAIN_CC0" };
 };
 
@@ -26785,7 +26828,7 @@ window.dfGenerateRealWaterStreamWav = function(ctx) {
   }
   const source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 650; bpf.Q.value = 2.0;
-  source.connect(bpf); source.start();
+  source.connect(bpf); dfStartGuardedRawLoop(ctx, source);
   return { output: bpf, type: "REAL_WATER_STREAM_CC0" };
 };
 
@@ -26836,7 +26879,7 @@ window.dfSynthesizePureForestWind = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 520;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "PURE_FOREST_WIND_CC0" };
 };
 
@@ -26865,7 +26908,7 @@ window.dfGenerateRealOceanSurfWav = function(ctx) {
   }
   const source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 400;
-  source.connect(lpf); source.start();
+  source.connect(lpf); dfStartGuardedRawLoop(ctx, source);
   return { output: lpf, type: "REAL_OCEAN_SURF_CC0" };
 };
 
@@ -26877,7 +26920,7 @@ window.dfGenerateRealCampfireEmbersWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1350; bpf.Q.value = 2.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_FIRE_EMBERS_CC0" };
 };
 
@@ -26945,7 +26988,7 @@ window.dfSynthesizeRealDistantThunder = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 120;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_DISTANT_THUNDER_CC0" };
 };
 
@@ -26962,6 +27005,11 @@ window.dfVerifyLanguagePacksParity = function(localeCode) {
 
 /* DEEP FOCUS MISSIONS M1148-M1157: AUDIO RESUME ENGINE & GENUINE I18N UR/FA/RU/IT */
 window.dfEnsureAudioContextActive = function(ctx) {
+  // Zero-autoplay: never resume into a hidden tab — audio must stay silent
+  // on tab switch and only return via an explicit user gesture.
+  if (typeof document !== "undefined" && document.hidden) {
+    return Promise.resolve({ status: "BLOCKED_DOCUMENT_HIDDEN", active: false });
+  }
   if (ctx && ctx.state === "suspended" && audioContextUserGestureReceived) {
     return ctx.resume().then(() => ({ status: "RESUMED", active: true }));
   }
@@ -27070,7 +27118,7 @@ window.dfSynthesizeRealDesertNightBreezeWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 380;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_NIGHT_BREEZE_CC0" };
 };
 
@@ -27082,7 +27130,7 @@ window.dfSynthesizeRealMountainSpringWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 750; bpf.Q.value = 2.5;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_SPRING_WATER_CC0" };
 };
 
@@ -27148,7 +27196,7 @@ window.dfSynthesizeRealGardenRainWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 680;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_GARDEN_RAIN_CC0" };
 };
 
@@ -27172,7 +27220,7 @@ window.dfSynthesizeRealHighAltitudeWindWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 420; bpf.Q.value = 3.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_HIGH_ALTITUDE_WIND_CC0" };
 };
 
@@ -27250,7 +27298,7 @@ window.dfSynthesizeRealRiverRapidsWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 1600;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, type: "REAL_RIVER_RAPIDS_CC0" };
 };
 
@@ -27287,7 +27335,7 @@ window.dfSynthesizeRealPineForestWindWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 580; bpf.Q.value = 3.5;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_PINE_WIND_CC0" };
 };
 
@@ -27353,7 +27401,7 @@ window.dfSynthesizeRealRollingThunderWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 130;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_ROLLING_THUNDER_CC0" };
 };
 
@@ -27377,7 +27425,7 @@ window.dfSynthesizeRealColdRiverStreamWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 680; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_COLD_RIVER_STREAM_CC0" };
 };
 
@@ -27389,7 +27437,7 @@ window.dfSynthesizeRealEveningCampfireWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1380; bpf.Q.value = 2.2;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_EVENING_CAMPFIRE_CC0" };
 };
 
@@ -27442,7 +27490,7 @@ window.dfSynthesizeRealMorningCanopyWindWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 520;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_CANOPY_WIND_CC0" };
 };
 
@@ -27484,7 +27532,7 @@ window.dfSynthesizeRealCoastalShorelineWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 360;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_COASTAL_SHORELINE_CC0" };
 };
 
@@ -27496,7 +27544,7 @@ window.dfSynthesizeRealSpringGardenRainWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 640;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_GARDEN_RAIN_CC0" };
 };
 
@@ -27597,7 +27645,7 @@ window.dfSynthesizeRealPineDraftWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 560; bpf.Q.value = 3.8;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_PINE_DRAFT_CC0" };
 };
 
@@ -27609,7 +27657,7 @@ window.dfSynthesizeRealGlacierTrickleWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2100;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, type: "REAL_GLACIER_TRICKLE_CC0" };
 };
 
@@ -27673,6 +27721,10 @@ window.dfValidateWesternNumeralsOnly = function(str) {
 };
 
 window.dfProtectAudioContextResume = function(ctx) {
+  // Zero-autoplay: never resume into a hidden tab (see dfEnsureAudioContextActive).
+  if (typeof document !== "undefined" && document.hidden) {
+    return { state: (ctx && ctx.state) || "uninitialized", blocked: "DOCUMENT_HIDDEN" };
+  }
   if (ctx && ctx.state === "suspended" && audioContextUserGestureReceived) {
     ctx.resume().catch(() => {});
   }
@@ -27705,7 +27757,7 @@ window.dfSynthesizeRealAlpineLakeWavesWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 420;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_ALPINE_LAKE_WAVES_CC0" };
 };
 
@@ -27717,7 +27769,7 @@ window.dfSynthesizeRealDesertDunesWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 320; bpf.Q.value = 3.8;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_DESERT_DUNES_CC0" };
 };
 
@@ -27822,7 +27874,7 @@ window.dfSynthesizeRealRainOnMossWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 600;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_RAIN_ON_MOSS_CC0" };
 };
 
@@ -27834,7 +27886,7 @@ window.dfSynthesizeRealPebbleBrookWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 720; bpf.Q.value = 2.6;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_PEBBLE_BROOK_CC0" };
 };
 
@@ -27900,7 +27952,7 @@ window.dfSynthesizeRealRidgeWindSwellWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 520; bpf.Q.value = 3.6;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_RIDGE_WIND_SWELL_CC0" };
 };
 
@@ -27935,7 +27987,7 @@ window.dfSynthesizeRealWinterEmbersGlowWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const bpf = ctx.createBiquadFilter(); bpf.type = "bandpass"; bpf.frequency.value = 1350; bpf.Q.value = 2.4;
-  node.connect(bpf); node.start();
+  node.connect(bpf); dfStartGuardedRawLoop(ctx, node);
   return { output: bpf, type: "REAL_WINTER_EMBERS_CC0" };
 };
 
@@ -27947,7 +27999,7 @@ window.dfSynthesizeRealCanyonWindRoarWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 350;
-  node.connect(lpf); node.start();
+  node.connect(lpf); dfStartGuardedRawLoop(ctx, node);
   return { output: lpf, type: "REAL_CANYON_WIND_ROAR_CC0" };
 };
 
@@ -28018,7 +28070,7 @@ window.dfSynthesizeRealGlacierMeltSpringWav = function(ctx) {
   }
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true;
   const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 2200;
-  node.connect(hpf); node.start();
+  node.connect(hpf); dfStartGuardedRawLoop(ctx, node);
   return { output: hpf, type: "REAL_GLACIER_SPRING_CC0" };
 };
 
@@ -49460,6 +49512,8 @@ window.dfGetMilestoneM6777FlipSeal =
 window.dfRaindropDsp = {
   triggerDroplet: function(ctx, masterGain) {
     if (!ctx || ctx.state === 'suspended') return;
+    // Zero-autoplay: a droplet fired into a hidden tab must stay silent.
+    if (typeof document !== 'undefined' && document.hidden) return;
     const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
     const g = ctx.createGain();
     const baseFreq = 1200 + Math.random() * 800;
@@ -49475,7 +49529,11 @@ window.dfRaindropDsp = {
       0.0001, ctx.currentTime + 0.04
     );
     osc.connect(g);
-    g.connect(masterGain || ctx._masterGain || ctx.destination);
+    // Fail silent without the protected master chain — never fall back to
+    // ctx.destination (bypasses limiter/DC-block = audible hiss path).
+    const dropletDest = masterGain || ctx._masterGain
+      || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
+    if (dropletDest) g.connect(dropletDest);
     osc.start();
     osc.stop(ctx.currentTime + 0.05);
   }
@@ -49521,6 +49579,8 @@ window.dfWindBreeze = {
   activeWindNodes: [],
   playBreeze: function(ctx, masterGain) {
     if (!ctx || ctx.state === 'suspended') return;
+    // Zero-autoplay: never start a loop into a hidden tab.
+    if (typeof document !== 'undefined' && document.hidden) return;
     const len = Math.floor(ctx.sampleRate * 4);
     const buf = ctx.createBuffer(
       1, len, ctx.sampleRate
@@ -49547,8 +49607,15 @@ window.dfWindBreeze = {
     gain.gain.linearRampToValueAtTime(0.22, tEnd);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(masterGain || ctx._masterGain || ctx.destination);
-    src.start();
+    // Fail silent without the protected master chain — never fall back to
+    // ctx.destination (bypasses limiter/DC-block = audible hiss path).
+    const breezeDest = masterGain || ctx._masterGain
+      || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
+    if (breezeDest) gain.connect(breezeDest);
+    // Guarded start: purifies the raw loop (DC/peak/crossfade — the raw
+    // buffer looped with a click) and registers the source so the unified
+    // Stop (stopAllAudio) can kill it. Previously unstoppable hiss.
+    dfStartGuardedRawLoop(ctx, src);
     this.activeWindNodes.push(src, gain);
   },
   stopBreeze: function() {
@@ -49703,12 +49770,18 @@ window.dfAntiFatigueAudio = {
   },
   applyDamping: function(sourceNode, ctx, outNode) {
     if (!sourceNode || !ctx) return;
+    // Zero-autoplay: never wire audio into a hidden tab.
+    if (typeof document !== 'undefined' && document.hidden) return;
     const shelf = this.createComfortShelfFilter(ctx);
+    // Fail silent without the protected master chain — never connect to
+    // ctx.destination (bypasses limiter/DC-block = audible hiss path).
+    const dampDest = outNode || ctx._masterGain
+      || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
     if (shelf) {
       sourceNode.connect(shelf);
-      shelf.connect(outNode || ctx.destination);
-    } else {
-      sourceNode.connect(outNode || ctx.destination);
+      if (dampDest) shelf.connect(dampDest);
+    } else if (dampDest) {
+      sourceNode.connect(dampDest);
     }
   }
 };
@@ -49858,6 +49931,8 @@ window.dfWaterStreamDsp = {
   activeStreamNodes: [],
   playStream: function(ctx, masterGain) {
     if (!ctx || ctx.state === 'suspended') return;
+    // Zero-autoplay: never start a loop into a hidden tab.
+    if (typeof document !== 'undefined' && document.hidden) return;
     const len = Math.floor(ctx.sampleRate * 3.5);
     const buf = ctx.createBuffer(
       1, len, ctx.sampleRate
@@ -49883,8 +49958,14 @@ window.dfWaterStreamDsp = {
     gain.gain.linearRampToValueAtTime(0.24, tEnd);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(masterGain || ctx._masterGain || ctx.destination);
-    src.start();
+    // Fail silent without the protected master chain — never fall back to
+    // ctx.destination (bypasses limiter/DC-block = audible hiss path).
+    const streamDest = masterGain || ctx._masterGain
+      || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
+    if (streamDest) gain.connect(streamDest);
+    // Guarded start (purify + register for unified Stop) — was an
+    // unstoppable raw loop straight to destination.
+    dfStartGuardedRawLoop(ctx, src);
     this.activeStreamNodes.push(src, gain);
   },
   stopStream: function() {
@@ -50402,6 +50483,8 @@ window.dfCampfireDsp = {
   activeFireNodes: [],
   playCampfire: function(ctx, masterGain) {
     if (!ctx || ctx.state === 'suspended') return;
+    // Zero-autoplay: never start a loop into a hidden tab.
+    if (typeof document !== 'undefined' && document.hidden) return;
     const len = Math.floor(ctx.sampleRate * 3);
     const buf = ctx.createBuffer(
       1, len, ctx.sampleRate
@@ -50430,8 +50513,14 @@ window.dfCampfireDsp = {
     gain.gain.linearRampToValueAtTime(0.24, tEnd);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(masterGain || ctx._masterGain || ctx.destination);
-    src.start();
+    // Fail silent without the protected master chain — never fall back to
+    // ctx.destination (bypasses limiter/DC-block = audible hiss path).
+    const fireDest = masterGain || ctx._masterGain
+      || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
+    if (fireDest) gain.connect(fireDest);
+    // Guarded start (purify + register for unified Stop) — was an
+    // unstoppable raw loop straight to destination.
+    dfStartGuardedRawLoop(ctx, src);
     this.activeFireNodes.push(src, gain);
   },
   stopCampfire: function() {
@@ -83627,7 +83716,9 @@ window.SovereignAudioGuardian = (function() {
     async function attemptResume(triggerSource) {
         // Zero-autoplay: never resurrect the context from a tab switch, focus
         // or pageshow unless the user has already granted a gesture. A bare
-        // resume here would count as unsolicited audio on tab switch.
+        // resume here would count as unsolicited audio on tab switch. And
+        // never resume into a hidden tab, whatever the trigger.
+        if (typeof document !== "undefined" && document.hidden) return false;
         try { if (typeof audioContextUserGestureReceived === "undefined" || !audioContextUserGestureReceived) return false; } catch (_) { return false; }
         const ctx = window.audioContext;
         if (!ctx) return false;

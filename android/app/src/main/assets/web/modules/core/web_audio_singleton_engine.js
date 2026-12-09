@@ -96,12 +96,19 @@
                 if (!buffer) return;
                 const voice = audioCore.createVoice(buffer, false);
                 if (voice) {
+                    // AudioCore.createVoice has ALREADY started the source.
+                    // Calling source.start() again throws InvalidStateError in
+                    // real browsers (killing the chime) — never re-start it.
+                    // Stagger via the gain envelope instead: silence the voice
+                    // from `now` (cancelScheduledValues(startTime) would leak
+                    // the createVoice fade-in before the stagger point).
                     const startTime = ctx.currentTime + (index * 0.22);
-                    voice.gain.gain.cancelScheduledValues(startTime);
+                    const now = ctx.currentTime;
+                    voice.gain.gain.cancelScheduledValues(now);
+                    voice.gain.gain.setValueAtTime(0.0001, now);
                     voice.gain.gain.setValueAtTime(0.0001, startTime);
                     voice.gain.gain.linearRampToValueAtTime(1, startTime + 0.01);
                     voice.gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.8);
-                    voice.source.start(startTime);
                     voice.source.stop(startTime + 1.9);
                 }
             });

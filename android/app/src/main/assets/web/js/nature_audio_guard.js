@@ -75,6 +75,17 @@
     }
 
     function playSoundChannel(sound, audioFactory, timerInstance) {
+        // Zero-autoplay (tab switch / startup): HTMLAudio loops bypass the
+        // Web Audio graph entirely, so this guard is the only barrier against
+        // an unsolicited .ogg loop. Refuse while the tab is hidden, and —
+        // when unified AudioCore is present — until the user has gestured.
+        if (typeof document !== "undefined" && document.hidden) {
+            return { status: "BLOCKED_DOCUMENT_HIDDEN", timerAffected: false, timerRunning: timerInstance ? timerInstance.isRunning() : true };
+        }
+        const audioCoreRef = (global && global.AudioCore) || null;
+        if (audioCoreRef && typeof audioCoreRef.isGestureReceived === "function" && !audioCoreRef.isGestureReceived()) {
+            return { status: "BLOCKED_NO_USER_GESTURE", timerAffected: false, timerRunning: timerInstance ? timerInstance.isRunning() : true };
+        }
         const validation = validateSoundMetadata(sound);
         if (!validation.valid) {
             return {
@@ -126,6 +137,16 @@
     function stopAllSoundChannels() {
         for (const id of [...activeChannels.keys()]) stopSoundChannel(id);
         return { status: "ALL_STOPPED", activeCount: activeChannels.size };
+    }
+
+    // Tab-switch silence: HTMLAudio loops keep sounding when the tab hides
+    // (no AudioContext suspend exists for media elements). Stop every
+    // channel on hide/pagehide; playback only ever restarts via an explicit
+    // playSoundChannel call after a user gesture.
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        const stopOnHide = () => { if (document.hidden) stopAllSoundChannels(); };
+        document.addEventListener("visibilitychange", stopOnHide);
+        document.addEventListener("pagehide", () => stopAllSoundChannels());
     }
 
     if (typeof module !== 'undefined' && module.exports) {
