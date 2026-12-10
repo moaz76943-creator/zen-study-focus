@@ -70384,8 +70384,13 @@ window.dfOpenStudyPodStudio = function() {
     window.dfRenderMasterPillar8StudioDom('dfPillar8StudyPodMount');
     host = document.getElementById('dfPillar8StudyPodMount');
   }
+  // v30: Pillar 8 is boot-rendered into sec-timer but gated by df_polish_v30
+  // (hidden until marked open) so the home tab is not permanently occupied by
+  // a full studio card; the opener is the one place that marks it open.
+  if (host && host.classList) host.classList.add('df-studio-open');
   if (host && typeof host.scrollIntoView === 'function') {
-    host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
   return { opened: true };
 };
@@ -78806,6 +78811,10 @@ try{window.dfSyncInfiniteLocaleRegistry();}catch (_) { if (typeof window !== "un
     if (typeof document === 'undefined') return { rendered: false };
     const host = document.getElementById(containerId || 'dfSystemHealthMount');
     if (!host) return { rendered: false };
+    // v30: the df22 live-host rule hides this Analytics mount; the boot render
+    // is its only caller, so rendering must mark it open or the System Health
+    // report is built into a permanently display:none subtree (dead content).
+    if (host.classList) host.classList.add('df-studio-open');
     const rep = dfGetSystemHealthReport();
     host.textContent = '';
 

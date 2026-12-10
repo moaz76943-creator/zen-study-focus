@@ -1,0 +1,92 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v30 (Lead Product Designer audit: recovery pass)
+   Extends df_polish_v29.css (…→v27→v28→v29→v30). Loaded after v29 and
+   BEFORE the Android-15 systemBars final guard in index.html, which stays
+   last in <head>. Live-static audit of the 7 tabs + 10 Studios found three
+   recovered surfaces that earlier passes (v23–v29) could not see because
+   they only render at runtime:
+
+   1. SYS-HEALTH (Analytics tab): dfRenderSystemHealthReportDom boot-renders
+      the "System Health & Reliability Report" into #dfSystemHealthMount,
+      a direct child of sec-analytics. The df22 live-host rule hides every
+      direct child except the live host, and no opener ever marked this
+      mount open (Pillars 9/10/6 got openers in v29; System Health has
+      none — its render IS the open). Result: a full benchmark card built
+      into a permanently display:none subtree. app.js now adds
+      .df-studio-open in the render function itself; v29's reveal rule
+      (which already lists #dfSystemHealthMount) shows it. No CSS change
+      needed here beyond keeping that contract — see test.
+
+   2. SYLLABUS (Tasks tab): Pillar 6's mount reveal shipped in v29, but
+      both of its launcher buttons sit inside df22-hidden chrome — the
+      pills bar in sec-tasks and the calculator card in sec-analytics —
+      and Pillar 6 has no Studios-drawer entry. The studio was
+      unreachable. The pills bar now shows under df22 with the three
+      v22-replaced filter pills hidden, leaving the Syllabus launcher as
+      the bar's single action (full-width pill). Without df22 (legacy
+      fallback) the bar is untouched. [CSS below]
+
+   3. PODS ON HOME (Timer tab): dfInitSovereignUiBridge boot-renders the
+      full Pillar 8 study-pods card into #dfPillar8StudyPodMount, created
+      dynamically and appended to sec-timer with no visibility gate — a
+      complete studio permanently occupying the home tab below the orbs.
+      The mount is now hidden until its opener (dfOpenStudyPodStudio,
+      app.js) marks it .df-studio-open, matching the v29 reveal pattern
+      for Pillars 6/9/10. The opener also gained the reduced-motion
+      scroll opt-out its sibling openers already had. [CSS below]
+
+   4. CONTRAST: --text-light resolves to #7183a4 in light mode (v26 :root,
+      ~3.9:1 on white), but it paints real small text — .lcard-foot meta
+      (0.68rem), completed-task names, and the JS empty-state. AA normal
+      text needs 4.5:1. The token is re-claimed at #64748b (4.76:1, the
+      same value v26 already uses for dark mode, so dark never regresses;
+      body.dark selectors outrank :root regardless of order). [CSS below]
+
+   Sounds tab is unchanged by design and verified by test: Nature Sounds
+   lead via the flex order chain in index.html (header 0 → pills 1 →
+   grid 2 → mixer 3 → 3D Spatial 4 → tone picker 5), the DF09 DOM
+   invariant (tone picker before grid in source) is preserved, and 3D
+   Spatial starts collapsed (aria-expanded=false, __dfSpatialCollapsed
+   defaults true) with display:none + inert so a collapsed panel leaves
+   layout and tab order entirely (v27/v28 machinery).
+
+   120Hz budget unchanged: transform/opacity motion only, no blanket
+   will-change, no perpetual animation, real reduced-motion block.
+   Security/SAF/test invariants untouched: no env(safe-area-inset-*)
+   in this file (the final guard owns insets), no storage/audio/DOM
+   order changes.
+   ============================================================================ */
+
+/* ---------- 3. Pillar 8 (Study Pods): gated until its opener marks it --- */
+#dfPillar8StudyPodMount:not(.df-studio-open) {
+  display: none !important;
+}
+
+/* ---------- 2. Syllabus launcher reachable under the df22 live host ----- */
+/* The df22 rule hides every sec-tasks child except #df22TasksHost. Restore
+   the pills bar (later sheet + !important beats the (2,1,0) df22 selector),
+   but hide the three filter pills the v22 tasks studio replaced — they
+   would filter the also-hidden static list. The Syllabus pill (flex:1)
+   becomes the bar's single full-width action. */
+#sec-tasks.df22-tasks-live > .segmented-pills-bar {
+  display: flex !important;
+}
+#sec-tasks.df22-tasks-live > .segmented-pills-bar > .seg-pill:not(#btnLaunchSyllabusStudio) {
+  display: none !important;
+}
+#sec-tasks.df22-tasks-live > .segmented-pills-bar > #btnLaunchSyllabusStudio {
+  min-height: 44px;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.14);
+}
+
+/* ---------- 4. --text-light meets AA for the small texts that use it ---- */
+:root {
+  --text-light: #64748b;
+}
+
+/* ---------- Reduced motion (mirrors v27/v28/v29) ------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  #sec-tasks.df22-tasks-live > .segmented-pills-bar > #btnLaunchSyllabusStudio {
+    box-shadow: none;
+  }
+}
