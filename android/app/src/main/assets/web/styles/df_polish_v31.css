@@ -1,0 +1,72 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v31 (Lead Product Designer live audit, 412px + 320px)
+   Extends df_polish_v30.css (…→v28→v29→v30→v31). Loaded after v30 and
+   BEFORE the Android-15 systemBars final guard in index.html, which stays
+   last in <head>. Live Chromium audit of all 7 tabs + 10 Studios this pass:
+
+   VERIFIED HEALTHY (no change, re-confirmed live):
+   - Zero horizontal overflow on every tab and every opened studio at
+     320px and 412px, and in RTL (ar) on the Sounds tab + 3D Spatial.
+   - ZERO page errors across boot, tab switches, and all 10 openers.
+   - Sounds tab: Nature Sounds lead (header → pills → grid → mixer →
+     3D Spatial → tone picker); DF09 DOM invariant intact.
+   - 3D Spatial starts collapsed (aria-expanded=false, display:none +
+     inert) and the mixer-bar launcher is a clean two-way toggle with
+     aria-expanded/pressed sync on launcher, mount, and card button.
+
+   REPAIRED HERE:
+   1. TIMER TAB TAP FLOOR: the Quick Training "Skip final rest" label
+      (.training-toggle) was only as tall as its 19px checkbox — a 19px
+      tap row on the primary focus tab. The whole label row is now a
+      44px target (checkbox keeps its native geometry per v28).
+   2. DARK-MODE CONTRAST: --text-light resolved to #64748b in dark mode
+      (~3.8:1 on the #111827 dark card) while it paints real small text
+      (.lcard-foot meta, completed-task names). Dark now uses #94a3b8
+      (~7.1:1). Light mode is untouched (v30's #64748b, 4.76:1 on white).
+   3. TONE-PICKER RADIOS: the completion-tone choices showed 19px native
+      radios inside their (already 44px) labels. Visible control grows
+      to 22px with the app accent; hit area unchanged.
+
+   REPAIRED IN app.js (same pass): the P2/P3/P4/P7 studio openers
+   (SpeedReader, STEM, Whiteboard, Feynman) scrolled with a bare
+   'smooth' behavior, ignoring prefers-reduced-motion — the last four
+   openers without the guard their siblings (P5/P6/P8/P9/P10) already
+   had. They now compute reduceMotion exactly like dfOpenSpatialAudioStudio.
+
+   120Hz budget unchanged: no new motion, no blanket will-change, no
+   perpetual animation. Security/SAF/test invariants untouched: no
+   env(safe-area-inset-*) in this file (the final guard owns insets),
+   no DOM order, audio, or storage changes.
+   ============================================================================ */
+
+/* ---------- 1. Quick Training toggle: full 44px label row ---------------- */
+.training-toggle {
+  min-height: 44px;
+  padding: 6px 2px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+/* ---------- 2. Dark-mode --text-light meets AA for small text ------------ */
+body.dark,
+body.dark-mode {
+  --text-light: #94a3b8;
+}
+
+/* ---------- 3. Completion-tone radios: visible 22px control -------------- */
+/* Host-scoped to match (and, loaded later, win over) the 19px rule in
+   completion_alert_picker.css. Row height is unchanged: the option row's
+   preview button already enforces the 44px floor. */
+#completionAlertPickerHost .completion-alert-option input[type="radio"] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--primary, #1759ad);
+}
+
+/* ---------- Reduced motion (mirrors v27–v30) ------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .training-toggle {
+    transition: none;
+  }
+}

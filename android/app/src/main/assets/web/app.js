@@ -57383,7 +57383,8 @@ function() {
         mount = document.getElementById('dfPillar2SpeedReaderMount');
       }
       if (mount && typeof mount.scrollIntoView === 'function') {
-        mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       }
     }
     return { opened: true };
@@ -59522,7 +59523,8 @@ function() {
         mount = document.getElementById('dfPillar3StemMount');
       }
       if (mount && typeof mount.scrollIntoView === 'function') {
-        mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       }
     }
     return { opened: true };
@@ -61557,7 +61559,8 @@ function() {
         mount = document.getElementById('dfPillar4WhiteboardMount');
       }
       if (mount && typeof mount.scrollIntoView === 'function') {
-        mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       }
     }
     return { opened: true };
@@ -68410,7 +68413,8 @@ function() {
       host = document.getElementById('dfPillar7FeynmanMount');
     }
     if (host && typeof host.scrollIntoView === 'function') {
-      host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     }
     return { opened: true };
   };
