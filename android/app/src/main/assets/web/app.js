@@ -2520,11 +2520,7 @@ function dfIsExcludedLocale(code, meta) {
 window.dfIsExcludedLocale = dfIsExcludedLocale;
 
 const DF_RTL_BASE_CODES = new Set([
-  'ar', 'fa', 'ur', 'ps', 'sd', 'ug', 'ckb', 'prs', 'dv', 'ks',
-  'bal', 'bqi', 'glk', 'mzn', 'lrc', 'azb', 'pnb', 'khw', 'hno',
-  'skr', 'haz', 'rhg', 'shu', 'ary', 'arz', 'apd', 'acm', 'acw',
-  'acq', 'aeb', 'ajp', 'apc', 'ars', 'avl', 'ayh', 'ayl', 'ayn',
-  'ayp', 'bbz', 'pga', 'sqr', 'ssh', 'abv', 'aec', 'afb', 'ags'
+  'ar', 'fa', 'ur', 'ps'
 ]);
 
 function dfIsRtlLocale(code) {
@@ -31307,7 +31303,7 @@ window.dfDeepTranslateAll = function(targetLang) {
     const k = el.getAttribute("data-i18n-title");
     if (dict[k]) el.setAttribute("title", dict[k]);
   });
-  document.documentElement.dir = (dict.dir || (["ar", "ur", "fa", "ps", "ckb", "sd", "ks"].includes(lang) ? "rtl" : "ltr"));
+  document.documentElement.dir = (dict.dir || (["ar", "ur", "fa", "ps"].includes(lang) ? "rtl" : "ltr"));
   return { status: "DEEP_TRANSLATED", lang, keysCount: Object.keys(dict).length };
 };
 
@@ -38941,7 +38937,7 @@ window.dfPlaySessionCompletionChime = async function() {
    DEEP FOCUS: BI-DIRECTIONAL LAYOUT (RTL/LTR) & DIGIT ISOLATOR
    Automatic interface mirroring with Western ASCII digit isolation
    ========================================================== */
-window.DF_RTL_LOCALES = ["ar", "fa", "ur", "ps", "sd", "bal", "ug", "ckb", "mzn", "glk", "bqi", "prs", "dv", "ks", "lrc", "azb", "pnb", "khw", "hno", "skr", "haz", "rhg"];
+window.DF_RTL_LOCALES = ["ar", "fa", "ur", "ps"];
 
 window.dfUpdateLayoutDirection = function(localeCode) {
   const code = localeCode || (typeof cfg !== "undefined" && cfg && cfg.lang) || window.DF_CURRENT_LOCALE || "ar";
@@ -44695,7 +44691,7 @@ window.dfApplyTranslations = function(locale, rootElement) {
   const loc = locale || window.DF_ACTIVE_LOCALE || 'en';
   window.DF_ACTIVE_LOCALE = loc;
 
-  const isRtl = ['ar', 'ur', 'fa', 'ps', 'ku'].includes(loc);
+  const isRtl = ['ar', 'ur', 'fa', 'ps'].includes(loc);
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
     document.documentElement.lang = loc;
