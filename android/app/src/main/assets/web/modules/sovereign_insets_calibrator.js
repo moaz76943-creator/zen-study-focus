@@ -423,8 +423,10 @@
                       baseClearance = capsuleHeight + 142;
                       root.style.setProperty('--df-capsule-height', capsuleHeight + 'px', 'important');
                   }
-                  // Absolute minimum inflow clearance = 50px (allows minimal content when viewport is tiny).
-                  var absoluteMinInflowClearance = 50;
+                  // Absolute minimum inflow clearance = minCapsuleHeight + 142 (baseClearance with minimum capsule).
+                  // This ensures the floating stack (capsule + Studios pill + FAB) can fit above content
+                  // with 12px gap even in extremely compressed viewports.
+                  var absoluteMinInflowClearance = minCapsuleHeight + 142;
                   if (inflowClearance < absoluteMinInflowClearance) {
                       inflowClearance = absoluteMinInflowClearance;
                   }
@@ -444,10 +446,14 @@
               // Hard cap: the floating stack must never leave the (already native-padded)
               // viewport or float over the topmost card on short/landscape/split-screen
               // viewports. FAB top = studiosPillBottom + 56 (gap+FAB offset) + 54 (FAB
-              // height); keep it at least 12px inside the viewport bottom edge. The
-              // stack may compress toward base position but never below it.
+              // height) = studiosPillBottom + 110. Keep FAB top at least 12px above
+              // content end (inflowClearance).
+              // Studios pill bottom <= inflowClearance - 110 - 12 = inflowClearance - 122.
+              // ALSO cap by viewport: actualViewportHeight - 122 (existing guard).
               if (actualViewportHeight > 0) {
-                var maxStudiosPillBottom = Math.max(capsuleHeight + 20, actualViewportHeight - 122);
+                var maxStudiosPillBottomByViewport = Math.max(capsuleHeight + 20, actualViewportHeight - 122);
+                var maxStudiosPillBottomByContent = inflowClearance - 122;
+                var maxStudiosPillBottom = Math.min(maxStudiosPillBottomByViewport, maxStudiosPillBottomByContent);
                 if (studiosPillBottom > maxStudiosPillBottom) studiosPillBottom = maxStudiosPillBottom;
               }
               root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
