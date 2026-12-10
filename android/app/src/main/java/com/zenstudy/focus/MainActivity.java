@@ -57,6 +57,7 @@ public class MainActivity extends AppCompatActivity {
     private int cachedPaddingLeftDp = 0;
     private int cachedPaddingRightDp = 0;
     private int cachedPaddingBottomDp = 0;
+    private int cachedPaddingBottomForCalibratorDp = 0; // Capped value for calibrator (prevents IME misdetection).
     private boolean hasCachedInsets = false;
     // Native text-to-speech for Flashcards (created lazily on the first ttsInit call).
     private NativeTts nativeTts = null;
@@ -196,6 +197,11 @@ public class MainActivity extends AppCompatActivity {
                 int minNavDp = isGestureNav ? 32 : 100;
                 navBottom = Math.round(minNavDp * density);
             }
+            // paddingBottom for native FrameLayout padding (uncapped, includes IME).
+            int paddingBottom = Math.max(navBottom, ime.bottom);
+            // paddingBottom for calibrator (capped for over-reporting to prevent IME misdetection).
+            int paddingBottomForCalibrator = paddingBottom;
+
             if (isXiaomi && !isGestureNav) {
                 int reportedNavBarDp = Math.round(Math.max(navigationBars.bottom, systemBars.bottom) / density);
                 // Total detection failure: reported 0dp.
@@ -228,15 +234,17 @@ public class MainActivity extends AppCompatActivity {
                     // Also cap the paddingBottom value sent to calibrator to prevent IME misdetection
                     // (calibrator sees paddingBottom >> actualNavBottom and thinks keyboard is open).
                     // Native padding (navBottom) remains uncapped for correct WebView viewport sizing.
-                    paddingBottom = Math.min(paddingBottom, absoluteMaxNavPx);
+                    paddingBottomForCalibrator = Math.min(paddingBottomForCalibrator, absoluteMaxNavPx);
                 }
+                // Recalculate paddingBottom for native padding after navBottom floors (uncapped).
+                paddingBottom = Math.max(navBottom, ime.bottom);
             }
-
-            // IME can be taller than nav bar; use max for WebView padding so content stays above keyboard.
-            int paddingBottom = Math.max(navBottom, ime.bottom);
 
             // rawNavBottomDp = actual reported nav bar height (NO defensive floors) for calibrator dock math.
             int rawNavBottomDp = Math.round(rawNavBottom / density);
+
+            // paddingBottomForCalibratorDp = capped value for calibrator (prevents IME misdetection on over-reporting).
+            int paddingBottomForCalibratorDp = Math.round(paddingBottomForCalibrator / density);
 
             v.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
             // Parent FrameLayout padding shrinks the WebView; nothing to clip inside it.
@@ -249,7 +257,8 @@ public class MainActivity extends AppCompatActivity {
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
             // rawNavBottomDp = actual reported nav bar height (NO defensive floors) for calibrator dock math.
-            // paddingBottomDp = max(navBottom, IME) for keyboard handling.
+            // paddingBottomDp = max(navBottom, IME) for keyboard handling (native padding).
+            // paddingBottomForCalibratorDp = capped version for calibrator IME detection.
             int paddingTopDp = Math.round(paddingTop / density);
             int navBottomDp = Math.round(navBottom / density);
             int paddingLeftDp = Math.round(paddingLeft / density);
@@ -263,6 +272,7 @@ public class MainActivity extends AppCompatActivity {
                         cachedPaddingLeftDp = paddingLeftDp;
                         cachedPaddingRightDp = paddingRightDp;
                         cachedPaddingBottomDp = paddingBottomDp;
+                        cachedPaddingBottomForCalibratorDp = paddingBottomForCalibratorDp;
                         hasCachedInsets = true;
 
             // Push insets (in dp) to JS calibrator. The WebView itself is now bounded
@@ -271,13 +281,13 @@ public class MainActivity extends AppCompatActivity {
             // Param 2 (bottom) = rawNavBottomDp (ACTUAL reported nav bar height, NO defensive floors)
             // for capsule/dock math. The calibrator uses this to size the capsule and position
             // the Studios pill/FAB relative to the real nav bar. Param 5 (paddingBottom) =
-            // paddingBottomDp (floored, includes IME) for keyboard handling.
+            // paddingBottomForCalibratorDp (capped, includes IME) for keyboard handling.
             webView.post(() -> {
                 if (webView != null && !isDestroyed()) {
                     String js = "if(window.SovereignInsetsCalibrator) "
                             + "window.SovereignInsetsCalibrator.updateInsets("
                             + paddingTopDp + "," + rawNavBottomDp + "," + paddingLeftDp + "," + paddingRightDp + ","
-                            + paddingBottomDp + ");";
+                            + paddingBottomForCalibratorDp + ");";
                     webView.evaluateJavascript(js, null);
                 }
             });
@@ -390,7 +400,7 @@ public class MainActivity extends AppCompatActivity {
                     String js = "if(window.SovereignInsetsCalibrator) "
                             + "window.SovereignInsetsCalibrator.updateInsets("
                             + cachedPaddingTopDp + "," + cachedRawNavBottomDp + "," + cachedPaddingLeftDp + ","
-                            + cachedPaddingRightDp + "," + cachedPaddingBottomDp + ");";
+                            + cachedPaddingRightDp + "," + cachedPaddingBottomForCalibratorDp + ");";
                     view.evaluateJavascript(js, null);
                 }
             }
