@@ -33,7 +33,6 @@
       // funnel — a raw ctx.resume() here would resurrect audio into a
       // hidden tab if visibility flipped between the entry guard and here.
       if (audioCore && typeof audioCore.resumeContext === 'function') audioCore.resumeContext();
-      else if (ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)) ctx.resume();
 
       // Generate 10-second brown noise buffer via AudioCore (longer for better loop continuity)
       const buffer = audioCore.createSeamlessBuffer(ctx, 10, audioCore.generateBrownNoise, 1, { crossfade: true });
@@ -57,7 +56,6 @@
       // funnel — a raw ctx.resume() here would resurrect audio into a
       // hidden tab if visibility flipped between the entry guard and here.
       if (audioCore && typeof audioCore.resumeContext === 'function') audioCore.resumeContext();
-      else if (ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)) ctx.resume();
 
       const buffer = audioCore.createSeamlessBuffer(ctx, 10, audioCore.generatePinkNoise, 1, { crossfade: true });
       const voice = audioCore.createVoice(buffer, true);
@@ -77,7 +75,6 @@
       // funnel — a raw ctx.resume() here would resurrect audio into a
       // hidden tab if visibility flipped between the entry guard and here.
       if (audioCore && typeof audioCore.resumeContext === 'function') audioCore.resumeContext();
-      else if (ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)) ctx.resume();
 
       const buffer = audioCore.createSeamlessBuffer(ctx, 10, audioCore.generateWhiteNoise, 1, { crossfade: true });
       const voice = audioCore.createVoice(buffer, true);

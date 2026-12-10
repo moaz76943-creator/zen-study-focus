@@ -81315,7 +81315,11 @@ window.SovereignAudioPrewarmer = (function() {
             // Dual channel architecture for click-free equal-power crossfading
             activeChannelGainA = ctx.createGain();
             activeChannelGainB = ctx.createGain();
-            activeChannelGainA.gain.setValueAtTime(1.0, ctx.currentTime);
+            // Both channels start silent (0.0001): a unity-gain channel wired
+            // straight into the master meant any later source routed there
+            // bypassed VOICE_PEAK_CEILING staging entirely (hot, hissy).
+            // smoothTransition() raises a channel explicitly when used.
+            activeChannelGainA.gain.setValueAtTime(0.0001, ctx.currentTime);
             activeChannelGainB.gain.setValueAtTime(0.0001, ctx.currentTime);
             
             activeChannelGainA.connect(dest);

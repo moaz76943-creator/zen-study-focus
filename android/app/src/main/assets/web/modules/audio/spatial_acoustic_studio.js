@@ -265,8 +265,6 @@
       // funnel (rechecks hidden/gesture at resume time, not just entry).
       if (audioCore && typeof audioCore.resumeContext === 'function') {
         audioCore.resumeContext();
-      } else if (this.audioCtx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)) {
-        this.audioCtx.resume().catch(() => {});
       }
 
       this.stop();

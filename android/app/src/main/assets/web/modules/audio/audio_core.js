@@ -269,6 +269,23 @@
     }
   }
 
+  // Single armed-check for every master-opening path (unmuteMaster,
+  // muteMaster(false), setMasterVolume ramp, createVoice). Before this,
+  // unmuteMaster() was a public ungated re-open: any satellite calling it
+  // while the tab was hidden (or before any gesture) reconnected the master
+  // and ramped it to full user volume, so the next ctx.resume() burst every
+  // still-wired loop back to life — the constant hiss behind the UI.
+  // Node/test environments (no real autoplay surface) keep the historical
+  // bypass used by _wrapAudioSource.
+  function _isNodeEnv() {
+    return typeof navigator !== 'undefined' && navigator.userAgent && navigator.userAgent.indexOf('Node.js') !== -1;
+  }
+  function _audioArmed() {
+    if (typeof document !== 'undefined' && document.hidden) return false;
+    if (!gestureReceived && !_isNodeEnv()) return false;
+    return true;
+  }
+
   // Reconnect masterGain → limiter after a hidden-tab disconnect. Only ever
   // called from gesture-gated paths (resumeContext, unmuteMaster,
   // getMasterOutput) — never from boot/prewarm code while hidden.
@@ -595,7 +612,14 @@
    * @returns {Object} voice { source, gain, stop }
    */
   function createVoice(buffer, loop = true, targetGain = VOICE_PEAK_CEILING, shapers = null, destination = null) {
-    const ctx = getAudioContext();
+    // Zero-autoplay gate: never build/connect/start a voice into a hidden tab
+    // or before a user gesture. Previously the wrapped source.start() silently
+    // no-opped while the voice stayed registered in activeVoices forever
+    // (leaked, unstartable, and re-stopped on every later Stop). Fail silent
+    // with null — every production caller already null-checks the voice.
+    if (!_audioArmed()) return null;
+    let ctx = null;
+    try { ctx = getAudioContext(); } catch (_) { return null; }
     if (!ctx || !buffer) return null;
 
     const source = ctx.createBufferSource();
@@ -705,6 +729,10 @@
   }
 
   function unmuteMaster() {
+    // Gated re-open: while hidden or before any gesture this must be a no-op
+    // (no reconnect, no ramp) — see _audioArmed. Satellites call this after
+    // createVoice; the gate re-checks visibility/gesture at call time.
+    if (!_audioArmed()) return;
     // Re-open the master ceiling after an instant-stop with a fast 30ms ramp
     // to avoid any click when audio resumes.
     _ensureMasterConnected();
@@ -721,6 +749,11 @@
   function setMasterVolume(vol) {
     const v = Math.max(0, Math.min(1, Number(vol) || 0));
     userMasterVolume = v;
+    // Store always, ramp only when armed: a ramp scheduled while the context
+    // is suspended executes the moment it resumes — an instant volume burst
+    // (hiss) on tab return. While hidden/pre-gesture the stored value is
+    // applied by the next gated unmuteMaster() instead.
+    if (!_audioArmed()) return v;
     if (masterGain && sharedContext) {
       // Smooth volume changes (30ms ramp) to avoid clicks when adjusting slider
       const FADE_MS = 30;
@@ -734,6 +767,8 @@
   }
 
   function muteMaster(muted) {
+    // Muting is always safe; UNmuting is gated exactly like unmuteMaster.
+    if (!muted && !_audioArmed()) return;
     if (masterGain && sharedContext) {
       // Smooth mute/unmute (30ms ramp) to avoid clicks
       const FADE_MS = 30;
@@ -849,6 +884,8 @@
     resumeContext,
     isGestureReceived: () => gestureReceived,
 
+    // Gesture+visible gate (single source of truth for satellites)
+    isAudioArmed: _audioArmed,
     // Buffer generation
     createSeamlessBuffer,
     createPeriodicBuffer,

@@ -43,6 +43,11 @@ function createCompletionAlerts(cfg,options={}){
   stop();
   const choice=CHOICES.find(s=>s.id===id);
   if(disposed||!choice||!choice.file||!AudioType||volume<=0)return Promise.resolve(false);
+  // Zero-autoplay on tab switch: HTMLAudio bypasses the Web Audio graph, so
+  // refuse to start while hidden even if the host's canOutput is permissive
+  // (default). A timer completing in a background tab must stay silent; the
+  // alert never bursts when the user returns.
+  try{if(typeof document!=="undefined"&&document&&document.hidden)return Promise.resolve(false);}catch(_){}
   try{if(!canOutput())return Promise.resolve(false);}catch(e){reportError(e);return Promise.resolve(false);}
   try{if(typeof options.requestFocus==="function"){
    if(options.requestFocus()!==true)return Promise.resolve(false);
@@ -83,7 +88,29 @@ function createCompletionAlerts(cfg,options={}){
   return start(prefs.sound,prefs.volume);
  }
  function update(changes){if(disposed)return false;const result=updateCompletionAlertSettings(cfg,changes,persist);if(result&&("sound" in changes||"volume" in changes||"enabled" in changes))stop();return result}
- function dispose(){if(disposed)return;disposed=true;stop();seen.clear()}
+ function dispose(){if(disposed)return;disposed=true;stop();seen.clear();unbindVisibility()}
+ // Tab-switch silence for this HTMLAudio path (outside AudioCore's graph):
+ // stop any in-flight preview/alert the moment the tab hides — playback
+ // only ever restarts via an explicit preview()/complete() while visible.
+ let visibilityBound=false;
+ const onVisibility=()=>{try{if(document.hidden)stop();}catch(_){}};
+ function bindVisibility(){
+  try{
+   if(typeof document==="undefined"||!document||typeof document.addEventListener!=="function"||visibilityBound)return;
+   document.addEventListener("visibilitychange",onVisibility);
+   document.addEventListener("pagehide",onVisibility);
+   visibilityBound=true;
+  }catch(_){}
+ }
+ function unbindVisibility(){
+  try{
+   if(!visibilityBound||typeof document==="undefined"||!document||typeof document.removeEventListener!=="function")return;
+   document.removeEventListener("visibilitychange",onVisibility);
+   document.removeEventListener("pagehide",onVisibility);
+   visibilityBound=false;
+  }catch(_){}
+ }
+ bindVisibility();
  return Object.freeze({getSettings:()=>readCompletionAlertSettings(cfg),update,preview,complete,pause:stop,dispose});
 }
 function mountCompletionAlertPicker(host,engine,opts={}){

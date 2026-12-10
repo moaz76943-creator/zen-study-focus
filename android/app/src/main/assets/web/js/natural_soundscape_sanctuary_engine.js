@@ -58,9 +58,6 @@
       // via AudioCore's gated funnel (rechecks at resume time).
       if (audioCore && typeof audioCore.resumeContext === 'function') {
         audioCore.resumeContext();
-      } else if (this.ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)
-          && (!audioCore || typeof audioCore.isGestureReceived !== 'function' || audioCore.isGestureReceived())) {
-        try { const rp = this.ctx.resume(); if (rp && rp.catch) rp.catch(() => {}); } catch (_) {}
       }
       return true;
     }

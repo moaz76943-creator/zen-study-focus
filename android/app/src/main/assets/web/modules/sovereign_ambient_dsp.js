@@ -449,25 +449,20 @@
         if (typeof document !== 'undefined' && document.hidden) return; // tab hid during load: stay silent
         if (gen !== (S.noiseGeneration || 0)) return;
         if (!buffer) return;
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        const gain = ctx.createGain();
-        const now = ctx.currentTime;
-        gain.gain.setValueAtTime(0.0001, now);
-        // Use VOICE_PEAK_CEILING for consistent gain staging.
+        // Route the bell through AudioCore.createVoice like every other
+        // sound: tracked for instant Stop, gain-staged under the limiter,
+        // and gesture/hidden gated inside AudioCore. The previous raw
+        // BufferSource called the (then ungated) unmuteMaster() directly
+        // and bypassed voice tracking/fade-out.
         const targetGain = Math.max(0.0001, VOICE_PEAK_CEILING * finalVol(S.volume));
-        gain.gain.linearRampToValueAtTime(targetGain, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
-        source.connect(gain);
-        gain.connect(getSafeDestination(ctx));
-        if (audioCore && typeof audioCore.unmuteMaster === 'function') {
-          try { audioCore.unmuteMaster(); } catch (_) {}
-        }
-        source.start();
-        source.stop(now + 1.7);
-        setTimeout(function () {
-          try { source.disconnect(); gain.disconnect(); } catch (e) {}
-        }, 1800);
+        const voice = audioCore.createVoice(buffer, false, targetGain);
+        if (!voice) return;
+        const now = ctx.currentTime;
+        voice.gain.gain.cancelScheduledValues(now);
+        voice.gain.gain.setValueAtTime(0.0001, now);
+        voice.gain.gain.linearRampToValueAtTime(targetGain, now + 0.02);
+        voice.gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+        voice.source.stop(now + 1.7);
       }).catch(function () {});
       return true;
     },

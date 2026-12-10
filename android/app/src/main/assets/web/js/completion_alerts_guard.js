@@ -22,6 +22,16 @@
             return { played: false, status: "DUPLICATE_ALERT_SUPPRESSED", sessionId: sid };
         }
 
+        // Zero-autoplay on tab switch: a session completing while the tab is
+        // hidden must stay silent AND never burst on return — suppress this
+        // session's alert permanently (same class as silent/DND handling).
+        try {
+            if (typeof document !== "undefined" && document && document.hidden) {
+                alertedSessions.add(sid);
+                return { played: false, status: "DOCUMENT_HIDDEN_SILENT", sessionId: sid };
+            }
+        } catch (_) { /* no document surface (tests/headless): proceed */ }
+
         const settings = alertSettings && typeof alertSettings === "object" ? alertSettings : {};
         const soundChoice = typeof settings.soundName === "string"
             ? settings.soundName.toLowerCase() : "bell";
