@@ -22,11 +22,17 @@
   var textOrig = new WeakMap(), attrOrig = new WeakMap();
   var active = 'en', loading = {}, missing = Object.create(null), applied = 0, observer = null, scheduled = false, pendingRoots = [];
 
+  // Same zero-points as app.js toWest(): every Nd digit system used by the 100 languages
+  // (Arabic-Indic, Persian, Nko, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil,
+  // Telugu, Kannada, Malayalam, Thai, Lao, Tibetan, Myanmar, Khmer, Mongolian, fullwidth).
+  // The old list covered only ar/fa/hi/bn, so e.g. a Gujarati-digit pack value would slip through.
+  var WEST_ZEROS = [0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10];
   function west(s) {
-    return String(s).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-      .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
-      .replace(/[०-९]/g, function (d) { return String(d.charCodeAt(0) - 0x0966); })
-      .replace(/[০-৯]/g, function (d) { return String(d.charCodeAt(0) - 0x09E6); });
+    return String(s).replace(/\p{Nd}/gu, function (d) {
+      var cp = d.codePointAt(0);
+      for (var i = 0; i < WEST_ZEROS.length; i++) if (cp >= WEST_ZEROS[i] && cp < WEST_ZEROS[i] + 10) return String(cp - WEST_ZEROS[i]);
+      return d;
+    });
   }
   function base(code) {
     var c = String(code || 'en').toLowerCase().trim();
