@@ -1,5 +1,5 @@
 {
- "_comment": "Reviewed identical-to-English allowances for the 100-locale audit. universal: keys allowed untranslated in every pack. packs/core20: per-language keys whose English spelling is the correct native word (cognate/loanword) in that language. Anything else identical to English fails test/comprehensive_100_locale.test.js.",
+ "_comment": "Reviewed identical-to-English allowances for the 100-locale audit. universal: keys allowed untranslated in every pack. packs/core20: per-language keys whose English spelling is the correct native word (cognate/loanword). caseAdaptations: per-language keys whose value differs from English only by orthographic casing (German noun capitalization; lowercase month names in nl/sv/hu/da/no/sk/sl/et) — anything else case-only identical fails test/comprehensive_100_locale.test.js. Anything else identical to English fails test/comprehensive_100_locale.test.js.",
  "universal": [
   "📥 TXT",
   "{0} WPM",
@@ -58,7 +58,6 @@
   ],
   "da": [
    "Flashcards",
-   "Multiple choice",
    "Note #{0}",
    "Original",
    "Sport",
@@ -149,9 +148,6 @@
   ],
   "ha": [
    "✨ Studios"
-  ],
-  "haw": [
-   "Nature"
   ],
   "hmn": [
    "Timer"
@@ -305,9 +301,7 @@
   ],
   "sl": [],
   "sm": [
-   "Zen Study Suite",
-   "🎧 {0}D Spatial & {1}Hz",
-   "🎧 {0}D Spatial & {1}Hz ↗"
+   "Zen Study Suite"
   ],
   "sn": [
    "Timer"
@@ -350,10 +344,39 @@
    "Import",
    "Sport",
    "Zen Study Suite"
+  ]
+ },
+ "caseAdaptations": {
+  "de": [
+   "Deep work {0}/{1}",
+   "Multiple choice",
+   "min",
+   "regression"
   ],
-  "xh": [
-   "🎧 {0}D Spatial & {1}Hz",
-   "🎧 {0}D Spatial & {1}Hz ↗"
+  "nl": [
+   "Deep Work",
+   "November {0}"
+  ],
+  "sv": [
+   "November {0}"
+  ],
+  "hu": [
+   "November {0}"
+  ],
+  "da": [
+   "November {0}"
+  ],
+  "no": [
+   "November {0}"
+  ],
+  "sk": [
+   "November {0}"
+  ],
+  "sl": [
+   "November {0}"
+  ],
+  "et": [
+   "November {0}"
   ]
  },
  "core20": {

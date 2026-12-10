@@ -101,33 +101,36 @@ for (const l of official) {
 console.log('   checked all packs for completeness');
 
 console.log('\n4. Untranslated English fallbacks (excluding allowlist)');
-const COGNATE_ALLOWLIST = new Set([
-  'Analytics', 'Calendar', 'Checklist', 'Cool-down stretch.', 'Custom ⚡', 'Date', 'Deck', 'Deep Work',
-  'Deep work {0}/{1}', 'Description', 'Edit', 'Filter', 'Filters', 'Flashcards', 'Focus · min', 'Heading',
-  'Import', 'Intervals {0}/{1}', 'Medium', 'Minutes ({0}-{1})', 'Multiple choice', 'Nature', 'Note #{0}',
-  'Notes', 'November {0}', 'Original', 'Period', 'Preview', 'Progress', 'Reset', 'Sessions', 'Sets',
-  'Settings', 'Sport', 'Sport: {0} min', 'Start', 'Status', 'Stop', 'Studio Suite', 'Sun', 'Sun {0}-{1}-{2}',
-  'Tag', 'Term → Definition', 'Timer', 'Total', 'Type', 'Water {0}/{1}', 'Workout', 'Workout {0}/{1}',
-  'Zen Sanctuary', 'Zen Study Suite', 'e.g., Action Potential, Dijkstra Algorithm, Photosynthesis, SVD...',
-  'fixation', 'lexical', 'min', 'minutes', 'peripheral', 'regression', 'subvocal', '{0} WPM', '{0}Hz AMOLED',
-  '⏹ Stop', '✏️ Pen', '✨ Mix', '✨ Studios', '🎧 {0}D Spatial & {1}Hz',
-  '🎧 {0}D Spatial & {1}Hz ↗', '🎯 Target:', '📥 TXT', '🔉 Volume', '🔖 Bookmark', '🖍️ Highlighter',
-  '🧠 {0}Hz / {1}Hz Bio-Frequencies'
-]);
-const COGNATE_PATTERNS = [/^Type LaTeX or formula \(e\.g\./];
+// Single source of truth for reviewed identical-to-English strings:
+// test/i18n_cognate_exemptions.json (kept honest by comprehensive_100_locale.test.js).
+const EXEMPTIONS = JSON.parse(readRepo('test/i18n_cognate_exemptions.json'));
+const UNIVERSAL_EXEMPT = new Set(EXEMPTIONS.universal || []);
 let fallbackCount = 0;
+let caseOnlyCount = 0;
 for (const l of official) {
   if (l.code === 'en') continue;
   const t = JSON.parse(readRepo('i18n/packs/' + l.code + '.json')).t || {};
+  const allowedExact = new Set([...UNIVERSAL_EXEMPT, ...((EXEMPTIONS.packs || {})[l.code] || [])]);
+  const allowedCase = new Set((EXEMPTIONS.caseAdaptations || {})[l.code] || []);
   for (const k of srcKeys) {
-    if (t[k] !== k || !/[A-Za-z]{3}/.test(k)) continue;
-    if (COGNATE_ALLOWLIST.has(k) || COGNATE_PATTERNS.some((re) => re.test(k))) continue;
-    fallbackCount++;
-    if (fallbackCount <= 5) issue(`${l.code}: untranslated "${k.slice(0, 40)}"`);
+    const v = t[k];
+    if (typeof v !== 'string' || !/[A-Za-z]{3}/.test(k)) continue;
+    if (v === k) {
+      if (allowedExact.has(k)) continue;
+      fallbackCount++;
+      if (fallbackCount <= 5) issue(`${l.code}: untranslated "${k.slice(0, 40)}"`);
+    } else if (v.toLowerCase() === k.toLowerCase()) {
+      // A casing tweak of English is not a translation; only reviewed
+      // orthographic adaptations (fixture caseAdaptations) may pass.
+      if (allowedCase.has(k)) continue;
+      caseOnlyCount++;
+      if (caseOnlyCount <= 5) issue(`${l.code}: case-only tweak of English "${k.slice(0, 40)}"`);
+    }
   }
 }
 if (fallbackCount > 5) console.log(`   ... and ${fallbackCount - 5} more untranslated fallbacks`);
 console.log(`   total untranslated fallbacks: ${fallbackCount}`);
+console.log(`   total case-only tweaks of English: ${caseOnlyCount}`);
 
 console.log('\n5. Duplicate labels');
 const dupLangs = official.filter((l) => l.enName.trim().toLowerCase() === l.nativeName.trim().toLowerCase());
@@ -219,6 +222,16 @@ console.log('\n11. Final dock guard in index.html (loaded last)');
   if (guardAt < 0) issue('android15-systembars-final-guard style missing from index.html');
   else if (guardAt < html.indexOf('styles/df_polish_v27.css')) issue('dock guard must load after df_polish_v27.css');
   console.log('   checked index.html dock guard');
+}
+
+console.log('\n12. Early RTL direction boot hint in index.html <head>');
+{
+  const html = readWeb('index.html');
+  const bootAt = html.indexOf('src="js/i18n_early_dir.js"');
+  const cssAt = html.indexOf('rel="stylesheet"');
+  if (bootAt < 0 || bootAt > html.indexOf('</head>')) issue('js/i18n_early_dir.js must load inside <head>');
+  else if (cssAt > -1 && bootAt > cssAt) issue('js/i18n_early_dir.js must load before the first stylesheet (pre-paint direction)');
+  console.log('   checked early direction boot hint');
 }
 
 console.log('\n=== AUDIT COMPLETE ===');
