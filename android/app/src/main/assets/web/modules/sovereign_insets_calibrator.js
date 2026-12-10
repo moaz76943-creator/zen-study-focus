@@ -307,26 +307,16 @@
 
                           // Case 3: Moderate viewport compression — inflowClearance capped below comfort floor (380px)
                           // but still >= baseClearance. The floating stack base positions are anchored to
-                          // baseClearance (capsuleHeight + 142), but when viewport can't fit the comfort floor,
-                          // the floating stack must shift up to avoid overlapping content.
-                          // FAB top (base position) = baseClearance - 12.
-                          // Content ends at distance (from viewport bottom) = inflowClearance.
-                          // We need: FAB top distance >= content end distance + requiredGap
-                          // => baseClearance - 12 >= inflowClearance + 12
-                          // => baseClearance >= inflowClearance + 24
-                          // When baseClearance < inflowClearance + 24, shift needed.
+                          // baseClearance (capsuleHeight + 142). When inflowClearance >= baseClearance,
+                          // the FAB top (baseClearance - 12) is already at or above content end (inflowClearance)
+                          // with at least 12px gap. NO shift needed — the comfort floor (380px) is for
+                          // comfortable spacing only, not overlap prevention. Overlap prevention floor is baseClearance.
+                          // Only shift if inflowClearance < baseClearance (handled in Case 2).
                           var comfortFloor = 380;
                           if (inflowClearance < comfortFloor && inflowClearance >= baseClearance) {
-                            // Viewport is compressed: the comfort floor (380px) can't be met.
-                            // Calculate how much the floating stack should shift to maintain
-                            // the 12px gap between FAB top and last content card.
-                            var fabTopBase = baseClearance - 12; // base position of FAB top (distance from viewport bottom)
-                            var requiredGap = 12;
-                            // If FAB top base position is too close to bottom (smaller distance)
-                            // than content end + requiredGap, shift up (increase distance).
-                            if (fabTopBase < inflowClearance + requiredGap) {
-                              return (inflowClearance + requiredGap) - fabTopBase;
-                            }
+                            // No shift needed: baseClearance floor already guarantees FAB top clears content.
+                            // The comfort floor is aesthetic; overlap prevention is satisfied by baseClearance.
+                            return 0;
                           }
 
                           return 0;
@@ -400,9 +390,8 @@
               // inflowClearance would drop BELOW baseClearance (which maxInflowClearance allows)
               // would a shift be needed. If the viewport is EXTREMELY compressed such that
               // even baseClearance doesn't fit (actualViewportHeight < baseClearance + 100), then
-              // inflowClearance is capped below baseClearance and the floating stack MUST shift up
-              // to avoid overlapping the last in-flow card. This shift is handled by
-              // _computeFloatingStackExpansion (viewport compression case).
+              // inflowClearance is capped below baseClearance and we reduce capsuleHeight so the
+              // floating stack fits proportionally. This avoids both content clipping and overlap.
               // CRITICAL: Read actual viewport height from document.documentElement.clientHeight (LAYOUT VIEWPORT)
               // which reflects the WebView bounds AFTER native parent FrameLayout padding (the single owner of insets).
               // window.innerHeight returns the VISUAL VIEWPORT (includes area behind system bars on edge-to-edge),
@@ -415,23 +404,27 @@
                   actualViewportHeight = window.innerHeight;
               }
               if (actualViewportHeight > 0) {
-                  // Minimum inflow clearance to clear the highest floating element (FAB top).
-                  // baseClearance = capsuleHeight + 142 covers FAB top (capsuleHeight+130) + gap (12) = capsuleHeight + 142.
-                  // Inflow clearance MUST never drop below baseClearance, otherwise the FAB
-                  // (fixed at capsuleHeight + 76 bottom = 132px base, top at 186px) overlaps in-flow content.
-                  // The floating stack expansion in _computeFloatingStackExpansion only triggers when
-                  // inflowClearance < baseClearance, leaving a gap where inflowClearance in
-                  // [baseClearance, comfortFloor) causes overlap. Floor at baseClearance to eliminate this.
-                  var minInflowClearance = baseClearance;
-                  // Maximum inflow clearance: leave at least 100px for content, but NEVER below baseClearance.
-                  // This ensures the FAB always clears content with at least 12px gap.
-                  var maxInflowClearance = Math.max(actualViewportHeight - 100, baseClearance);
+                  // Maximum inflow clearance: leave at least 100px for content.
+                  var maxInflowClearance = actualViewportHeight - 100;
                   if (inflowClearance > maxInflowClearance) {
                       inflowClearance = maxInflowClearance;
                   }
-                  // Absolute minimum inflow clearance = baseClearance (not 50px).
-                  // This guarantees FAB top (baseClearance - 12) stays above content end.
-                  var absoluteMinInflowClearance = baseClearance;
+                  // If compressed viewport forces inflowClearance below baseClearance,
+                  // reduce capsuleHeight so baseClearance = inflowClearance (keeping floating stack proportional).
+                  // baseClearance = capsuleHeight + 142. So capsuleHeight = inflowClearance - 142.
+                  // Minimum capsuleHeight = 48px (compact mode).
+                  var minCapsuleHeight = 48;
+                  var requiredCapsuleHeight = inflowClearance - 142;
+                  if (requiredCapsuleHeight < minCapsuleHeight) {
+                      requiredCapsuleHeight = minCapsuleHeight;
+                  }
+                  if (requiredCapsuleHeight < capsuleHeight) {
+                      capsuleHeight = requiredCapsuleHeight;
+                      baseClearance = capsuleHeight + 142;
+                      root.style.setProperty('--df-capsule-height', capsuleHeight + 'px', 'important');
+                  }
+                  // Absolute minimum inflow clearance = 50px (allows minimal content when viewport is tiny).
+                  var absoluteMinInflowClearance = 50;
                   if (inflowClearance < absoluteMinInflowClearance) {
                       inflowClearance = absoluteMinInflowClearance;
                   }
