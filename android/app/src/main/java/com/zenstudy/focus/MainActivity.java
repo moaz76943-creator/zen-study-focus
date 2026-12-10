@@ -198,7 +198,17 @@ public class MainActivity extends AppCompatActivity {
             }
             if (isXiaomi && !isGestureNav) {
                 int reportedNavBarDp = Math.round(Math.max(navigationBars.bottom, systemBars.bottom) / density);
+                // Total detection failure: reported 0dp.
                 if (reportedNavBarDp == 0) {
+                    int absoluteMinNavDp = 200;
+                    int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
+                    if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
+                }
+                // Partial detection failure: 3-button nav bar reported but implausibly small
+                // (< 80dp). On Xiaomi HyperOS with large fonts/accessibility, the real bar
+                // is often 100-200dp+ but Android may report only the glyph height.
+                // Treat as detection failure and apply the same absolute floor.
+                else if (reportedNavBarDp < 80) {
                     int absoluteMinNavDp = 200;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
