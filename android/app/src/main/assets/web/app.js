@@ -5301,7 +5301,7 @@ function renderSelectedDateAgenda() {
     const titleSpan = document.createElement('span');
     titleSpan.textContent = `${t.done ? '✅' : '📋'} ${String(t.title || '')}`;
     const catSpan = document.createElement('span');
-    catSpan.style.cssText = 'color:var(--text-muted); font-size:0.7rem;';
+    catSpan.style.cssText = 'color:#475569; font-size:0.7rem;';
     catSpan.textContent = toWest(getCatLabel(t.catKey));
     item.appendChild(titleSpan);
     item.appendChild(catSpan);
@@ -5315,7 +5315,7 @@ function renderSelectedDateAgenda() {
     titleDiv.style.fontWeight = '900';
     titleDiv.textContent = `📝 ${String(n.title || '')}`;
     const bodyDiv = document.createElement('div');
-    bodyDiv.style.cssText = 'color:var(--text-muted); font-size:0.74rem; margin-top:3px;';
+    bodyDiv.style.cssText = 'color:#475569; font-size:0.74rem; margin-top:3px;';
     bodyDiv.textContent = String(n.body || '');
     item.appendChild(titleDiv);
     item.appendChild(bodyDiv);

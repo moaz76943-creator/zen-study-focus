@@ -1,0 +1,103 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v33 (Lead Product Designer live audit, 390px)
+   Extends df_polish_v32.css (…→v30→v31→v32→v33). Loaded after v32 and
+   BEFORE the Android-15 systemBars final guard in index.html, which stays
+   last in <head>. Live Chromium audit of all 7 tabs + 10 Studios this pass
+   (measured rendered boxes, not source regexes):
+
+   VERIFIED HEALTHY (no change, re-confirmed live):
+   - Sounds tab: Nature Sounds lead visually (header → pills → grid →
+     mixer bar → 3D Spatial → tone picker); DF09 DOM invariant intact.
+   - 3D Spatial is a clean two-way toggle: collapsed 78px slim row ↔
+     expanded studio, aria-expanded synced on mount AND mixer launcher
+     in both directions (launcher tap AND in-studio collapse button).
+   - All 10 studio launchers open their mounts (Pillars 1–10 incl.
+     Syllabus, Speed Reader, STEM, Whiteboard, Feynman, Spatial,
+     Botanical, High-Performance, Study Pods, System Health paths).
+   - Zero horizontal overflow on any tab at 390px; zero sub-44px
+     BUTTONS on Tasks / Calendar / Notes / Timer / Analytics.
+   - Tile play / Mix looked dead in the harness only because the
+     headless page reports document.hidden=true, which trips the
+     intentional zero-autoplay invariant in toggleSoundTile. Not a
+     defect: a visible page (real tap) is unaffected. Left intact.
+
+   REPAIRED HERE:
+   1. SOUNDS CATEGORY PILLS were clipped mid-word at the right edge
+      ("Fire & Earth" cut to "Fire & Eart…", scrollWidth 393 > client
+      360) with no scroll affordance — the v29 edge-fade was applied
+      to the Spatial sub-tab bar but never to this bar. The same
+      symmetric mask now fades both edges (flipped in RTL), the hidden
+      scrollbar is declared (not left to UA default), and pills are
+      flex:none so a long translation cannot shrink/clip a label.
+   2. STUDIO RANGE SLIDERS rendered 16px tall: the 3D Spatial
+      azimuth (0–359) and rate (0.5–8.0) sliders and the Botanical
+      session-minutes slider (5–120) had no floor at all — same class
+      of defect v32 fixed for the Speed Reader WPM slider. 44px
+      hit area now; track/thumb geometry unchanged.
+   3. ANALYTICS DATE INPUTS rendered 42px (129×42 measured), set by an
+      inline min-height:42px in analytics_studio.js's filter builder
+      (which no stylesheet floor could override). The builder now
+      emits 44px, and a scoped stylesheet floor covers any other
+      Analytics date inputs.
+   4. SOUND TILE SWITCH (off state) was white-35% over busy photo —
+      the knob/track boundary vanished at a glance. Off track is now
+      slate-55% with a 1px white-55% ring; the playing state keeps
+      its cyan track (higher-specificity .playing rule wins).
+
+   REPAIRED IN app.js (same pass):
+   5. CALENDAR AGENDA meta text (task category + note body) painted
+      --text-muted (#94a3b8) at 0.7rem on the hardcoded #f8fafc /
+      #fffbeb agenda cards: ~2.5:1, failing AA for small text in
+      BOTH modes (the cards stay light in dark mode, so a light-mode
+      AA token such as --text-light would still fail there). Both
+      spans now use #475569 (~7:1 on those light grounds, either mode).
+
+   120Hz budget unchanged: no new motion, no blanket will-change, no
+   perpetual animation (the edge fade is a static mask). Security/
+   SAF/test invariants untouched: no env(safe-area-inset-*) in this
+   file (the final guard owns insets), no DOM order, audio, storage,
+   or autoplay-gate changes.
+   ============================================================================ */
+
+/* ---------- 1. Sounds category pills: scroll affordance + no shrink ------ */
+#sec-sounds .segmented-pills-bar {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  scrollbar-width: none;
+}
+#sec-sounds .segmented-pills-bar::-webkit-scrollbar {
+  display: none;
+}
+#sec-sounds .segmented-pills-bar > .seg-pill {
+  flex: none;
+}
+[dir="rtl"] #sec-sounds .segmented-pills-bar {
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+
+/* ---------- 2. Studio range sliders: 16px → 44px hit area ---------------- */
+#dfPillar5SpatialMount input[type="range"],
+#dfPillar9BotanicalHeatmapMount input[type="range"] {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* ---------- 3. Analytics date inputs: 42px → 44px floor ------------------ */
+#sec-analytics input[type="date"] {
+  min-height: 44px;
+}
+
+/* ---------- 4. Sound tile switch: legible off-state track ---------------- */
+#soundsGridBox .sound-Rich-tile .stile-switch {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-sizing: border-box;
+}
+
+/* ---------- Reduced motion (mirrors v27–v32; mask is static, kept) ------- */
+@media (prefers-reduced-motion: reduce) {
+  #soundsGridBox .sound-Rich-tile .stile-switch {
+    transition: none;
+  }
+}
