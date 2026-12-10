@@ -299,7 +299,7 @@
   "Position pure procedural soundscapes around your head in {0}-degree spatial coordinates using Head-Related Transfer Functions (HRTF). Best experienced with headphones.": "Poġġi ħsejjes proċedurali puri madwar rasek f'koordinati spazjali ta' {0} gradi bl-użu tal-Head-Related Transfer Functions (HRTF). L-aħjar bil-headphones.",
   "Prefer a confirmed male voice": "Ippreferi vuċi maskili kkonfermata",
   "Prev Month": "Ix-Xahar ta' Qabel",
-  "Preview": "Preview",
+  "Preview": "Previżjoni",
   "Preview: Distant Thunder": "Preview: Ra'd Imbiegħed",
   "Preview: Rain Tap": "Preview: Tqattir tax-Xita",
   "Preview: Stream Ripple": "Preview: Tkexkix tan-Nixxiegħa",
@@ -389,7 +389,7 @@
   "Set goal": "Issettja għan",
   "Set {0} to disable a goal. Saved focus sessions count toward each goal.": "Issettja {0} biex tiddiżattiva għan. Is-sessjonijiet tal-fokus issejvjati jgħoddu lejn kull għan.",
   "Sets": "Settijiet",
-  "Settings": "Settings",
+  "Settings": "Issettjar",
   "Share App": "Aqsam l-App",
   "Short rest · min": "Mistrieħ qasir · min",
   "Show examples": "Uri eżempji",
@@ -524,11 +524,11 @@
   "Work": "Xogħol",
   "Work minutes": "Minuti ta' xogħol",
   "Work: {0} min": "Xogħol: {0} min",
-  "Workout": "Workout",
+  "Workout": "Eżerċizzju",
   "Workout & Training Log": "Reġistru tal-Eżerċizzju u t-Taħriġ",
   "Workout log": "Reġistru tal-workout",
   "Workout log — Record sets and progress": "Reġistru tal-workout — Irreġistra s-settijiet u l-progress",
-  "Workout {0}/{1}": "Workout {0}/{1}",
+  "Workout {0}/{1}": "Eżerċizzju {0}/{1}",
   "Write cue questions (e.g. What is [[Active Recall]]?)...": "Ikteb mistoqsijiet ta' ħjiel (eż. X'inhu [[Active Recall]]?)...",
   "Write here...": "Ikteb hawn...",
   "Write lecture/study notes. Wrap concepts in [[Double Brackets]] to auto-link flashcards...": "Ikteb noti tal-lecture/studju. Dawwar il-kunċetti b'[[Double Brackets]] biex tgħaqqad awtomatikament il-flashcards...",
@@ -720,6 +720,7 @@
   "Trash": "Skart",
   "Unavailable linked note": "In-nota konnessa mhix disponibbli",
   "Write": "Ikteb",
-  "{0} FPS Engine": "Magna {0} FPS"
+  "{0} FPS Engine": "Magna {0} FPS",
+  "Check spelling": "Iċċekkja l-ortografija"
  }
 }

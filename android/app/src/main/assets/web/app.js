@@ -11722,7 +11722,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var labelStyle = 'font-size:11px;color:#a0a0a0;display:block;margin-bottom:2px;';
     var valueStyle = 'font-size:14px;font-weight:bold;color:#f0f0f0;display:block;';
 
-    return '<div class="df-vocab-header-quick-stats" style="display:flex;gap:8px;margin-bottom:12px;direction:rtl;">' +
+    return '<div class="df-vocab-header-quick-stats" style="display:flex;gap:8px;margin-bottom:12px;direction:inherit;">' +
       '<div style="' + boxStyle + '">' +
         '<span style="' + labelStyle + '">📚 الكلمات</span>' +
         '<span style="' + valueStyle + '">' + data.totalWordsFormatted + '</span>' +
@@ -11747,7 +11747,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
         var data = dfGetVocabHeaderStatsData();
         var wrap = document.createElement('div');
         wrap.className = 'df-vocab-header-quick-stats';
-        wrap.style.cssText = 'display:flex;gap:8px;margin-bottom:12px;direction:rtl;';
+        wrap.style.cssText = 'display:flex;gap:8px;margin-bottom:12px;direction:inherit;';
 
         var boxStyle = 'flex:1;min-width:80px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:6px 10px;text-align:center;';
         var labelStyle = 'font-size:11px;color:#a0a0a0;display:block;margin-bottom:2px;';
@@ -11945,7 +11945,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var boxStyle = 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;text-align:center;flex:1;';
     var numStyle = 'font-size:16px;font-weight:bold;display:block;margin-top:2px;';
 
-    return '<div class="df-vocab-retention-summary" style="direction:rtl;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;">' +
+    return '<div class="df-vocab-retention-summary" style="direction:inherit;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
         '<span style="font-size:14px;font-weight:bold;color:#f4f4f5;">📊 تحليل استبقاء واستيعاب المفردات</span>' +
         '<span style="font-size:13px;font-weight:bold;color:#10b981;">معدل الإتقان: ' + m.retentionFormatted + '</span>' +
@@ -12062,7 +12062,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 
     var countStr = dfFormatWesternDigits(matchingCount !== undefined ? matchingCount : 0);
 
-    return '<div class="df-active-filter-indicator" style="display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);border-radius:16px;padding:4px 10px;font-size:12px;color:#93c5fd;margin-bottom:8px;direction:rtl;">' +
+    return '<div class="df-active-filter-indicator" style="display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);border-radius:16px;padding:4px 10px;font-size:12px;color:#93c5fd;margin-bottom:8px;direction:inherit;">' +
       '<span>تصفية نشطة: <strong>' + label + '</strong> (' + countStr + ')</span>' +
       '<button type="button" onclick="window.dfClearAllVocabFilters()" style="background:none;border:none;color:#93c5fd;cursor:pointer;font-size:13px;padding:0 2px;line-height:1;" title="إلغاء التصفية">✕</button>' +
     '</div>';
@@ -12191,7 +12191,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       label = window.dfGetActiveFilterDisplayLabel(targetTier) || 'الكل';
     }
 
-    return '<button type="button" data-tier="' + targetTier + '" onclick="window.dfStartQuizWithRetentionTier(this.dataset.tier)" style="display:inline-flex;align-items:center;gap:6px;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:bold;cursor:pointer;margin-bottom:8px;direction:rtl;">' +
+    return '<button type="button" data-tier="' + targetTier + '" onclick="window.dfStartQuizWithRetentionTier(this.dataset.tier)" style="display:inline-flex;align-items:center;gap:6px;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:bold;cursor:pointer;margin-bottom:8px;direction:inherit;">' +
       '<span>🎯 بدء اختبار ' + label + ' (' + countStr + ')</span>' +
     '</button>';
   }
@@ -12433,7 +12433,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var boxStyle = 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;text-align:center;flex:1;';
     var numStyle = 'font-size:16px;font-weight:bold;display:block;margin-top:2px;';
 
-    return '<div class="df-quiz-session-summary" style="direction:rtl;padding:14px;background:#18181b;border:1px solid #27272a;border-radius:12px;color:#f4f4f5;">' +
+    return '<div class="df-quiz-session-summary" style="direction:inherit;padding:14px;background:#18181b;border:1px solid #27272a;border-radius:12px;color:#f4f4f5;">' +
       '<div style="text-align:center;margin-bottom:12px;">' +
         '<div style="font-size:24px;margin-bottom:4px;">🎉</div>' +
         '<h3 style="margin:0 0 4px 0;font-size:16px;">اكتملت جلسة الاستذكار بنجاح!</h3>' +
@@ -12565,7 +12565,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
   function dfRenderQuizShareActionButtonHtml() {
     var btnStyle = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;border:none;flex:1;';
 
-    return '<div class="df-quiz-summary-actions" style="display:flex;gap:8px;margin-top:12px;direction:rtl;">' +
+    return '<div class="df-quiz-summary-actions" style="display:flex;gap:8px;margin-top:12px;direction:inherit;">' +
       '<button type="button" onclick="window.dfOnQuizShareButtonClicked()" style="' + btnStyle + 'background:#2563eb;color:#ffffff;">' +
         '<span>📤 مشاركة الإنجاز</span>' +
       '</button>' +
@@ -12650,7 +12650,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       var toast = document.createElement('div');
       toast.id = 'df-vocab-toast';
       /* --df-webview-padding-bottom is 0px (calibrator); use dock gap (12px) from safe content edge. */
-      toast.style.cssText = 'position:fixed;bottom:var(--df-dock-gap, 12px);left:50%;transform:translateX(-50%);z-index:99999;padding:10px 16px;border-radius:24px;font-size:13px;font-weight:bold;box-shadow:0 8px 20px rgba(0,0,0,0.4);direction:rtl;text-align:center;pointer-events:none;transition:opacity 0.25s ease;opacity:0;background:' + bg + ';border:1px solid ' + border + ';color:' + color + ';';
+      toast.style.cssText = 'position:fixed;bottom:var(--df-dock-gap, 12px);left:50%;transform:translateX(-50%);z-index:99999;padding:10px 16px;border-radius:24px;font-size:13px;font-weight:bold;box-shadow:0 8px 20px rgba(0,0,0,0.4);direction:inherit;text-align:center;pointer-events:none;transition:opacity 0.25s ease;opacity:0;background:' + bg + ';border:1px solid ' + border + ';color:' + color + ';';
       toast.textContent = String(message);
 
       document.body.appendChild(toast);
@@ -12813,7 +12813,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 
     var rowStyle = "display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12px;";
 
-    return "<div class=\"df-suite-health-modal\" style=\"direction:rtl;padding:16px;background:#18181b;border:1px solid #27272a;border-radius:12px;color:#f4f4f5;\">" +
+    return "<div class=\"df-suite-health-modal\" style=\"direction:inherit;padding:16px;background:#18181b;border:1px solid #27272a;border-radius:12px;color:#f4f4f5;\">" +
       "<div style=\"text-align:center;margin-bottom:12px;\">" +
         "<span style=\"font-size:20px;display:block;margin-bottom:4px;\">🌟</span>" +
         "<h3 style=\"margin:0 0 4px 0;font-size:16px;color:#f4f4f5;\">DEEP FOCUS v" + report.version + " (" + report.versionCodeFormatted + ")</h3>" +
@@ -12844,7 +12844,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
   'use strict';
 
   function dfRenderHealthCheckSettingsButtonHtml() {
-    return "<div class=\"df-settings-health-section\" style=\"margin:12px 0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-health-section\" style=\"margin:12px 0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;\">" +
         "<div>" +
           "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">🩺 تشخيص صحة النظام v4</span>" +
@@ -12871,7 +12871,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 
       var modalContainer = document.createElement("div");
       modalContainer.id = "df-health-check-modal-backdrop";
-      modalContainer.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;";
+      modalContainer.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;direction:inherit;";
 
       var contentWrapper = document.createElement("div");
       contentWrapper.style.cssText = "width:100%;max-width:380px;background:#18181b;border:1px solid #27272a;border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.5);";
@@ -12966,7 +12966,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var count = Number(cardCount) || 5;
     var countStr = dfFormatWesternDigits(count);
 
-    return "<div id=\"df-micro-review-banner\" style=\"margin:12px 0;padding:12px 14px;background:#18181b;border:1px solid #3b82f6;border-radius:12px;direction:rtl;box-shadow:0 6px 18px rgba(0,0,0,0.3);color:#f4f4f5;\">" +
+    return "<div id=\"df-micro-review-banner\" style=\"margin:12px 0;padding:12px 14px;background:#18181b;border:1px solid #3b82f6;border-radius:12px;direction:inherit;box-shadow:0 6px 18px rgba(0,0,0,0.3);color:#f4f4f5;\">" +
       "<div style=\"display:flex;align-items:center;gap:8px;margin-bottom:8px;\">" +
         "<span style=\"font-size:18px;\">☕</span>" +
         "<div>" +
@@ -13143,7 +13143,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var data = dfGetTodaySynergyData();
     var pts = data.pointsData;
 
-    return "<div class=\"df-synergy-badge\" style=\"display:inline-flex;align-items:center;gap:6px;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.3);border-radius:16px;padding:4px 10px;font-size:12px;color:#fef08a;direction:rtl;\">" +
+    return "<div class=\"df-synergy-badge\" style=\"display:inline-flex;align-items:center;gap:6px;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.3);border-radius:16px;padding:4px 10px;font-size:12px;color:#fef08a;direction:inherit;\">" +
       "<span>⚡ <strong>" + pts.totalPointsFormatted + "</strong> نقطة إنجاز</span>" +
       (pts.bonusPercentage > 0 ? "<span style=\"color:#fbbf24;font-size:11px;\">(+" + pts.bonusFormatted + " بونص)</span>" : "") +
     "</div>";
@@ -13316,7 +13316,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var statusText = isOled ? "مفعّل" : "معطّل";
     var btnBg = isOled ? "#10b981" : "rgba(255,255,255,0.1)";
 
-    return "<div class=\"df-settings-oled-section\" style=\"margin:12px 0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-oled-section\" style=\"margin:12px 0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;\">" +
         "<div>" +
           "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">🌙 مظهر السواد التام (OLED Black)</span>" +
@@ -13416,7 +13416,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       "</div>";
     }
 
-    return "<div class=\"df-weekly-heatmap\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:rtl;\">" +
+    return "<div class=\"df-weekly-heatmap\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;\">" +
         "<span style=\"font-size:12px;font-weight:bold;color:#f4f4f5;\">📅 نشاط الأيام السبعة الماضية</span>" +
         "<span style=\"font-size:11px;color:#10b981;\">معدل الاستمرار</span>" +
@@ -13635,7 +13635,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
   dfRecoverPendingVaultImport();
 
   function dfRenderVaultBackupSettingsSectionHtml() {
-    return "<div class=\"df-settings-vault-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-vault-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"margin-bottom:8px;\">" +
         "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">📦 الخزينة الشاملة (Full Vault Backup)</span>" +
         "<span style=\"font-size:11px;color:#a1a1aa;\">تصدير واسترجاع بنك الكلمات وسجل السلاسل بملف محلي آمن</span>" +
@@ -13746,7 +13746,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     if (metrics.paceTier === "moderate") color = "#3b82f6";
     else if (metrics.paceTier === "slow") color = "#f59e0b";
 
-    return "<div class=\"df-quiz-latency-badge\" style=\"display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:3px 8px;font-size:11px;color:#f4f4f5;direction:rtl;\">" +
+    return "<div class=\"df-quiz-latency-badge\" style=\"display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:3px 8px;font-size:11px;color:#f4f4f5;direction:inherit;\">" +
       "<span style=\"color:" + color + ";\">⚡</span>" +
       "<span>" + metrics.averageFormatted + " ثانية/بطاقة</span>" +
       "<span style=\"color:#a1a1aa;\">(" + metrics.paceLabel + ")</span>" +
@@ -13885,7 +13885,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var m = dfGetCenturyMilestoneSummary();
     var boxStyle = "background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 12px;text-align:center;flex:1;";
 
-    return "<div class=\"df-century-milestone-modal\" style=\"direction:rtl;padding:16px;background:#18181b;border:1px solid #d97706;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(217,119,6,0.25);\">" +
+    return "<div class=\"df-century-milestone-modal\" style=\"direction:inherit;padding:16px;background:#18181b;border:1px solid #d97706;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(217,119,6,0.25);\">" +
       "<div style=\"text-align:center;margin-bottom:14px;\">" +
         "<span style=\"font-size:32px;display:block;margin-bottom:4px;\">🏆</span>" +
         "<h3 style=\"margin:0 0 4px 0;font-size:18px;color:#fbbf24;\">" + m.milestoneTitle + " v" + m.version + "</h3>" +
@@ -13983,7 +13983,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       "</button>";
     }
 
-    return "<div class=\"df-soundscape-selector\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:rtl;\">" +
+    return "<div class=\"df-soundscape-selector\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:inherit;\">" +
       "<div style=\"margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;\">" +
         "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;\">🎧 عازل الضوضاء الطبيعي (Zero-Music)</span>" +
         "<span style=\"font-size:11px;color:#10b981;\">أصوات طبيعية حية</span>" +
@@ -14123,7 +14123,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var statusText = isEnabled ? "مفعّل" : "معطّل";
     var btnBg = isEnabled ? "#10b981" : "rgba(255,255,255,0.1)";
 
-    return "<div class=\"df-settings-chimes-section\" style=\"margin:12px 0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-chimes-section\" style=\"margin:12px 0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;\">" +
         "<div>" +
           "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">🔔 رنين أجراس الرياح التبتية</span>" +
@@ -14297,7 +14297,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       "</button>";
     }
 
-    return "<div class=\"df-sleep-timer-widget\" style=\"margin:10px 0;padding:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-sleep-timer-widget\" style=\"margin:10px 0;padding:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;\">" +
         "<span style=\"font-size:12px;font-weight:bold;color:#f4f4f5;\">⏳ مؤقت النوم والتلاشي التلقائي</span>" +
         (status.active ? "<span style=\"font-size:11px;color:#60a5fa;\">متبقي: " + status.remainingFormatted + " دقيقة</span>" : "<span style=\"font-size:11px;color:#a1a1aa;\">معطّل</span>") +
@@ -14439,7 +14439,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var statusText = isActive ? "مفعّل" : "معطّل";
     var btnBg = isActive ? "#10b981" : "rgba(255,255,255,0.1)";
 
-    return "<div class=\"df-settings-binaural-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-binaural-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;\">" +
         "<div>" +
           "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">🧠 موجات التركيز الفائق (40Hz Gamma)</span>" +
@@ -14567,7 +14567,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var statusText = isEnabled ? "مفعّل" : "معطّل";
     var btnBg = isEnabled ? "#10b981" : "rgba(255,255,255,0.1)";
 
-    return "<div class=\"df-settings-flipmute-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-flipmute-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;\">" +
         "<div>" +
           "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">🤫 كتم الصوت بقلب الهاتف (Flip-to-Mute)</span>" +
@@ -14683,7 +14683,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var ttsStr = dfFormatWesternDigits(ttsVol);
     var ambStr = dfFormatWesternDigits(ambVol);
 
-    return "<div class=\"df-dual-volume-controls\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:rtl;color:#f4f4f5;\">" +
+    return "<div class=\"df-dual-volume-controls\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:inherit;color:#f4f4f5;\">" +
       "<div style=\"margin-bottom:10px;\">" +
         "<div style=\"display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px;\">" +
           "<span>🗣️ مستوى نطق المفردات (TTS):</span>" +
@@ -14953,7 +14953,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var m = dfGetAcousticZenMilestoneSummary();
     var boxStyle = "background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 12px;text-align:center;flex:1;";
 
-    return "<div class=\"df-zen-milestone-modal\" style=\"direction:rtl;padding:16px;background:#18181b;border:1px solid #059669;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(5,150,105,0.25);\">" +
+    return "<div class=\"df-zen-milestone-modal\" style=\"direction:inherit;padding:16px;background:#18181b;border:1px solid #059669;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(5,150,105,0.25);\">" +
       "<div style=\"text-align:center;margin-bottom:14px;\">" +
         "<span style=\"font-size:32px;display:block;margin-bottom:4px;\">🌿</span>" +
         "<h3 style=\"margin:0 0 4px 0;font-size:18px;color:#34d399;\">" + m.milestoneTitle + " v" + m.version + "</h3>" +
@@ -15178,13 +15178,13 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var countStr = dueData.countFormatted;
 
     if (dueData.count === 0) {
-      return "<div class=\"df-due-today-banner\" style=\"margin:10px 0;padding:10px 14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:10px;direction:rtl;display:flex;align-items:center;justify-content:space-between;color:#a7f3d0;font-size:12px;\">" +
+      return "<div class=\"df-due-today-banner\" style=\"margin:10px 0;padding:10px 14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:10px;direction:inherit;display:flex;align-items:center;justify-content:space-between;color:#a7f3d0;font-size:12px;\">" +
         "<span>🎉 أحسنت! أنجزت كل مراجعات اليوم المجدولة (SM-2).</span>" +
         "<span style=\"font-weight:bold;color:#34d399;\">مكتمل ✓</span>" +
       "</div>";
     }
 
-    return "<div class=\"df-due-today-banner\" style=\"margin:10px 0;padding:12px 14px;background:#18181b;border:1px solid #3b82f6;border-radius:12px;direction:rtl;box-shadow:0 4px 15px rgba(0,0,0,0.3);color:#f4f4f5;\">" +
+    return "<div class=\"df-due-today-banner\" style=\"margin:10px 0;padding:12px 14px;background:#18181b;border:1px solid #3b82f6;border-radius:12px;direction:inherit;box-shadow:0 4px 15px rgba(0,0,0,0.3);color:#f4f4f5;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;\">" +
         "<div>" +
           "<strong style=\"font-size:13px;display:block;color:#93c5fd;margin-bottom:2px;\">🎯 مستحق للمراجعة اليوم: " + countStr + " كلمات</strong>" +
@@ -15253,7 +15253,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 
     var escapedExample = dfEscapeExampleHtml(cleanExample);
 
-    return "<div class=\"df-card-example-tray\" style=\"margin-top:6px;padding:6px 10px;background:rgba(255,255,255,0.04);border-right:3px solid #3b82f6;border-radius:6px;font-size:12px;color:#d4d4d8;direction:ltr;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;\">" +
+    return "<div class=\"df-card-example-tray\" style=\"margin-top:6px;padding:6px 10px;background:rgba(255,255,255,0.04);border-inline-start:3px solid #3b82f6;border-radius:6px;font-size:12px;color:#d4d4d8;direction:inherit;text-align:start;display:flex;align-items:center;justify-content:space-between;gap:8px;\">" +
       "<span style=\"font-style:italic;flex:1;\">\"" + escapedExample + "\"</span>" +
       "<button type=\"button\" data-df-example-speech=\"1\" data-df-sentence=\"" + escapedExample + "\" style=\"background:none;border:none;color:#60a5fa;cursor:pointer;font-size:14px;padding:2px;display:flex;align-items:center;\" title=\"استمع لنطق الجملة\">" +
         "<span>🔊</span>" +
@@ -15565,7 +15565,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       "</button>";
     }
 
-    return "<div class=\"df-deck-filter-bar\" style=\"margin:8px 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;direction:rtl;\">" +
+    return "<div class=\"df-deck-filter-bar\" style=\"margin:8px 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;direction:inherit;\">" +
       chipsHtml +
     "</div>";
   }
@@ -15643,7 +15643,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var input = String(userInput || "").trim();
     var target = String(correctWord || "").trim();
     if (!input) {
-      return { correct: false, distance: target.length, message: "يرجى كتابة الكلمة أولاً." };
+      return { correct: false, distance: target.length, message: "Type your answer" };
     }
 
     var dist = dfCalculateLevenshteinDistance(input, target);
@@ -15659,7 +15659,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
         correct: true,
         distance: 0,
         score: 5,
-        message: "إجابة نموذجية صحيحة 100%! 🎉"
+        message: "Correct"
       };
     } else if (dist === 1) {
       return {
@@ -15667,7 +15667,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
         nearMiss: true,
         distance: 1,
         score: 3,
-        message: "قريب جداً! خطأ في حرف واحد فقط."
+        message: "Almost \u2014 check the spelling"
       };
     } else {
       return {
@@ -15675,7 +15675,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
         nearMiss: false,
         distance: dist,
         score: 1,
-        message: "إملاء غير صحيح، حاول مرة أخرى أو انقر كشف الكلمة."
+        message: "Incorrect"
       };
     }
   }
@@ -15684,23 +15684,23 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     if (!card) return "";
     // Untrusted card text is HTML-escaped and carried in a data attribute; handlers are delegated (no inline JS).
     var esc = function(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); };
-    var meaning = esc(card.meaning || "بدون ترجمة");
+    var meaning = esc(card.meaning || "\u2014");
     var safeWord = esc(card.word || "");
 
-    return "<div class=\"df-spelling-quiz-card\" style=\"padding:16px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:rtl;color:#f4f4f5;text-align:center;\">" +
+    return "<div class=\"df-spelling-quiz-card\" style=\"padding:16px;background:#18181b;border:1px solid #27272a;border-radius:12px;direction:inherit;color:#f4f4f5;text-align:center;\">" +
       "<div style=\"margin-bottom:12px;\">" +
-        "<span style=\"font-size:11px;color:#a1a1aa;display:block;margin-bottom:4px;\">المعنى المطلوب كتابته:</span>" +
+        "<span style=\"font-size:11px;color:#a1a1aa;display:block;margin-bottom:4px;\">Back (translation / answer)</span>" +
         "<h3 style=\"margin:0;font-size:18px;color:#60a5fa;\">" + meaning + "</h3>" +
       "</div>" +
       "<div style=\"margin-bottom:12px;\">" +
-        "<input type=\"text\" id=\"df-spelling-input\" placeholder=\"اكتب الكلمة باللغة الأجنبية...\" style=\"width:100%;box-sizing:border-box;padding:10px 12px;background:#27272a;border:1px solid #3f3f46;border-radius:8px;color:#f4f4f5;font-size:14px;direction:ltr;text-align:center;\" />" +
+        "<input type=\"text\" id=\"df-spelling-input\" placeholder=\"Type your answer\" dir=\"auto\" style=\"width:100%;box-sizing:border-box;padding:10px 12px;background:#27272a;border:1px solid #3f3f46;border-radius:8px;color:#f4f4f5;font-size:14px;unicode-bidi:isolate;text-align:center;\" />" +
       "</div>" +
       "<div style=\"display:flex;gap:8px;\">" +
         "<button type=\"button\" data-df-spelling=\"check\" data-df-word=\"" + safeWord + "\" style=\"background:#2563eb;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:12px;font-weight:bold;cursor:pointer;flex:1;\">" +
-          "<span>تحقق من الإملاء</span>" +
+          "<span>Check spelling</span>" +
         "</button>" +
         "<button type=\"button\" data-df-spelling=\"reveal\" data-df-word=\"" + safeWord + "\" style=\"background:rgba(255,255,255,0.08);color:#a1a1aa;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 14px;font-size:12px;cursor:pointer;\">" +
-          "<span>كشف الكلمة</span>" +
+          "<span>Reveal answer</span>" +
         "</button>" +
       "</div>" +
     "</div>";
@@ -15719,7 +15719,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
           if (typeof dfSafeNotify === "function") dfSafeNotify(res.message);
         }
       } else if (typeof dfSafeNotify === "function") {
-        dfSafeNotify("الكلمة الصحيحة هي: " + word);
+        dfSafeNotify(((typeof window !== "undefined" && window.DFUiCatalog && typeof window.DFUiCatalog.translate === "function") ? window.DFUiCatalog.translate("Reveal answer") : "Reveal answer") + ": " + word);
       }
     });
   }
@@ -15872,7 +15872,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
   }
 
   function dfRenderAnkiImporterSettingsHtml() {
-    return "<div class=\"df-settings-anki-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-anki-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"margin-bottom:8px;\">" +
         "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">📥 استيراد حزم Anki (TSV / TXT)</span>" +
         "<span style=\"font-size:11px;color:#a1a1aa;\">استيراد مباشر لبطاقات Anki المجدولة بدون برامج وسيطة</span>" +
@@ -16032,7 +16032,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var archCount = dfGetArchivedCardsCount();
     var archStr = dfFormatWesternDigits(archCount);
 
-    return "<div class=\"df-settings-archive-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-archive-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;\">" +
         "<div>" +
           "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">🗄️ أرشفة الكلمات المتقنة تلقائياً</span>" +
@@ -16168,7 +16168,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var boxStyle = "background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 12px;text-align:center;flex:1;";
     var valStyle = "font-size:15px;font-weight:bold;color:#fef08a;display:block;margin-top:2px;";
 
-    return "<div class=\"df-personal-records-card\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #d97706;border-radius:12px;direction:rtl;color:#f4f4f5;\">" +
+    return "<div class=\"df-personal-records-card\" style=\"margin:12px 0;padding:12px;background:#18181b;border:1px solid #d97706;border-radius:12px;direction:inherit;color:#f4f4f5;\">" +
       "<div style=\"display:flex;align-items:center;gap:6px;margin-bottom:10px;\">" +
         "<span style=\"font-size:18px;\">🏆</span>" +
         "<strong style=\"font-size:13px;color:#fbbf24;\">لوحة الأرقام القياسية الشخصية (Personal Records)</strong>" +
@@ -16241,7 +16241,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var m = dfGetMasteryVaultMilestoneSummary();
     var boxStyle = "background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 12px;text-align:center;flex:1;";
 
-    return "<div class=\"df-mastery-milestone-modal\" style=\"direction:rtl;padding:16px;background:#18181b;border:1px solid #7c3aed;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(124,58,237,0.25);\">" +
+    return "<div class=\"df-mastery-milestone-modal\" style=\"direction:inherit;padding:16px;background:#18181b;border:1px solid #7c3aed;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(124,58,237,0.25);\">" +
       "<div style=\"text-align:center;margin-bottom:14px;\">" +
         "<span style=\"font-size:32px;display:block;margin-bottom:4px;\">💎</span>" +
         "<h3 style=\"margin:0 0 4px 0;font-size:18px;color:#c084fc;\">" + m.milestoneTitle + " v" + m.version + "</h3>" +
@@ -16425,7 +16425,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
   function dfRenderDndFocusBannerHtml() {
     if (!dfIsDndReminderEnabled()) return "";
 
-    return "<div class=\"df-dnd-focus-banner\" style=\"margin:8px 0;padding:8px 12px;background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.25);border-radius:10px;direction:rtl;display:flex;align-items:center;justify-content:space-between;color:#fef08a;font-size:12px;\">" +
+    return "<div class=\"df-dnd-focus-banner\" style=\"margin:8px 0;padding:8px 12px;background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.25);border-radius:10px;direction:inherit;display:flex;align-items:center;justify-content:space-between;color:#fef08a;font-size:12px;\">" +
       "<div style=\"display:flex;align-items:center;gap:6px;\">" +
         "<span>🔕</span>" +
         "<span>تأكد من تفعيل وضع عدم الإزعاج (DND) لتركيز خالٍ من التشتيت</span>" +
@@ -16441,7 +16441,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var statusText = isEnabled ? "مفعّل" : "معطّل";
     var btnBg = isEnabled ? "#10b981" : "rgba(255,255,255,0.1)";
 
-    return "<div class=\"df-settings-dnd-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:rtl;\">" +
+    return "<div class=\"df-settings-dnd-section\" style=\"margin:12px 0;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;direction:inherit;\">" +
       "<div style=\"display:flex;justify-content:space-between;align-items:center;\">" +
         "<div>" +
           "<span style=\"font-size:13px;font-weight:bold;color:#f4f4f5;display:block;\">🔕 تذكير وضع عدم الإزعاج (DND)</span>" +

@@ -2874,5 +2874,9 @@
  "🪜 Multi-Step Problems": {
   "ctx": "sec-notes#dfPillar3StemMount",
   "kind": "text"
+ },
+ "Check spelling": {
+  "ctx": "df-spelling-quiz#checkButton",
+  "kind": "text"
  }
 }
