@@ -68,6 +68,15 @@
   let userMasterVolume = 0.7;
   const MASTER_OPEN = () => userMasterVolume * LIMITER_LINEAR;
   const activeVoices = new Set();        // { source, gain, dcBlock, stopFn }
+  // Incremented by every stopAllVoices() (Stop button, tab-hide). Delayed
+  // starters (e.g. dfCrossfadeToSound's setTimeout) capture it and abort if
+  // a Stop landed during their delay, instead of resurrecting a loop the
+  // user just silenced — a classic "hiss comes back after Stop" source.
+  let stopGeneration = 0;
+  // HTMLAudioElements (.ogg loops / completion tones) that bypass the Web
+  // Audio graph. Tracked on play() so stopAllVoices()/tab-hide can pause
+  // them even though they never touch AudioCore's master chain.
+  const htmlAudioElements = new Set();
 
   // Gesture detection (once per session) + visibility change handling
   function bindGesture() {
@@ -227,6 +236,27 @@
   function guardContext(ctx) {
     if (!ctx || ctx.__dfAudioGuardedCtx) return ctx;
     try { ctx.__dfAudioGuardedCtx = true; } catch (_) { return ctx; }
+    // Permanent resume shield: ~20 legacy call sites in app.js call raw
+    // ctx.resume() with inconsistent hidden/gesture checks (several check
+    // only the app.js gesture flag, which AudioCore's hide handler does not
+    // clear). Wrapping resume() itself makes EVERY caller safe: while the
+    // tab is hidden or before a user gesture it is a silent no-op returning
+    // a resolved promise; when armed it reconnects the master chain (after
+    // a hidden-tab disconnect) and forwards to the real resume.
+    try {
+      if (typeof ctx.resume === 'function' && !ctx.__dfResumeGuarded) {
+        ctx.__dfResumeGuarded = true;
+        const origResume = ctx.resume.bind(ctx);
+        ctx.resume = function () {
+          if (!_audioArmed()) return Promise.resolve();
+          _ensureMasterConnected();
+          try {
+            const r = origResume();
+            return r && typeof r.then === 'function' ? r : Promise.resolve(r);
+          } catch (_) { return Promise.resolve(); }
+        };
+      }
+    } catch (_) {}
     try {
       if (typeof ctx.createBufferSource === 'function') {
         const orig = ctx.createBufferSource.bind(ctx);
@@ -240,6 +270,38 @@
       }
     } catch (_) {}
     return ctx;
+  }
+
+  // Permanent HTMLAudio shield: `new Audio(file).play()` (completion tones,
+  // legacy .ogg loops, nature-guard players) bypasses the Web Audio graph,
+  // so no AudioContext suspend/gate can stop it. Gate play() itself: while
+  // hidden or before a user gesture it resolves silently without sounding;
+  // when armed it starts and registers the element for instant Stop.
+  function installHtmlAudioGuard() {
+    try {
+      const proto = global && global.HTMLAudioElement && global.HTMLAudioElement.prototype;
+      if (!proto || typeof proto.play !== 'function' || proto.__dfAudioGuardedPlay) return;
+      proto.__dfAudioGuardedPlay = true;
+      const origPlay = proto.play;
+      proto.play = function () {
+        if (!_audioArmed()) return Promise.resolve();
+        const el = this;
+        htmlAudioElements.add(el);
+        try {
+          const onGone = () => htmlAudioElements.delete(el);
+          if (typeof el.addEventListener === 'function') {
+            el.addEventListener('ended', onGone, { once: true });
+            el.addEventListener('pause', onGone, { once: true });
+          }
+        } catch (_) {}
+        let r;
+        try { r = origPlay.apply(el, arguments); } catch (err) { htmlAudioElements.delete(el); throw err; }
+        if (r && typeof r.then === 'function') {
+          return r.catch((err) => { htmlAudioElements.delete(el); throw err; });
+        }
+        return r;
+      };
+    } catch (_) {}
   }
 
   function getAudioContext() {
@@ -702,6 +764,13 @@
   }
 
   function stopAllVoices() {
+    stopGeneration++;
+    // HTMLAudio .ogg loops/tones bypass the graph — pause them too, or
+    // they keep sounding (constant background noise) after Stop/tab-hide.
+    try {
+      Array.from(htmlAudioElements).forEach((el) => { try { el.pause(); } catch (_) {} });
+    } catch (_) {}
+    htmlAudioElements.clear();
     // Fast but click-free: fade master over 30ms while voices fade out
     const FADE_MS = 30;
     if (masterGain && sharedContext) {
@@ -897,6 +966,9 @@
     createVoice,
     stopAllVoices,
     getActiveVoices: () => [...activeVoices],
+    // Monotonic stop counter for delayed starters (see stopGeneration)
+    getStopGeneration: () => stopGeneration,
+    getHtmlAudioCount: () => htmlAudioElements.size,
 
     // Master control
     setMasterVolume,
@@ -932,6 +1004,7 @@
 
   // Initialize gesture binding immediately
   bindGesture();
+  installHtmlAudioGuard();
 
   // Export
   if (typeof module !== 'undefined' && module.exports) {

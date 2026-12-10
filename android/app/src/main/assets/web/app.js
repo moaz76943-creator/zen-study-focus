@@ -38443,6 +38443,9 @@ window.dfGetSafeAudioContext = function() {
 };
 
 window.dfEnsureAudioActive = async function() {
+  // Zero-autoplay: never resume into a hidden tab (the shared ctx's wrapped
+  // resume() also refuses, but this helper must fail closed for any ctx).
+  if (typeof document !== "undefined" && document.hidden) return false;
   const ctx = window.dfGetSafeAudioContext();
   if (ctx && ctx.state === "suspended" && window.__dfAudioGestureReceived()) {
     try {
@@ -39669,7 +39672,15 @@ window.dfCrossfadeToSound = async function(newSoundType, fadeDurationSec) {
       gainNode.gain.cancelScheduledValues(ctx.currentTime);
       gainNode.gain.setValueAtTime(gainNode.gain.value, ctx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+      // Capture AudioCore's stop generation: if the user hits Stop (or the
+      // tab hides) during the fade, the delayed start below must NOT
+      // resurrect a new loop — that delayed resurrection was heard as
+      // constant hiss returning right after Stop.
+      const crossfadeStopGen = (window.AudioCore && typeof window.AudioCore.getStopGeneration === "function")
+        ? window.AudioCore.getStopGeneration() : null;
       setTimeout(() => {
+        if (crossfadeStopGen !== null && window.AudioCore.getStopGeneration() !== crossfadeStopGen) return;
+        if (typeof document !== "undefined" && document.hidden) return;
         window.dfStopAllSounds();
         if (newSoundType && newSoundType !== "none") window.dfPlayNatureSound(newSoundType);
       }, duration * 1000);
@@ -83783,7 +83794,20 @@ window.SovereignAudioGuardian = (function() {
 
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
             try {
-                await ctx.resume();
+                // Funnel through AudioCore's gesture+visible gate (which also
+                // reconnects the master chain after a tab-hide disconnect and
+                // wraps raw ctx.resume()). A bare ctx.resume() here bypassed
+                // that gate — e.g. a statechange/focus tick right after a tab
+                // switch resurrected every still-wired loop into hiss.
+                if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+                    window.AudioCore.resumeContext();
+                } else {
+                    await ctx.resume();
+                }
+                if (ctx.state !== "running" && ctx.state !== "interrupted") {
+                    // resumeContext refused (hidden/pre-gesture): stay silent.
+                    if (!(window.AudioCore && window.AudioCore.isAudioArmed && window.AudioCore.isAudioArmed())) return false;
+                }
                 recoveryCount++;
                 console.log(`🔊 [AudioGuardian] Resumed AudioContext (${ctx.state}) via ${triggerSource} [Recoveries: ${recoveryCount}]`);
                 return true;
@@ -83819,8 +83843,12 @@ window.SovereignAudioGuardian = (function() {
         // (markAudioContextUserGesture / bindGesture).
 
         window.addEventListener("focus", () => {
+            // Zero-autoplay on tab switch: window focus fires when the user
+            // returns to the tab — resuming here was an auto-play vector that
+            // burst background loops back to life. Only bind the watcher;
+            // actual resume happens on the next real user gesture below
+            // (touchstart/pointerdown/keydown), via AudioCore's gate.
             bindAudioStateWatcher();
-            attemptResume("window-focus");
         });
 
         // First-touch unlock & recovery fallback
