@@ -90,3 +90,39 @@ Guarded permanently by test/audio_hiss_resurrection_guard.test.js
 re-arm+explicit-play works, instant Stop intact).
 Verification: node tools/run_tests.mjs -> tests: 527 passed: 527 failed: 0
 known-failing: 0. node --check on all modified JS PASS.
+
+ADDENDUM 2026-12-10 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Independent re-audit + re-measurement. Code changes: NONE required (all
+vectors already eliminated and correctly guarded); this pass is verification
+only. Re-measured with ffprobe+ffmpeg decode (mono mixdown @44100):
+  .ogg (9 loops): DC <= 8.1e-05 (night), loop jump <= 0.0204 (night),
+    peaks <= 0.857 (rain_window) — all clean, no re-encode needed.
+  completion_alerts/*.wav (5): DC <= 2.5e-04 (wood_tap), peaks <= 0.36,
+    near-zero endpoints — clean one-shots.
+Code audit (audio_core.js 944L, dsp.js, spatial_acoustic_studio.js,
+sovereign_ambient_dsp.js, natural_soundscape_sanctuary_engine.js,
+nature_audio_guard.js, app.js audio sections):
+  - Exactly one AudioContext creation site (audio_core.js getContext);
+    no `new AudioContext` anywhere else in web assets.
+  - Every app.js/module connect uses getSafeAudioDestination /
+    dfGetSafeMasterDestination fail-silent (null) or AudioCore
+    getMasterOutput — the sole executable `.destination` connect in
+    production is AudioCore's analyser terminus. Legacy `ctx._masterGain`
+    fallbacks return null (never set in production) => fail silent.
+  - All ctx.resume() sites either go through AudioCore.resumeContext()
+    (rechecks hidden+gesture at resume time) or are entry-gated by
+    document.hidden + gesture in the same synchronous block.
+  - dfStartGuardedRawLoop substitutes purifyBufferForLoop output;
+    AudioCore._wrapAudioSource purifies + tracks every raw start.
+  - Binaural presets are integer-cycle in 10s + truncated crossfade;
+    noise generators RMS-calibrated, peak-limited, zero DC.
+  - stopAllAudio drains AudioCore voices + raw registry +
+    HTMLAudio nature channels + all engine families.
+  - LICENSES.json provenance preserved for all 9 .ogg files.
+Verification: node tools/run_tests.mjs -> tests: 530 passed: 530
+failed: 0 known-failing: 0. Audio guards individually PASS:
+audio_static_elimination, audio_no_destination_bypass,
+audio_hiss_hardening, audio_hiss_resurrection_guard,
+nature_audio_guard, nature_sounds_sanctuary_30,
+binaural_nature_synthesizer, rich_audio_synthesizer_engine,
+studio_audio_purifier_engine.
