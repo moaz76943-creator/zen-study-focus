@@ -4361,7 +4361,8 @@ function openQuickTrainingFromNav(btn) {
   if (details) details.open = true;
   setTimeout(() => {
     const card = document.getElementById('quickTrainingCard');
-    if (card) card.scrollIntoView({behavior:'smooth', block:'center'});
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (card) card.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'center'});
   }, 120);
 }
 
@@ -8278,7 +8279,8 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       target.style.boxShadow = '0 0 0 2px #a855f7, 0 8px 24px rgba(168,85,247,0.35)';
       target.style.transform = 'scale(1.01)';
       try {
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        var reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
       } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
     }
     if (badge && total > 0) {
@@ -10212,7 +10214,8 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     if (!card) return false;
     try {
       if (typeof card.scrollIntoView === 'function') {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
       }
       var modal = document.getElementById('df-flash-quiz-modal');
       if (modal && typeof modal.scrollTop === 'number') {
@@ -63940,7 +63943,10 @@ function() {
       if (secSounds) {
         host = document.createElement('div');
         host.id = 'dfPillar5SpatialMount';
-        secSounds.insertBefore(host, secSounds.firstChild);
+        // Append, matching the visual flex order (Spatial sits below the
+        // mixer bar): a firstChild insert would put the expanded studio
+        // first in DOM/keyboard order while painting it fifth.
+        secSounds.appendChild(host);
       }
     }
     if (!host) return { rendered: false };
