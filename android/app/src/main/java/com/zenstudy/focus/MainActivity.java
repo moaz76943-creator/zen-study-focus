@@ -216,14 +216,19 @@ public class MainActivity extends AppCompatActivity {
                 // Over-reporting: Android may report implausibly large nav bar (600dp+)
                 // due to accessibility scaling. We MUST NOT cap the native padding (navBottom)
                 // because that would shrink the WebView viewport and cause content clipping
-                // under the real nav bar. Instead, cap ONLY the raw value sent to the
-                // calibrator for dock math, so the floating stack positions sanely.
+                // under the real nav bar. Cap BOTH rawNavBottom (for calibrator dock math)
+                // AND the paddingBottom sent to calibrator (for IME detection/clearance math),
+                // so the calibrator doesn't misdetect the tall nav bar as an open keyboard.
+                // The native parent padding (navBottom) still uses the real reported height.
                 else if (reportedNavBarDp > 200) {
                     int absoluteMaxNavDp = 200;
                     int absoluteMaxNavPx = Math.round(absoluteMaxNavDp * density);
-                    // Cap rawNavBottom for calibrator dock math only; navBottom (native padding)
-                    // remains at the real reported height to prevent content clipping.
+                    // Cap rawNavBottom for calibrator dock math only
                     rawNavBottom = Math.min(rawNavBottom, absoluteMaxNavPx);
+                    // Also cap the paddingBottom value sent to calibrator to prevent IME misdetection
+                    // (calibrator sees paddingBottom >> actualNavBottom and thinks keyboard is open).
+                    // Native padding (navBottom) remains uncapped for correct WebView viewport sizing.
+                    paddingBottom = Math.min(paddingBottom, absoluteMaxNavPx);
                 }
             }
 

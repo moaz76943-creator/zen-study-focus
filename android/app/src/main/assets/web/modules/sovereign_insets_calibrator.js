@@ -245,6 +245,9 @@
                 // 5. Xiaomi partial detection failure floor: actualNavBottom > 0 but implausibly small
                 //    (< 80dp for 3-button nav) while paddingBottom >= 200dp (MainActivity's floor for
                 //    implausibly small reported values). Treat same as total failure floor.
+                // 6. Xiaomi OVER-REPORTING (capped): actualNavBottom capped at ~200dp by MainActivity
+                //    BUT paddingBottom also capped at ~200dp (MainActivity caps both for calibrator).
+                //    This case now falls through to normal logic since both are capped together.
                 var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
                 var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
                 var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
@@ -287,6 +290,9 @@
                          */
                         _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight) {
                           // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
+                          // Case 6: Xiaomi OVER-REPORTING (capped) — both actualNavBottom and paddingBottom
+                          // capped at ~200dp by MainActivity, so paddingBottom !> actualNavBottom + 100.
+                          // Falls through to normal logic (no expansion).
                           var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
                           var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
@@ -479,8 +485,11 @@
               // Studios pill horizontal dock gap from viewport right edge
               root.style.setProperty('--df-studios-pill-right-dock', '12px', 'important');
 
-              // Scratchpad trigger horizontal dock gap from viewport left edge
-              root.style.setProperty('--df-scratchpad-left-dock', '24px', 'important');
+              // Scratchpad trigger horizontal dock gap from viewport left edge.
+              // FAB sits at left: 24px (width 54px). Place scratchpad to the right of FAB
+              // with a 12px gap: 24 + 54 + 12 = 90px. This avoids horizontal overlap
+              // between the scratchpad trigger (z-index 150) and FAB (z-index 80).
+              root.style.setProperty('--df-scratchpad-left-dock', '90px', 'important');
 
               // Inflow bottom for body padding (resolves to bottom-nav-clearance since webview-padding-bottom is 0)
               root.style.setProperty('--df-inflow-bottom', inflowClearance + 'px', 'important');
