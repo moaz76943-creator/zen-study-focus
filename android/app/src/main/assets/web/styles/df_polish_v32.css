@@ -1,0 +1,67 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v32 (Lead Product Designer live audit, 390px)
+   Extends df_polish_v31.css (…→v29→v30→v31→v32). Loaded after v31 and
+   BEFORE the Android-15 systemBars final guard in index.html, which stays
+   last in <head>. Live Chromium audit of all 7 tabs + 10 Studios this pass
+   (measured rendered boxes, not source regexes):
+
+   VERIFIED HEALTHY (no change, re-confirmed live):
+   - Sounds tab: Nature Sounds lead visually (header → pills → grid →
+     mixer bar → 3D Spatial → tone picker); DF09 DOM invariant intact.
+   - 3D Spatial is a clean two-way toggle: collapsed slim row 78px ↔
+     expanded 1042px, aria-expanded synced on mount AND mixer launcher
+     in both directions, spelled-out second tap collapses.
+   - Zero sub-44px buttons on Tasks / Calendar / Analytics; tone-picker
+     radios sit in 44px labels; Quick Training label row is 44px.
+
+   REPAIRED HERE:
+   1. SOUNDS TILE VOLUME SLIDERS were 36px tall in the live render even
+      though v28 declared a 44px floor — v28's selector
+      (#soundsGridBox input[type="range"], specificity 1-1-1) loses to
+      v27's (#soundsGridBox .sound-Rich-tile .stile-vol, 1-2-0, which
+      sets height/min-height 36px). The 44px floor is re-claimed below
+      with v27's own selector at equal specificity, later in the
+      cascade, so the v28 intent finally holds in computed style.
+      Track/thumb geometry is unchanged (webkit/moz rules in v27).
+   2. SPEED READER WPM SLIDER (#dfRsvpWpmSlider, Notes tab → Pillar 2)
+      rendered 141×16px — a native range with no floor at all, the
+      smallest slider in the app. It lives in a wrapping flex row, so
+      a 44px min-height grows only its own hit area.
+
+   REPAIRED IN app.js (same pass):
+   3. The last three bare-'smooth' scrollIntoView calls that ignored
+      prefers-reduced-motion — Quick Training nav (openQuickTraining-
+      FromNav), vocab live-speak target centering, and the flash-quiz
+      card auto-scroll (dfScrollQuizCardIntoView) — now compute the
+      same reduceMotion guard every studio opener uses.
+   4. dfRenderMasterPillar5StudioDom's missing-mount fallback inserted
+      the Spatial host as sec-sounds' FIRST child: visually rescued by
+      the flex order chain, but DOM/keyboard order then put the whole
+      (expanded) studio before the Nature Sounds pills and tiles it is
+      visually below. The fallback now appends, matching the visual
+      order for assistive tech and focus traversal.
+
+   120Hz budget unchanged: no new motion, no blanket will-change, no
+   perpetual animation. Security/SAF/test invariants untouched: no
+   env(safe-area-inset-*) in this file (the final guard owns insets),
+   no DOM-order change to existing nodes, no audio/storage changes.
+   ============================================================================ */
+
+/* ---------- 1. Sounds tile volume sliders: the 44px floor that sticks ---- */
+#soundsGridBox .sound-Rich-tile .stile-vol {
+  height: 44px;
+  min-height: 44px;
+}
+
+/* ---------- 2. Speed Reader WPM slider: 16px → 44px hit area ------------- */
+#dfRsvpWpmSlider {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* ---------- Reduced motion (mirrors v27–v31) ------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  #soundsGridBox .sound-Rich-tile .stile-vol {
+    transition: none;
+  }
+}
