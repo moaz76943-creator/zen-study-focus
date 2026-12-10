@@ -213,6 +213,18 @@ public class MainActivity extends AppCompatActivity {
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
                 }
+                // Over-reporting cap: 3-button nav bar reported but implausibly large
+                // (> 200dp). On Xiaomi HyperOS with extreme accessibility/large fonts,
+                // Android may report the scaled glyph height (600dp+) instead of the
+                // actual bar height. Cap at 200dp to prevent viewport destruction — the
+                // calibrator will dynamically adjust the floating stack for the real space.
+                else if (reportedNavBarDp > 200) {
+                    int absoluteMaxNavDp = 200;
+                    int absoluteMaxNavPx = Math.round(absoluteMaxNavDp * density);
+                    if (navBottom > absoluteMaxNavPx) navBottom = absoluteMaxNavPx;
+                    // Also cap the raw value sent to calibrator so dock math stays sane.
+                    rawNavBottom = Math.min(rawNavBottom, absoluteMaxNavPx);
+                }
             }
 
             // IME can be taller than nav bar; use max for WebView padding so content stays above keyboard.
