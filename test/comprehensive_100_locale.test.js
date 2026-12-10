@@ -39,6 +39,7 @@ const source = readJson('i18n/source_en.json');
 const sourceKeys = Object.keys(source);
 const exemptions = readJson('test/i18n_cognate_exemptions.json');
 const UNIVERSAL = new Set(exemptions.universal);
+const CASE_ADAPTATIONS = exemptions.caseAdaptations || {};
 const CORE_UNIVERSAL = new Set(exemptions.core20Universal);
 const RTL_CODES = ['ar', 'fa', 'ur', 'ps'];
 // Languages whose English name and native name are legitimately identical;
@@ -135,6 +136,30 @@ section('untranslated fallbacks: only reviewed universal tokens / per-language c
     // The fixture must stay honest: every exemption still matches pack data.
     for (const k of allowedByLang[code] || []) {
       assert.strictEqual(packs[code].t[k], packs.en.t[k], `${code}: stale cognate exemption for ${JSON.stringify(k)} (now translated; drop it)`);
+    }
+  }
+});
+
+section('case-only tweaks of English are not translations (orthographic casing only via caseAdaptations)', () => {
+  for (const code of Object.keys(CASE_ADAPTATIONS)) {
+    assert.ok(packCodes.includes(code), `caseAdaptations fixture lists unknown pack ${code}`);
+  }
+  for (const code of packCodes) {
+    if (code === 'en') continue;
+    const adapted = new Set(CASE_ADAPTATIONS[code] || []);
+    const caseOnly = sourceKeys.filter((k) => {
+      const v = packs[code].t[k];
+      return typeof v === 'string' && v !== k && v.toLowerCase() === k.toLowerCase();
+    });
+    for (const k of caseOnly) {
+      assert.ok(adapted.has(k),
+        `${code}: value for ${JSON.stringify(k)} differs from English only by casing (translate it, add a reviewed caseAdaptations entry, or remove the casing tweak)`);
+    }
+    // Honesty in the other direction: every listed adaptation must still be a case-only difference.
+    for (const k of adapted) {
+      const v = packs[code].t[k];
+      assert.ok(typeof v === 'string' && v !== k && v.toLowerCase() === k.toLowerCase(),
+        `${code}: stale caseAdaptations entry for ${JSON.stringify(k)} (value is ${JSON.stringify(v)}; drop or fix the fixture)`);
     }
   }
 });

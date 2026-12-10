@@ -77118,7 +77118,7 @@ const el=document.getElementById(
 cid||'dfTimerMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'حراسة التوقيت الرتيب','الحماية ضد تلاعب الساعة: نشطة','حساب فترات التركيز بدقة performance.now');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Monotonic Timing Guard',themeLang,'Monotonic Timing Guard'),dfGetLocalizedText('Clock-tamper protection: active',themeLang,'Clock-tamper protection: active'),dfGetLocalizedText('Focus intervals measured precisely with performance.now',themeLang,'Focus intervals measured precisely with performance.now'));
 return{rendered:true,monotonic:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77141,7 +77141,7 @@ const el=document.getElementById(
 cid||'dfCleanMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'تطهير ومعايرة العزل الترددي','مرشح الترددات المنخفضة Biquad: نشط','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Frequency Isolation Purge & Calibration',themeLang,'Frequency Isolation Purge & Calibration'),dfGetLocalizedText('Biquad low-pass filter: active',themeLang,'Biquad low-pass filter: active'),'');
 return{rendered:true,cleaned:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77179,7 +77179,7 @@ const el=document.getElementById(
 cid||'dfQuotaMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'حراسة التخزين (Quota Guard)','الحماية ضد امتلاء المساحة: نشطة','عزل بيانات v21 وحماية الملاحظات والمهام');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Storage Guard (Quota Guard)',themeLang,'Storage Guard (Quota Guard)'),dfGetLocalizedText('Storage-full protection: active',themeLang,'Storage-full protection: active'),dfGetLocalizedText('v21 data isolation & notes/tasks protection',themeLang,'v21 data isolation & notes/tasks protection'));
 return{rendered:true,quotaProtected:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77217,7 +77217,7 @@ const el=document.getElementById(
 cid||'dfClozeMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'محلل تفريغ النصوص والتشكيل','معالجة Cloze والتشكيل العربي: نشطة','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Cloze Parser & Diacritics Analyzer',themeLang,'Cloze Parser & Diacritics Analyzer'),dfGetLocalizedText('Cloze processing & Arabic diacritics: active',themeLang,'Cloze processing & Arabic diacritics: active'),'');
 return{rendered:true,clozeReady:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77242,7 +77242,7 @@ const el=document.getElementById(
 cid||'dfAuditMount');
 if(!el)return{rendered:false};
 try{const rep=dfGetBuildVerificationReport();
-dfCreateStatusCardDom(el,'كشف الجاهزية المعمارية للبناء','الحالة: جاهز للبناء والاعتماد العلني','الحزمة: '+rep.appId+' (إصدار '+rep.version+')');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Build Readiness Probe',themeLang,'Build Readiness Probe'),dfGetLocalizedText('Status: ready for build & public sign-off',themeLang,'Status: ready for build & public sign-off'),'Bundle: '+rep.appId+' (release '+rep.version+')');
 return{rendered:true,pass:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77307,7 +77307,7 @@ const el=document.getElementById(
 cid||'dfSvgMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'درع تطهير رسومات SVG التوليدية','حظر foreignObject والأحداث الخبيثة: نشط','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Generative SVG Sanitizer Shield',themeLang,'Generative SVG Sanitizer Shield'),dfGetLocalizedText('foreignObject & malicious events blocked: active',themeLang,'foreignObject & malicious events blocked: active'),'');
 return{rendered:true,svgSecured:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77370,7 +77370,7 @@ const el=document.getElementById(
 cid||'dfAudioGcMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'إدارة دورة حياة العقد الصوتية','تطهير AudioNode ومنع تسريب الذاكرة: نشط','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Audio Node Lifecycle Manager',themeLang,'Audio Node Lifecycle Manager'),dfGetLocalizedText('AudioNode purge & memory-leak prevention: active',themeLang,'AudioNode purge & memory-leak prevention: active'),'');
 return{rendered:true,gcProtected:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77397,7 +77397,7 @@ const el=document.getElementById(
 cid||'dfAlarmMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'حارس مرونة التنبيهات الموقوتة','التوافق مع Doze Mode والتنبيه الفوري: نشط','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Timed Alarm Resilience Guard',themeLang,'Timed Alarm Resilience Guard'),dfGetLocalizedText('Doze Mode compatible & instant alerts: active',themeLang,'Doze Mode compatible & instant alerts: active'),'');
 return{rendered:true,resilient:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77425,7 +77425,7 @@ const el=document.getElementById(
 cid||'dfBreakPacingMount');
 if(!el)return{rendered:false};
 try{const p=dfComputeAdaptiveBreakPacing(25);
-dfCreateStatusCardDom(el,'منظّم فترات الراحة التكيفية','راحة موصى بها: '+p.breakMinutes+' دقيقة (نسبة الإيقاع: '+p.pacingRatio+')','','#2563eb','#f1f5f9');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Adaptive Break Pacer',themeLang,'Adaptive Break Pacer'),'Recommended break: '+p.breakMinutes+' min (pace ratio: '+p.pacingRatio+')','','#2563eb','#f1f5f9');
 return{rendered:true,
 breakMinutes:p.breakMinutes};
 }catch(_){return{rendered:false};}}
@@ -77652,7 +77652,7 @@ const el=document.getElementById(
 cid||'dfSearchMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'محرك البحث العربي الدقيق','تطبيع التشكيل والهمزات: نشط ('+(cnt||0)+' نتائج)','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Precision Arabic Search Engine',themeLang,'Precision Arabic Search Engine'),'Diacritic & hamza normalization: active ('+(cnt||0)+' results)','');
 return{rendered:true,count:cnt||0};
 }catch(_){return{rendered:false};}}
 
@@ -77886,7 +77886,7 @@ const el=document.getElementById(
 cid||'dfThemeMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'درع الهوية البصرية (White Premium)','حماية التباين وسلامة العرض: نشطة','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Visual Identity Shield (White Premium)',themeLang,'Visual Identity Shield (White Premium)'),dfGetLocalizedText('Visual contrast & display integrity protection: active',themeLang,'Visual contrast & display integrity protection: active'),'');
 return{rendered:true,premium:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77918,7 +77918,7 @@ const el=document.getElementById(
 cid||'dfNetShieldMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'درع العزل الشبكي السيادي','حظر الطلبات الخارجية: نشط (100% Offline)','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Sovereign Network Isolation Shield',themeLang,'Sovereign Network Isolation Shield'),dfGetLocalizedText('External requests blocked: active (100% offline)',themeLang,'External requests blocked: active (100% offline)'),'');
 return{rendered:true,shieldReady:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -77942,7 +77942,7 @@ const el=document.getElementById(
 cid||'dfPrivacyMount');
 if(!el)return{rendered:false};
 try{
-dfCreateStatusCardDom(el,'بوابة السيادة التامة (Zero-PII)','تتبع صفري، وعمل محلي 100% بدون إنترنت','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Full Sovereignty Gate (Zero-PII)',themeLang,'Full Sovereignty Gate (Zero-PII)'),dfGetLocalizedText('Zero tracking, 100% local & offline',themeLang,'Zero tracking, 100% local & offline'),'');
 return{rendered:true,zeroTracking:true};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
@@ -78181,7 +78181,7 @@ const el=document.getElementById(
 cid||'dfReleaseManifestMount');
 if(!el)return{rendered:false};
 try{const rep=dfVerifyReleaseManifest();
-dfCreateStatusCardDom(el,'شهادة التحقق المسبق للإصدار (Task 614)','سلامة الأصول والحزمة: '+rep.integrity+' ('+rep.versionName+' / '+rep.versionCode+')','');
+const themeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||'en';dfCreateStatusCardDom(el,dfGetLocalizedText('Release Preflight Certificate (Task 614)',themeLang,'Release Preflight Certificate (Task 614)'),'Asset & bundle integrity: '+rep.integrity+' ('+rep.versionName+' / '+rep.versionCode+')','');
 return{rendered:true,valid:rep.valid};
 }catch(_){return{rendered:false};}}
 if(typeof window!=='undefined'){
