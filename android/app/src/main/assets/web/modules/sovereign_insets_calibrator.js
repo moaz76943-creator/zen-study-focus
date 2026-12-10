@@ -242,17 +242,21 @@
                 //    the 3-button nav bar) AND paddingBottom >= 200dp (MainActivity's 200dp absolute floor).
                 //    This is NOT IME — it's a defensive floor for missing nav bar detection. Treat like
                 //    tall nav bar: native padding already constrains viewport, use baseClearance.
+                // 5. Xiaomi partial detection failure floor: actualNavBottom > 0 but implausibly small
+                //    (< 80dp for 3-button nav) while paddingBottom >= 200dp (MainActivity's floor for
+                //    implausibly small reported values). Treat same as total failure floor.
                 var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
                 var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
                 var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+                var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
+                var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                 var inflowClearance;
                 if (isImeOpen) {
                   // Keyboard open: clearance expands to keyboard height (capped at 450dp).
                   inflowClearance = Math.min(paddingBottom, 450);
-                } else if (isTallNavBar || isXiaomiTotalFailureFloor) {
-                  // Genuinely tall nav bar OR total detection failure floor:
+                } else if (isTallNavBar || isXiaomiTotalFailureFloor || isXiaomiPartialFailureFloor) {
+                  // Genuinely tall nav bar OR total/partial detection failure floor:
                   // native parent padding already shrinks WebView viewport.
                   // In-flow clearance only needs to clear floating stack (baseClearance), floored at 380px.
                   inflowClearance = baseClearance;
@@ -286,7 +290,8 @@
                           var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
                           var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                          var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
+                          var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                           if (isImeOpen) {
                             // Keyboard open: floating stack shifts up by the clearance expansion amount.
