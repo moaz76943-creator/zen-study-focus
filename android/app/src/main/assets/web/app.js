@@ -7425,7 +7425,7 @@ const VocabUIController = (function() {
 
     const exportBtnEl = document.createElement('button');
     exportBtnEl.id = 'df-vocab-export-btn';
-    exportBtnEl.style.cssText = 'background:#f8fafc;color:#475569;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;font-size:12px;cursor:pointer;font-weight:bold;margin-left:4px;';
+    exportBtnEl.style.cssText = 'background:#f8fafc;color:#475569;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;font-size:12px;cursor:pointer;font-weight:bold;margin-inline-start:4px;';
     exportBtnEl.title = 'Export CSV Backup';
     exportBtnEl.textContent = '📤';
 
@@ -7456,12 +7456,12 @@ const VocabUIController = (function() {
 
     const startQuizBtn = document.createElement('button');
     startQuizBtn.id = 'df-start-quiz-btn';
-    startQuizBtn.style.cssText = 'background:#8b5cf6;color:#ffffff;border:none;border-radius:10px;padding:6px 12px;font-size:11px;cursor:pointer;font-weight:bold;margin-left:auto;margin-right:6px;';
+    startQuizBtn.style.cssText = 'background:#8b5cf6;color:#ffffff;border:none;border-radius:10px;padding:6px 12px;font-size:11px;cursor:pointer;font-weight:bold;margin-inline-start:auto;margin-inline-end:6px;';
     startQuizBtn.textContent = '🧠 Start Quiz';
 
     const addCardBtn = document.createElement('button');
     addCardBtn.id = 'df-add-card-btn';
-    addCardBtn.style.cssText = 'background:#2563eb;color:#ffffff;border:none;border-radius:10px;padding:6px 14px;font-size:11px;cursor:pointer;font-weight:bold;margin-left:auto;';
+    addCardBtn.style.cssText = 'background:#2563eb;color:#ffffff;border:none;border-radius:10px;padding:6px 14px;font-size:11px;cursor:pointer;font-weight:bold;margin-inline-start:auto;';
     addCardBtn.textContent = '+ Add Word';
 
     toolbar.appendChild(speedBtn);
@@ -7546,7 +7546,7 @@ const VocabUIController = (function() {
       const delCardBtn = document.createElement('button');
       delCardBtn.className = 'df-card-delete-btn';
       delCardBtn.dataset.deleteCardId = String(item.id);
-      delCardBtn.style.cssText = 'background:transparent;border:none;color:#94a3b8;font-size:11px;cursor:pointer;margin-right:auto;';
+      delCardBtn.style.cssText = 'background:transparent;border:none;color:#94a3b8;font-size:11px;cursor:pointer;margin-inline-end:auto;';
       delCardBtn.title = 'Delete Card';
       delCardBtn.textContent = '✕';
       const transText = document.createElement('div');
@@ -7554,7 +7554,7 @@ const VocabUIController = (function() {
       transText.textContent = String(item.translation || '');
       const audioTransBtn = document.createElement('button');
       audioTransBtn.dataset.audioTrans = String(item.translation || '');
-      audioTransBtn.style.cssText = 'background:#f1f5f9;border:none;border-radius:8px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;margin-right:auto;';
+      audioTransBtn.style.cssText = 'background:#f1f5f9;border:none;border-radius:8px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;margin-inline-end:auto;';
       audioTransBtn.title = 'Listen Arabic';
       audioTransBtn.textContent = '🔊';
 
@@ -8551,7 +8551,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     speedGroup.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:rgba(15,23,42,0.6);padding:3px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);';
 
     var lblSpan = document.createElement('span');
-    lblSpan.style.cssText = 'font-size:11px;color:#94a3b8;font-weight:600;margin-right:2px;';
+    lblSpan.style.cssText = 'font-size:11px;color:#94a3b8;font-weight:600;margin-inline-end:2px;';
     lblSpan.textContent = 'سرعة النطق:';
     speedGroup.appendChild(lblSpan);
 
@@ -8962,7 +8962,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     group.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:rgba(15,23,42,0.6);padding:3px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);';
 
     var lblSpan = document.createElement('span');
-    lblSpan.style.cssText = 'font-size:11px;color:#94a3b8;font-weight:600;margin-right:2px;';
+    lblSpan.style.cssText = 'font-size:11px;color:#94a3b8;font-weight:600;margin-inline-end:2px;';
     lblSpan.textContent = 'فاصل النطق:';
     group.appendChild(lblSpan);
 
@@ -9286,7 +9286,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 
     if (bestStreak > 1) {
       var sBest = document.createElement('span');
-      sBest.style.cssText = 'color:#94a3b8;margin-right:6px;font-size:11px;';
+      sBest.style.cssText = 'color:#94a3b8;margin-inline-end:6px;font-size:11px;';
       sBest.textContent = '(أفضل: ' + toWesternDigits(bestStreak) + ')';
       badge.appendChild(sBest);
     }
@@ -60258,7 +60258,7 @@ function() {
       evalBtn.textContent = '= Eval';
 
       const cRes = document.createElement('span');
-      cRes.style.cssText = 'font-size:13px;font-weight:800;color:#059669;align-self:center;margin-left:6px;';
+      cRes.style.cssText = 'font-size:13px;font-weight:800;color:#059669;align-self:center;margin-inline-start:6px;';
 
       evalBtn.onclick = function() {
         const out = window.dfEvaluateScientificExpressionSafe(cInp.value);
@@ -60310,7 +60310,7 @@ function() {
       });
 
       const uRes = document.createElement('span');
-      uRes.style.cssText = 'font-size:12px;font-weight:800;color:#2563eb;margin-left:6px;';
+      uRes.style.cssText = 'font-size:12px;font-weight:800;color:#2563eb;margin-inline-start:6px;';
 
       function runUnitConvert() {
         const out = window.dfConvertPhysicsUnitsInstant(uValInp.value, fromSel.value, toSel.value);

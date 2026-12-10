@@ -188,7 +188,7 @@ test('no excluded language or Hebrew script leaks into any shipped localization 
     for (const v of row) assert.ok(typeof v === 'string' && v.trim() && !HEBREW.test(v), code + ' QUICK cell');
   }
   const shipped = ['app.js', 'quick_training.js', 'i18n_ui_catalog.js', 'js/global_i18n_registry.js',
-    'js/df99_reviewed_packs.js', 'js/localization_fallback_guard.js', 'locales/ui/_keys.js'];
+    'js/df99_reviewed_packs.js', 'js/df99_filled_packs.js', 'js/localization_fallback_guard.js', 'locales/ui/_keys.js'];
   for (const f of shipped) assert.ok(!HEBREW.test(readWeb(f)), 'Hebrew script in ' + f);
   for (const f of fs.readdirSync(path.join(repo, 'i18n/packs'))) {
     assert.ok(!/^(he|iw|yi)\./.test(f), 'forbidden pack file ' + f);
@@ -217,7 +217,7 @@ test('no non-Western digits appear in any shipped localization source', () => {
   }
   // i18n_ui_catalog.js intentionally contains non-Western digit patterns in its west() conversion function
   const shippedFiles = ['app.js', 'quick_training.js', 'js/global_i18n_registry.js',
-    'js/df99_reviewed_packs.js', 'js/localization_fallback_guard.js', 'locales/ui/_keys.js'];
+    'js/df99_reviewed_packs.js', 'js/df99_filled_packs.js', 'js/localization_fallback_guard.js', 'locales/ui/_keys.js'];
   for (const f of shippedFiles) {
     const content = readWeb(f);
     assert.ok(!BAD_DIGITS.test(content), 'non-Western digit in ' + f);

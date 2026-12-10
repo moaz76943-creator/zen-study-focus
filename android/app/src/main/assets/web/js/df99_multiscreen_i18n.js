@@ -40,6 +40,21 @@
     if (typeof DICT === 'undefined' || !Object.prototype.hasOwnProperty.call(DICT,code)) return null;
     return DICT[code][key] || null;
   }
+  // Shared-catalog second source (same pattern as analytics_studio's
+  // catalogText): when no reviewed pack or alias covers a key, resolve the
+  // English fallback through the active 720-string UI catalog instead of
+  // leaking English. Only the active language's loaded pack is consulted,
+  // and a catalog hit identical to the fallback is treated as no hit.
+  function catalog(code, english) {
+    const cat=root.DFUiCatalog;
+    if (!cat || typeof cat.active!=='function' || typeof english!=='string' || !english.trim()) return null;
+    const want=({prs:'fa',jw:'jv'})[code]||code;
+    if (cat.active()!==want) return null;
+    let out=null;
+    if (typeof cat.lookupKey==='function') out=cat.lookupKey(english);
+    if ((typeof out!=='string' || !out.trim()) && typeof cat.translate==='function') out=cat.translate(english);
+    return (typeof out==='string' && out.trim() && out!==english) ? out : null;
+  }
   function register(code, family, dictionary) {
     code=normalize(code);
     if (code==='en' || blocked.has(code) || !sections.includes(family)) return false;
@@ -76,12 +91,17 @@
     const supplied=allowed[code] && allowed[code][family] && allowed[code][family][key];
     if (supplied) return parameters ? format(supplied,parameters) : supplied;
     const alias=aliases[family] && aliases[family][key];
-    if (!alias) return parameters ? format(backup,parameters) : backup;
-    const [where,lookup]=alias;
-    const result=where==='quick'?quick(code,lookup):where==='premium'?premium(code,lookup):core(code,lookup);
+    let result=null, viaAlias=false;
+    if (alias) {
+      const [where,lookup]=alias;
+      result=where==='quick'?quick(code,lookup):where==='premium'?premium(code,lookup):core(code,lookup);
+      viaAlias=Boolean(result);
+    }
+    if (!result) result=catalog(code,backup);
     if (!result) return parameters ? format(backup,parameters) : backup;
     // Timer controls display their units even when sourced from a shared label.
-    const label=family==='timer' && (key==='3'||key==='4'||key==='5') ? result+' · min' : result;
+    // (Catalog hits already carry the unit in the translated string.)
+    const label=viaAlias && family==='timer' && (key==='3'||key==='4'||key==='5') ? result+' · min' : result;
     return parameters ? format(label,parameters) : label;
   }
   function section(family, code, fallback) {
