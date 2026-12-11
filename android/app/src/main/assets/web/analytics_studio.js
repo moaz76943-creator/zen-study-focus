@@ -155,7 +155,7 @@
     const filters=mk('div',undefined,'dfa-filters');filters.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:end';
     function input(type,labelText){const l=mk('label',labelText);l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:12px';
       const el=mk(type==='select'?'select':'input');if(type!=='select')el.type=type;
-      el.style.cssText='min-height:42px;background:#fff;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:6px';l.appendChild(el);filters.appendChild(l);return el;}
+      el.style.cssText='min-height:44px;background:#fff;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:6px';l.appendChild(el);filters.appendChild(l);return el;}
     const domain=input('select',t.activity);
     const labels={all:t.all,study:locale==='ar'?'دراسة':'Study',read:locale==='ar'?'قراءة':'Reading',work:locale==='ar'?'عمل':'Work',sport:locale==='ar'?'رياضة':'Sport'};
     for(const d of core.DOMAINS)labels[d]=domainText(locale,d,labels[d]);
