@@ -169,7 +169,7 @@
     // The backup-only ZenNative bridge is NOT an Analytics CSV Save callback.
     // Android WebView must not simulate an OS document save with a Blob URL.
     const nativeCsvUnavailable=Boolean(doc.defaultView?.ZenNative)&&typeof opts.onExport!=='function';
-    const exportBtn=mk('button',t.export);exportBtn.type='button';exportBtn.style.cssText='min-height:42px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:10px;padding:6px 12px';
+    const exportBtn=mk('button',t.export);exportBtn.type='button';exportBtn.style.cssText='min-height:44px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:10px;padding:6px 12px';
     filters.appendChild(exportBtn);
     const periodPresets=mk('div',undefined,'dfa-range-presets');
     periodPresets.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';
@@ -196,7 +196,7 @@
     for(const days of [1,7,30]){
       const button=mk('button',presetText(days));button.type='button';
       button.setAttribute('data-range-days',String(days));
-      button.style.cssText='min-height:42px;background:#f8fafc;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px';
+      button.style.cssText='min-height:44px;background:#f8fafc;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px';
       button.addEventListener('click',()=>{start.value=previousDay(days-1);end.value=today;refresh();});
       periodPresets.appendChild(button);
     }
@@ -233,7 +233,7 @@
       const body=mk('tbody'),more=mk('button');
       more.type='button';
       more.setAttribute('data-drilldown-more','true');
-      more.style.cssText='min-height:42px;background:#f8fafc;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;margin-top:8px';
+      more.style.cssText='min-height:44px;background:#f8fafc;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;margin-top:8px';
       let shown=0;
       function appendPage(){
         if(destroyed)return;
@@ -278,7 +278,7 @@
     for(const [days,key] of [[1,'today'],[7,'last7'],[30,'last30']]){
       const button=mk('button',t[key]);button.type='button';
       button.setAttribute('data-period-days',String(days));
-      button.style.cssText='min-height:42px;background:#fff;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px';
+      button.style.cssText='min-height:44px;background:#fff;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px';
       button.addEventListener('click',()=>{
         start.value=previousDay(days-1);end.value=today;
         const report=refresh();if(report)displayRows(report.sessions,t[key]);

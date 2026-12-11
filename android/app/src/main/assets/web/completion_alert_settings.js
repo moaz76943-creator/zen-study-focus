@@ -135,7 +135,7 @@ function mountCompletionAlertPicker(host,engine,opts={}){
  ".completion-alert-picker .cap-volume-header{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:700}",
  ".completion-alert-picker .cap-volume-output{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}",
  ".completion-alert-picker .cap-volume{padding-block:6px 3px}",
- ".completion-alert-picker .cap-volume input[type=range]{display:block;max-width:100%;width:100%;min-height:36px;margin:3px 0;accent-color:#3b82f6}",
+ ".completion-alert-picker .cap-volume input[type=range]{display:block;max-width:100%;width:100%;min-height:44px;margin:3px 0;accent-color:#3b82f6}",
  "@media(max-width:340px){.completion-alert-picker{padding:10px}.completion-alert-picker .completion-alert-option{gap:5px}.completion-alert-picker .cap-preview{min-width:64px;max-width:78px;padding:5px;font-size:11px}}"
  ].join("");
  const style=doc.createElement("style");style.textContent=css;wrap.appendChild(style);
