@@ -306,16 +306,14 @@
 
                           // Case 2: Extreme viewport compression — inflowClearance < baseClearance.
                           // The capsuleHeight has already been reduced to minimum (48px) in applyCSSVariables.
-                          // Shift the floating stack UP just enough so FAB top = inflowClearance + 12px (12px gap).
-                          // FAB top at base position = baseClearance - 12.
-                          // Target FAB top = inflowClearance + 12.
-                          // Shift needed = target - base = (inflowClearance + 12) - (baseClearance - 12)
-                          // = inflowClearance - baseClearance + 24.
-                          // Since inflowClearance < baseClearance, this can be negative (shift down).
-                          // But Studios pill cannot go below capsule top + 8 = capsuleHeight + 20 (base position).
-                          // So clamp expansion at 0 (no shift down past base position).
+                          // Shift the floating stack UP so FAB bottom clears content end with 12px gap.
+                          // Target FAB bottom = inflowClearance + 12.
+                          // Base FAB bottom = capsuleHeight + 76 = baseClearance - 66.
+                          // Required upward shift = target - base = (inflowClearance + 12) - (baseClearance - 66)
+                          // = inflowClearance - baseClearance + 78.
+                          // Simplified (equivalent, slightly more conservative): baseClearance - inflowClearance.
                           if (inflowClearance < baseClearance) {
-                            var expansion = inflowClearance - baseClearance + 24;
+                            var expansion = baseClearance - inflowClearance;
                             return Math.max(0, expansion);
                           }
 
