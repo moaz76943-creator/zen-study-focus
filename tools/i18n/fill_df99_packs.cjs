@@ -195,17 +195,24 @@ function main() {
     if (existing) return existing;
     const english = en[fam] && en[fam][key];
     const id = fam + '.' + key;
+    // notes.23 ("words") is rendered by nsUpdateCount as "<count> <label>"
+    // with NO substitution, so any "{0}" token in a candidate value would
+    // print raw in the UI. Strip the token wherever the language's word
+    // order placed it (leading only was handled before; trailing/mid leaked).
+    const stripCountToken = (v) => (typeof v === 'string'
+      ? v.replace(/\s*\{0\}\s*/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–—·]+|[\s\-–—·]+$/g, '').trim()
+      : v);
     // 2. catalog exact, then semantic equivalents
     if (english !== undefined) {
       const v = catalog[code][english];
-      if (v !== undefined && v !== english) return v;
+      if (v !== undefined && v !== english) return id === 'notes.23' ? stripCountToken(v) : v;
     }
     const sem = SEMANTIC_CATALOG[id];
     if (sem) {
       let v = catalog[code][sem[0]];
       if (v !== undefined) {
         if (id === 'tasks.all') v = v.replace(/^•\s*/, '');
-        if (id === 'notes.23') v = v.replace(/^\{0\}\s*/, '');
+        if (id === 'notes.23') v = stripCountToken(v);
         if (id === 'goals.edit') v = '⚙ ' + v;
         if (v !== english) return v;
       }
@@ -228,7 +235,10 @@ function main() {
     }
     // 4. authored
     const short = AUTHORED_KEYS[id];
-    if (short && authored[code] && authored[code][short]) return authored[code][short];
+    if (short && authored[code] && authored[code][short]) {
+      const av = authored[code][short];
+      return id === 'notes.23' ? stripCountToken(av) : av;
+    }
     return null;
   }
 

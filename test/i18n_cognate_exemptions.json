@@ -387,7 +387,6 @@
    "minutes",
    "soundVolume",
    "ui_zen_sanctuary_heatmap",
-   "ui_recorded_min_7d",
    "phCustomMins"
   ],
   "id": [
@@ -397,7 +396,6 @@
    "soundVolume"
   ],
   "nl": [
-   "start",
    "soundVolume",
    "ui_syllabus",
    "ui_sets"
