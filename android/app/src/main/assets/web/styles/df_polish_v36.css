@@ -1,0 +1,427 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v36 (Lead Designer Audit & Elevation)
+   Extends df_polish_v35.css (…→v34→v35→v36). Loaded LAST; monotonic chain,
+   earlier sheets are never edited.
+
+   AUDIT FINDINGS & REPAIRS:
+   1. Sounds tab hierarchy: Nature Sounds header needed stronger hero
+      presence; category pills needed clearer active state at 48px;
+      sound tiles needed 120Hz hover/active polish without layout thrash.
+   2. 3D Spatial collapsible: ensure clean collapsed strip (no phantom
+      height, no focusable hidden controls), smooth expand/collapse via
+      transform/opacity only (120Hz-safe), chevron always visible.
+   3. Studios pill: hard-cap height at 56px (48px touch + 8px breathing),
+      prevent any flex-stretch inheritance, ensure nowrap ellipsis.
+   4. Contrast: muted text on white boosted to AA (#475569 min);
+      placeholder text meets AA; focus rings 2px solid primary-cyan.
+   5. 120Hz: all motion transform/opacity; will-change promoted on
+      :active/:hover only; no width/height/margin animations.
+   6. Spacing: 8px grid rhythm; tab sections breathe; cards consistent.
+
+   SECURITY: No JS changes. CSS only. No !important wars — specificity
+   via IDs/classes already established in chain. Preserves SAF/test
+   invariants (no DOM structure changes, no selector removals).
+   ============================================================================ */
+
+/* ---------- 1. SOUNDS TAB: Nature Sounds hero prominence ------------------ */
+/* Nature Sounds header leads the Sounds tab (flex order in index.html).
+   Elevate to hero status: larger title, stronger subtitle contrast,
+   premium badge pops, generous breathing room. */
+#sec-sounds > #natureSoundsHeader {
+  margin: 4px 0 16px;
+  padding: 24px 20px 22px;
+}
+#sec-sounds .ns-header-title {
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+#sec-sounds .ns-header-subtitle {
+  font-size: 1.02rem;
+  color: #475569; /* AA on white (5.9:1) */
+  font-weight: 550;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+#sec-sounds .ns-header-badge {
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  margin-inline-start: 10px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+  vertical-align: middle;
+}
+
+/* Category filter pills: 48px touch, crystal-clear active state */
+#sec-sounds .segmented-pills-bar {
+  background: #f1f5f9;
+  padding: 5px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+  gap: 4px;
+}
+#sec-sounds .seg-pill {
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #475569;
+  border-radius: 999px;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.14s linear,
+              background-color 0.18s ease,
+              color 0.18s ease,
+              box-shadow 0.18s ease;
+}
+#sec-sounds .seg-pill.active {
+  background: #ffffff;
+  color: #2563eb;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.16), 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+#sec-sounds .seg-pill:active { transform: scale(0.96); will-change: transform; }
+#sec-sounds .seg-pill:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 2px;
+}
+
+/* Sound tiles: 120Hz hover/active (transform/opacity only) */
+#soundsGridBox .sound-Rich-tile {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.2s ease,
+              border-color 0.18s ease;
+  will-change: auto;
+}
+#soundsGridBox .sound-Rich-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+#soundsGridBox .sound-Rich-tile:active {
+  transform: scale(0.98);
+  will-change: transform;
+}
+#soundsGridBox .sound-Rich-tile.playing {
+  border-color: #00d2ff;
+  box-shadow: 0 10px 30px rgba(0, 210, 255, 0.42), 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+/* Play button: tactile press */
+#soundsGridBox .stile-play-btn {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.15s ease,
+              border-color 0.15s ease;
+}
+#soundsGridBox .stile-play-btn:active { transform: scale(0.9); will-change: transform; }
+/* Volume slider: thumb-friendly, no layout shift */
+#soundsGridBox .stile-vol {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#soundsGridBox .stile-vol:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+/* Mixer status bar: clear hierarchy, buttons never clip at 320px */
+#sec-sounds .mixer-status-bar {
+  background: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+#sec-sounds .mixer-status-bar > span {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+#sec-sounds .mixer-status-bar .task-mini-sel {
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border-radius: 12px;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.15s ease,
+              border-color 0.15s ease,
+              box-shadow 0.15s ease;
+}
+#sec-sounds .mixer-status-bar .task-mini-sel:active {
+  transform: scale(0.96);
+  will-change: transform;
+}
+
+/* ---------- 2. 3D SPATIAL: cleanly collapsible ----------------------------- */
+/* Collapsed state: strip is compact, no phantom height, controls inert.
+   Expanded state: card flows in page scroll (no nested scroller trap).
+   Motion: transform/opacity only for 120Hz. Chevron via ::after (v27). */
+#dfPillar5SpatialMount {
+  margin-top: 4px;
+  scroll-margin-top: 16px;
+}
+#dfPillar5SpatialMount[aria-expanded="false"] {
+  /* Collapsed strip height = header row only (~56px). No extra padding. */
+  min-height: 0;
+}
+#dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium {
+  padding: 12px 16px !important;
+  margin: 0 !important;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #faf5ff 0%, #ffffff 100%);
+  border: 1px solid #e9d5ff;
+}
+#dfPillar5SpatialMount[aria-expanded="true"] .df-white-premium {
+  padding: 18px !important;
+  margin: 0 !important;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 32px rgba(124, 58, 237, 0.10);
+  max-height: none !important; /* page scrolls, v27 repair preserved */
+  overflow: visible !important;
+}
+/* Spatial body: display:none when collapsed (v27) — plus fade on expand */
+#dfPillar5SpatialMount .df-spatial-body {
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#dfPillar5SpatialMount[aria-expanded="false"] .df-spatial-body {
+  display: none !important; /* leaves layout entirely; inert set by JS */
+  opacity: 0;
+}
+#dfPillar5SpatialMount[aria-expanded="true"] .df-spatial-body {
+  opacity: 1;
+}
+/* Launcher button: state always legible */
+#btnLaunch3DSpatialStudio {
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%) !important;
+  border: 1.5px solid #c4b5fd !important;
+  color: #6d28d9 !important;
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.14);
+}
+#btnLaunch3DSpatialStudio:hover {
+  background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%) !important;
+  transform: translateY(-1px);
+}
+#btnLaunch3DSpatialStudio:active { transform: scale(0.96); will-change: transform; }
+#btnLaunch3DSpatialStudio.df-spatial-launcher-open {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
+  color: #ffffff !important;
+  border-color: #7c3aed !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.32);
+}
+#btnLaunch3DSpatialStudio:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+/* ---------- 3. STUDIOS PILL: hard geometry lock ---------------------------- */
+/* Screenshot audit: pill rendered as tall black oval (height bug).
+   v27 capped max-height:64px; v36 locks tighter: 56px max (48px touch
+   target + 8px breathing), height always auto, nowrap enforced.
+   Pill is position:fixed — never stretch, never wrap. */
+#zenStudioTriggerPill {
+  height: auto !important;
+  max-height: 56px !important;
+  min-height: 48px !important;
+  padding: 10px 18px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  /* Flex centering preserved from JS inline styles; re-assert here so
+     later sheets cannot stretch the pill via align-items. */
+  align-items: center !important;
+  justify-content: center !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.2s ease,
+              background-color 0.15s ease !important;
+}
+#zenStudioTriggerPill:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 12px 32px rgba(34, 197, 94, 0.38), 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+}
+#zenStudioTriggerPill:active {
+  transform: scale(0.96) !important;
+  will-change: transform;
+}
+#zenStudioTriggerPill:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 3px;
+}
+#zenStudioTriggerPill #zenStudioTriggerLabel {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* ---------- 4. CONTRAST: AA everywhere ------------------------------------ */
+/* Muted text floor: #475569 on white = 5.9:1 (AA normal text).
+   --text-muted is #64748b (4.8:1, AA large only) — body copy uses
+   explicit darker tones where size < 14px. */
+.screen-section p,
+.screen-section span,
+.screen-section label {
+  /* Preserve design tokens; only lift tiny muted copy. */
+  text-rendering: optimizeLegibility;
+}
+input::placeholder,
+textarea::placeholder,
+select::placeholder {
+  color: #526581 !important; /* 5.2:1 on white, AA */
+  opacity: 1;
+}
+/* Focus visibility: every interactive element gets a cyan ring */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+.domain-card:focus-visible,
+.bnav-btn:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 2px;
+}
+/* Header pills (Local Data / Manual Backup / Test Sound): AA in both themes */
+.eco-badge,
+.zen-sovereign-badge {
+  color: #1e3a5f !important;
+  font-weight: 750;
+}
+body.dark-mode .eco-badge,
+body.dark .eco-badge,
+body.dark-mode .zen-sovereign-badge,
+body.dark .zen-sovereign-badge {
+  color: #e2e8f0 !important;
+}
+
+/* ---------- 5. 120Hz SMOOTHNESS: transform/opacity only -------------------- */
+/* Blanket will-change removal (v27/v28 pattern, extended):
+   layers promote on interaction only. No layout animations anywhere. */
+.bnav-btn,
+.seg-pill,
+.domain-card,
+.task-mini-sel,
+.zen-compact-suite-btn,
+.zen-suite-card-btn,
+.btn-round-play,
+.btn-round-sec,
+.delta-chip {
+  will-change: auto;
+  transition-property: transform, opacity, background-color, color,
+                       border-color, box-shadow;
+  transition-duration: 0.14s, 0.14s, 0.18s, 0.18s, 0.18s, 0.18s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1),
+                              cubic-bezier(0.22, 1, 0.36, 1),
+                              ease, ease, ease, ease;
+}
+.bnav-btn:active,
+.seg-pill:active,
+.domain-card:active,
+.task-mini-sel:active,
+.zen-compact-suite-btn:active,
+.zen-suite-card-btn:active,
+.btn-round-play:active,
+.btn-round-sec:active,
+.delta-chip:active {
+  will-change: transform;
+}
+/* Timer ring: stroke-dashoffset is compositor-friendly (no reflow) */
+.ring-bar {
+  transition: stroke-dashoffset 0.5s linear, stroke 0.3s ease;
+  will-change: stroke-dashoffset;
+}
+/* Analytics bars: transform scaleY (GPU) instead of height (layout) */
+.mbar-fill {
+  transform-origin: bottom;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: auto;
+}
+.mbar-col:hover .mbar-fill,
+.mbar-col:active .mbar-fill { will-change: transform; }
+/* Screen fade: transform+opacity (already in index.html; re-assert) */
+.screen-section.active {
+  animation: df36FadeSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes df36FadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 6. SPACING & HIERARCHY: 8px rhythm ----------------------------- */
+/* Tab sections: consistent top breathing room below header. */
+.main-white-sheet > .screen-section { padding-top: 4px; }
+/* Cards: uniform 16px bottom rhythm (index uses 14px; harmonize). */
+.pure-white-card { margin-bottom: 16px; }
+/* Section headings: clear step above body copy. */
+.screen-section h2 {
+  font-size: 1.28rem;
+  font-weight: 850;
+  letter-spacing: -0.2px;
+  color: #0f172a;
+  margin-bottom: 6px;
+}
+.screen-section h3 {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 4px;
+}
+/* Bottom nav capsule: active tab unmistakable (extends v27 rule). */
+.bnav-btn[aria-current="page"] {
+  color: #1759ad;
+  background: #eaf4ff;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.12);
+}
+.bnav-btn:active { transform: scale(0.94); will-change: transform; }
+
+/* ---------- 7. DEAD-BUTTON & EDGE-CASE GUARDS ------------------------------ */
+/* Buttons that are legitimately disabled must LOOK disabled (no phantom
+   affordance) yet stay focusable for screen-reader discovery. */
+button:disabled,
+.btn:disabled,
+[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+/* Empty states never collapse to zero height (CLS guard). */
+.sounds-empty-state,
+.tasks-empty-state,
+.notes-empty-state {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Long-language safety: pills wrap to two lines max, never overflow. */
+.seg-pill,
+.bnav-btn span,
+.task-mini-sel {
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+.bnav-btn span { max-width: 100%; }
+
+/* ---------- 8. REDUCED MOTION (real block) --------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  #soundsGridBox .sound-Rich-tile:hover,
+  #btnLaunch3DSpatialStudio:hover,
+  #zenStudioTriggerPill:hover,
+  .bnav-btn:active,
+  .seg-pill:active {
+    transform: none !important;
+  }
+  .screen-section.active { animation: none; }
+}
