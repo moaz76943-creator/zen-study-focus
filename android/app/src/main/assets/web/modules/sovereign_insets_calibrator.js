@@ -304,11 +304,19 @@
                             return Math.max(0, inflowClearance - baseClearance);
                           }
 
-                          // Case 2: Extreme viewport compression — inflowClearance capped below baseClearance.
-                          // Shift the floating stack up by (baseClearance - inflowClearance) to maintain the
-                          // gap between the last in-flow card and the FAB top.
+                          // Case 2: Extreme viewport compression — inflowClearance < baseClearance.
+                          // The capsuleHeight has already been reduced to minimum (48px) in applyCSSVariables.
+                          // Shift the floating stack UP just enough so FAB top = inflowClearance + 12px (12px gap).
+                          // FAB top at base position = baseClearance - 12.
+                          // Target FAB top = inflowClearance + 12.
+                          // Shift needed = target - base = (inflowClearance + 12) - (baseClearance - 12)
+                          // = inflowClearance - baseClearance + 24.
+                          // Since inflowClearance < baseClearance, this can be negative (shift down).
+                          // But Studios pill cannot go below capsule top + 8 = capsuleHeight + 20 (base position).
+                          // So clamp expansion at 0 (no shift down past base position).
                           if (inflowClearance < baseClearance) {
-                            return baseClearance - inflowClearance;
+                            var expansion = inflowClearance - baseClearance + 24;
+                            return Math.max(0, expansion);
                           }
 
                           // Case 3: Moderate viewport compression — inflowClearance capped below comfort floor (380px)
@@ -381,28 +389,16 @@
               var paddingBottom = insets.paddingBottom || insets.bottom || 120;
               var inflowClearance = this._computeBottomNavClearance(capsuleHeight, insets.bottom, paddingBottom);
 
-              // VIEWPORT PROTECTION: Cap inflow clearance to viewport height minus minimum
-              // content area (100px). If native padding (e.g. 800dp Xiaomi floor) makes the
-              // viewport very short, an inflow clearance larger than viewport height would push
-              // the floating stack (Studios pill at ~76px, FAB at ~132px) over content cards.
-              // The floating stack positions are fixed relative to viewport bottom; body padding
-              // must leave room for content above them. Cap at viewportHeight - 100px.
-              // CRITICAL FIX: The floating stack (capsule, Studios pill, FAB) base positions are
-              // defined relative to baseClearance (capsuleHeight + 142), NOT the 380px comfort floor.
-              // The 380px floor only applies to inflowClearance (body padding) for comfortable content
-              // spacing on tall viewports. When viewport compresses, inflowClearance drops from 380px
-              // toward baseClearance, but the floating stack should NOT shift during this range — it
-              // stays anchored at its base position (capsuleHeight + 20 for Studios pill). Only when
-              // inflowClearance would drop BELOW baseClearance (which maxInflowClearance allows)
-              // would a shift be needed. If the viewport is EXTREMELY compressed such that
-              // even baseClearance doesn't fit (actualViewportHeight < baseClearance + 100), then
-              // inflowClearance is capped below baseClearance and we reduce capsuleHeight so the
-              // floating stack fits proportionally. This avoids both content clipping and overlap.
-              // CRITICAL: Read actual viewport height from document.documentElement.clientHeight (LAYOUT VIEWPORT)
-              // which reflects the WebView bounds AFTER native parent FrameLayout padding (the single owner of insets).
-              // window.innerHeight returns the VISUAL VIEWPORT (includes area behind system bars on edge-to-edge),
-              // which is larger than the layout viewport and causes inflowClearance to not compress when it should.
-              // _viewportHeight cache may hold stale fallback (640px) larger than real compressed viewport.
+              // VIEWPORT PROTECTION: Ensure inflow clearance fits within the layout viewport.
+              // The WebView layout viewport height = document.documentElement.clientHeight (after native
+              // parent FrameLayout padding). Body padding (inflowClearance) must leave at least 100px
+              // for content. The floating stack (capsule, Studios pill, FAB) has base clearance
+              // baseClearance = capsuleHeight + 142 (FAB top + 12px gap).
+              // Strategy: reduce capsuleHeight first so baseClearance <= maxInflowClearance.
+              // Then compute inflowClearance = clamp(desired, baseClearance, maxInflowClearance).
+              // desired = max(baseClearance, 380px comfort floor).
+              // This order prevents the comfort floor from forcing inflowClearance above the viewport cap.
+              // CRITICAL: Use layout viewport (clientHeight), not visual viewport (innerHeight).
               var actualViewportHeight = this._viewportHeight;
               if (typeof document !== 'undefined' && document.documentElement.clientHeight > 0) {
                   actualViewportHeight = document.documentElement.clientHeight;
@@ -410,32 +406,30 @@
                   actualViewportHeight = window.innerHeight;
               }
               if (actualViewportHeight > 0) {
-                  // Maximum inflow clearance: leave at least 100px for content.
                   var maxInflowClearance = actualViewportHeight - 100;
-                  if (inflowClearance > maxInflowClearance) {
-                      inflowClearance = maxInflowClearance;
-                  }
-                  // If compressed viewport forces inflowClearance below baseClearance,
-                  // reduce capsuleHeight so baseClearance = inflowClearance (keeping floating stack proportional).
-                  // baseClearance = capsuleHeight + 142. So capsuleHeight = inflowClearance - 142.
-                  // Minimum capsuleHeight = 48px (compact mode).
                   var minCapsuleHeight = 48;
-                  var requiredCapsuleHeight = inflowClearance - 142;
-                  if (requiredCapsuleHeight < minCapsuleHeight) {
-                      requiredCapsuleHeight = minCapsuleHeight;
+
+                  // Reduce capsuleHeight so baseClearance fits within maxInflowClearance.
+                  // baseClearance = capsuleHeight + 142 <= maxInflowClearance
+                  // => capsuleHeight <= maxInflowClearance - 142
+                  var maxCapsuleHeightForViewport = maxInflowClearance - 142;
+                  if (maxCapsuleHeightForViewport < minCapsuleHeight) {
+                      // Even minimum capsule doesn't fit with 100px content.
+                      // Keep capsule at minimum; inflowClearance will be < baseClearance,
+                      // and floating stack expansion will shift Studios pill/FAB up to maintain gap.
+                      capsuleHeight = minCapsuleHeight;
+                  } else {
+                      capsuleHeight = Math.min(capsuleHeight, maxCapsuleHeightForViewport);
                   }
-                  if (requiredCapsuleHeight < capsuleHeight) {
-                      capsuleHeight = requiredCapsuleHeight;
-                      baseClearance = capsuleHeight + 142;
-                      root.style.setProperty('--df-capsule-height', capsuleHeight + 'px', 'important');
-                  }
-                  // Absolute minimum inflow clearance = minCapsuleHeight + 142 (baseClearance with minimum capsule).
-                  // This ensures the floating stack (capsule + Studios pill + FAB) can fit above content
-                  // with 12px gap even in extremely compressed viewports.
-                  var absoluteMinInflowClearance = minCapsuleHeight + 142;
-                  if (inflowClearance < absoluteMinInflowClearance) {
-                      inflowClearance = absoluteMinInflowClearance;
-                  }
+                  baseClearance = capsuleHeight + 142;
+                  root.style.setProperty('--df-capsule-height', capsuleHeight + 'px', 'important');
+
+                  // Inflow clearance: at least baseClearance (to clear floating stack at base position),
+                  // ideally >= 380px (comfort floor for tall viewports), at most maxInflowClearance.
+                  var desiredInflowClearance = Math.max(baseClearance, 380);
+                  inflowClearance = Math.min(desiredInflowClearance, maxInflowClearance);
+                  // Note: inflowClearance >= baseClearance unless maxInflowClearance < baseClearance
+                  // (extreme compression), in which case floating stack expansion handles the gap.
               }
 
               root.style.setProperty('--df-bottom-nav-clearance', inflowClearance + 'px', 'important');
@@ -455,11 +449,19 @@
               // height) = studiosPillBottom + 110. Keep FAB top at least 12px above
               // content end (inflowClearance).
               // Studios pill bottom <= inflowClearance - 110 - 12 = inflowClearance - 122.
+              // This content-based cap ONLY applies when inflowClearance >= baseClearance
+              // (no upward shift). When inflowClearance < baseClearance (extreme compression),
+              // the floating stack shifts UP and the content cap would incorrectly push it down;
+              // in that case the viewport cap and base position are the only limits.
               // ALSO cap by viewport: actualViewportHeight - 122 (existing guard).
               if (actualViewportHeight > 0) {
                 var maxStudiosPillBottomByViewport = Math.max(capsuleHeight + 20, actualViewportHeight - 122);
-                var maxStudiosPillBottomByContent = inflowClearance - 122;
-                var maxStudiosPillBottom = Math.min(maxStudiosPillBottomByViewport, maxStudiosPillBottomByContent);
+                var maxStudiosPillBottom = maxStudiosPillBottomByViewport;
+                // Content-based cap only when floating stack is at base position (no upward shift)
+                if (inflowClearance >= baseClearance) {
+                  var maxStudiosPillBottomByContent = inflowClearance - 122;
+                  maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByContent);
+                }
                 if (studiosPillBottom > maxStudiosPillBottom) studiosPillBottom = maxStudiosPillBottom;
               }
               root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
