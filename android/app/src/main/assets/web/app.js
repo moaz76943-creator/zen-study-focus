@@ -2304,7 +2304,7 @@ const DICT = {
     filterAll: 'Todo', filterToday: 'Activo', filterDone: 'Completado',
     phAddTask: 'Añadir meta de estudio, deporte o lectura...', phSearchNotes: 'Buscar notas, entrenamientos o resúmenes...',
     catStudy: '📚 Estudio', catSport: '🏋️ Deporte', catReview: '📖 Lectura', catExam: '💻 Trabajo',
-    tagCornell: 'Structured Notes 📋', tagFlash: 'Memoria 👁️', tagQuick: 'Registro 💡',
+    tagCornell: 'Notas estructuradas 📋', tagFlash: 'Memoria 👁️', tagQuick: 'Registro 💡',
     btnAddCalNote: '+ Añadir Nota al Día', lblBlurAnswer: 'Ocultar respuesta para repaso activo (Tocar para ver)',
     mixerReady: '🎵 Estudio Natural Puro Listo', btnMyMix: '✨ Mezcla', btnStopAll: '⏹ Parar',
     sndCatWater: 'Agua y Lluvia 🌧️', sndCatForest: 'Bosque y Viento 🌲', sndCatWarm: 'Fuego y Tierra 🔥',
