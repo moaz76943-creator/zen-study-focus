@@ -774,11 +774,11 @@
     .lang-code-monogram {
       width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #1e3a8a, #2563eb);
       color: #ffffff; font-size: 0.72rem; font-weight: 900; display: flex; align-items: center; justify-content: center;
-      letter-spacing: 0.5px; flex-shrink: 0;
+      letter-spacing: 0.5px; flex-shrink: 0; direction: ltr; unicode-bidi: isolate;
     }
-    .lang-names-col { flex: 1; margin: 0 10px; }
-    .lang-en-title { font-size: 0.8rem; font-weight: 800; color: var(--text-main); }
-    .lang-native-sub { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+    .lang-names-col { flex: 1; margin: 0 10px; min-width: 0; }
+    .lang-en-title { font-size: 0.8rem; font-weight: 800; color: var(--text-main); unicode-bidi: isolate; }
+    .lang-native-sub { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; unicode-bidi: isolate; }
 
     .toast-pill {
       position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-20px);
@@ -1787,15 +1787,15 @@ header, .app-header, .top-bar, .dynamic-hero-header {
     left: 14px !important;
   }
   [dir="rtl"] input, [dir="rtl"] textarea, [dir="rtl"] select {
-    text-align: right;
+    text-align: start;
   }
   /* Date/numeric fields are forced LTR with Western digits (lang=en-GB set in JS);
      right-alignment in RTL would misalign their value/caret. */
-  [dir="rtl"] input[type="date"], [dir="rtl"] input[lang="en-GB"] {
+  [dir="rtl"] input[type="date"], [dir="rtl"] input[lang="en-GB"], [dir="rtl"] input[type="number"] {
     text-align: left;
   }
   [dir="ltr"] input, [dir="ltr"] textarea, [dir="ltr"] select {
-    text-align: left;
+    text-align: start;
   }
   .timer-display, #timerDisplay, [data-timer-display] {
     direction: ltr !important;
