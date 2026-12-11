@@ -3974,7 +3974,7 @@ function renderQuickTraining() {
     quickText(q.phase==='work'?'workPhase':'restPhase')+' · '+
     quickText('round')+' '+(q.currentSet+1)+'/'+q.sets+(name?' · '+name:'');
   const progress=(q.currentSet+(q.phase==='rest'?.5:0))/q.sets*100;
-  document.getElementById('qtProgressFill').style.width=Math.min(100,progress).toFixed(1)+'%';
+  document.getElementById('qtProgressFill').style.transform='scaleX('+(Math.min(100,progress)/100)+')';
   document.getElementById('quickTrainingDetails').open=true;
 }
 function addQuickExercise() {
@@ -4229,7 +4229,7 @@ function renderTodayPlan() {
   const progress = dated.length ? Math.round(complete / dated.length * 100) : 0;
   document.getElementById('todayPlanRatio').textContent = complete + '/' + dated.length;
   document.getElementById('todayPlanPercent').textContent = progress + '%';
-  document.getElementById('todayPlanFill').style.width = progress + '%';
+  document.getElementById('todayPlanFill').style.transform = 'scaleX(' + (progress / 100) + ')';
   box.textContent = '';
   if (!dated.length) {
     const empty = document.createElement('div');

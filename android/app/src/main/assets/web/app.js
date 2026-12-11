@@ -64148,7 +64148,7 @@ function() {
         rLabel.setAttribute('y', String(140 - r + 11));
         rLabel.setAttribute('font-size', '8');
         rLabel.setAttribute('font-weight', '700');
-        rLabel.setAttribute('fill', '#94a3b8');
+        rLabel.setAttribute('fill', '#64748b');
         rLabel.textContent = idx === 0 ? '1m' : (idx === 1 ? '2.5m' : '5m');
         svg.appendChild(rLabel);
       });
@@ -70582,7 +70582,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
       hostRow.appendChild(hostBtn);
 
       const divider = document.createElement('div');
-      divider.style.cssText = 'text-align:center;font-size:11px;color:#94a3b8;font-weight:700;margin:4px 0;';
+      divider.style.cssText = 'text-align:center;font-size:11px;color:#64748b;font-weight:700;margin:4px 0;';
       divider.textContent = '— OR JOIN VIA 4-DIGIT PIN / QR CODE —';
 
       const joinRow = document.createElement('div');
@@ -72987,7 +72987,7 @@ window.dfRenderMasterPillar9StudioDom = function(containerId) {
         nameSpan.textContent = `${t.minutes}m ${t.species.slice(0,4)}`;
 
         const dateSpan = document.createElement('span');
-        dateSpan.style.cssText = 'font-size:9px;color:#94a3b8;';
+        dateSpan.style.cssText = 'font-size:9px;color:#64748b;';
         dateSpan.textContent = String(t.plantedAt || '').slice(0, 10);
 
         item.appendChild(iconSpan);

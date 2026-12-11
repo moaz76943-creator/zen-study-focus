@@ -1,0 +1,91 @@
+/* ============================================================================
+   DESIGN LEAD POLISH v35 — remaining light-mode micro-text contrast,
+   the last two unfloored studio sliders, and layout-property transitions.
+
+   Audit basis (static, all 7 tabs + 10 Studios, light surfaces):
+   - Several hardcoded small-text colors in index.html still fail WCAG AA
+     (4.5:1) on white cards: .header-sub-caption #73819a (3.94:1),
+     .home-domains-heading small #8391a8 (3.19:1), .training-summary-text
+     small #71839f (3.85:1), .training-exercises-head span #6684af (3.83:1),
+     analytics trend #059669 (3.77:1), .small-kicker #4779bb (4.45:1),
+     .zen-tool-arrow #94a3b8 (2.56:1), .focus-status #109e82 (3.37:1 on its
+     mint pill). In deep-lockdown the header is display:none and the same
+     grays resolve >= 4.5:1 on dark surfaces, so light fixes are scoped
+     body:not(.deep-lockdown) — dark rendering stays byte-identical.
+     .focus-status bg (#ebfcf7) never changes across modes, so its fix is
+     unscoped. Task-theme chips (.tp-amber/.tp-emerald) keep pastel bgs in
+     every mode; darkening their ink is safe unscoped.
+   - Two range sliders had no 44px floor anywhere: the Pillar 6 Syllabus
+     capacity slider (capSlider, inside #dfPillar6SyllabusMount) and the
+     Nature mixer volume slider (#dfNatureVolumeSlider). Native range
+     thumbs are ~16-21px tall — failed taps in the two studios v33 missed.
+   - 120Hz: .app-shell transitioned max-width (full-page reflow per frame
+     while crossing a breakpoint), .mbar-fill declared `transition: height`
+     + permanent `will-change: height` even though analytics rebuilds the
+     bars on every render (the transition can never run), and the two
+     home progress fills animated width (layout) — they now animate
+     transform: scaleX with an inline-start origin (RTL-safe), driven by
+     the existing setters in quick_training.js.
+   ============================================================================ */
+
+/* ---------- 1. Light-mode small-text contrast (AA normal text >= 4.5:1) ---------- */
+body:not(.deep-lockdown) .header-sub-caption {
+  color: #50617a; /* was #73819a, 3.94:1 on the light hero -> 6.30:1 */
+}
+body:not(.deep-lockdown) .home-domains-heading small {
+  color: #50617a; /* was #8391a8, 3.19:1 -> 6.30:1 */
+}
+body:not(.deep-lockdown) .training-summary-text small {
+  color: #50617a; /* was #71839f, 3.85:1 -> 6.30:1 */
+}
+body:not(.deep-lockdown) .training-exercises-head span {
+  color: #50617a; /* was #6684af, 3.83:1 -> 6.30:1 */
+}
+body:not(.deep-lockdown) #sec-analytics .wave-chart-card .an-kpi-trend {
+  color: #0e765d; /* was #059669, 3.77:1 -> 5.47:1 on white */
+}
+body:not(.deep-lockdown) .small-kicker {
+  color: #3d6ca6; /* was #4779bb, 4.45:1 -> ~5.0:1 */
+}
+body:not(.deep-lockdown) .zen-tool-arrow {
+  color: #64748b; /* was #94a3b8, 2.56:1 on white cards -> 4.76:1 */
+}
+.focus-status {
+  color: #0e765d; /* was #109e82, 3.37:1 on #ebfcf7 -> 5.25:1 */
+}
+.tp-amber {
+  color: #b45309; /* was #d97706, ~3.0:1 on #fef3c7 -> ~4.7:1 */
+}
+.tp-emerald {
+  color: #047857; /* was #059669, ~3.3:1 on #d1fae5 -> ~4.9:1 */
+}
+
+/* ---------- 2. Last unfloored studio sliders ---------- */
+#dfPillar6SyllabusMount input[type="range"] {
+  min-height: 44px;
+}
+#dfNatureVolumeSlider {
+  min-height: 44px;
+}
+
+/* ---------- 3. 120Hz: no layout-property transitions remain ---------- */
+/* Snap at breakpoints instead of reflowing the whole page per frame. */
+.app-shell {
+  transition: none;
+}
+/* Bars are rebuilt by renderAnalytics on every render — the height
+   transition could never run; drop it and the permanent will-change. */
+.mbar-fill {
+  transition: none;
+  will-change: auto;
+  transform: none;
+}
+/* Progress fills: compositor transform instead of layout width.
+   Setters in quick_training.js now write scaleX(frac); RTL-safe origin. */
+.training-progress-bar span,
+.today-progress-track span {
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: inline-start;
+  transition: transform 0.2s ease;
+}
