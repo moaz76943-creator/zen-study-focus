@@ -95,34 +95,37 @@
     document.addEventListener('touchstart', unlock, { passive: true, capture: true });
     document.addEventListener('keydown', unlock, { passive: true, capture: true });
 
-    // Handle tab switch / visibility change: suspend on hidden.
-    // On visible, do NOT auto-resume — require explicit user gesture to prevent
-    // any audio auto-play on tab switch. The user must interact to resume.
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        // Tab switch: silence + DISARM + FULL STOP. No source may start
-        // (or resume) while hidden, and coming back visible must NOT
-        // auto-play — only the next real user gesture (unlock above)
-        // re-arms audio. Suspending alone was not enough: every voice and
-        // raw loop stayed wired to the master, so the first tap back on
-        // the tab resumed the context and all background loops burst back
-        // to life (perceived constant hiss behind the UI). Now hiding
-        // stops every voice/raw source (they must be explicitly replayed)
-        // and physically disconnects the master from the limiter chain,
-        // so even a stray resumeContext() while hidden is silent.
-        gestureReceived = false;
-        try { stopAllVoices(); } catch (_) {}
-        try {
-          if (masterGain && masterConnected) {
-            masterGain.disconnect();
-            masterConnected = false;
-          }
-        } catch (_) {}
-        if (sharedContext && sharedContext.state === 'running') {
-          sharedContext.suspend().catch(() => {});
+    // Handle tab switch / visibility change / page freeze: FULL STOP on
+    // background. No source may start (or resume) while backgrounded, and
+    // coming back visible must NOT auto-play — only the next real user
+    // gesture (unlock above) re-arms audio. Suspending alone was not enough:
+    // every voice and raw loop stayed wired to the master, so the first tap
+    // back on the tab resumed the context and all background loops burst
+    // back to life (perceived constant hiss behind the UI). Now hiding
+    // stops every voice/raw source (they must be explicitly replayed)
+    // and physically disconnects the master from the limiter chain, so even
+    // a stray resumeContext() while hidden is silent. pagehide/freeze fire
+    // on bfcache entry / OS freeze without document.hidden flipping first,
+    // so they get the same unconditional full-stop — otherwise voices
+    // would thaw back to life on restore (audio auto-play on tab switch).
+    const silenceForBackground = () => {
+      gestureReceived = false;
+      try { stopAllVoices(); } catch (_) {}
+      try {
+        if (masterGain && masterConnected) {
+          masterGain.disconnect();
+          masterConnected = false;
         }
+      } catch (_) {}
+      if (sharedContext && sharedContext.state === 'running') {
+        sharedContext.suspend().catch(() => {});
       }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) silenceForBackground();
     }, { passive: true });
+    document.addEventListener('pagehide', silenceForBackground, { passive: true });
+    document.addEventListener('freeze', silenceForBackground, { passive: true });
   }
 
   // ── Loop purification + raw-source tracking (permanent static kill) ──

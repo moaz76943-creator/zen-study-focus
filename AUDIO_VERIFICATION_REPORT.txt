@@ -126,3 +126,39 @@ audio_hiss_hardening, audio_hiss_resurrection_guard,
 nature_audio_guard, nature_sounds_sanctuary_30,
 binaural_nature_synthesizer, rich_audio_synthesizer_engine,
 studio_audio_purifier_engine.
+
+ADDENDUM 2026-12-11 #2 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Independent re-audit found residual vectors the 2026-12-10 pass could not see
+because it measured mono mixdowns and only the WebAudio path:
+(1) Shipped .ogg loop-boundary jumps per channel: campfire 0.01001 (6.0x mean
+    sample step), waterfall 0.01840 (5.4x), night 0.02045 absolute. Direct
+    HTMLAudio looping (ZenNatureAudio) applies no runtime purification, so
+    these clicked/thumped on every loop. ALL 9 .ogg files re-repaired at
+    native sample rate/channels: per-channel DC removal + truncated 250ms
+    tail-to-head smoothstep crossfade baked in, re-encoded libvorbis q5.
+    Post-encode per-channel measurement: DC <= 3.4e-05, peaks <= 0.85,
+    loop jump <= 3.1x mean step on every channel (worst: rain_window ch0
+    0.00406; campfire 0.00211/1.2x; waterfall 0.00461/1.4x; night
+    0.01138/0.6x). LICENSES.json sizes + provenance notes updated.
+(2) AudioCore only full-stopped on visibilitychange-hidden. pagehide
+    (bfcache entry) and freeze (OS freeze) can fire without
+    document.hidden flipping first, thawing voices back to life on
+    restore. silenceForBackground() now also binds pagehide + freeze
+    unconditionally: disarm + stopAllVoices + master disconnect + suspend.
+(3) SovereignMemoryDrainGuard.handleTrimMemory only SUSPENDED the shared
+    context, leaving voices wired to a connected, unmuted master - first
+    post-trim resume burst background loops back. Now prefers
+    AudioCore.stopAllVoices() (full stop + HTMLAudio pause, master stays
+    muted until next gesture), suspend only as fallback. handleResume
+    still never auto-resumes.
+Code audit (unchanged, still clean): exactly one AudioContext creation
+site; sole executable destination connect is AudioCore's analyser
+terminus; every start gated on gesture+visible (or Node test env);
+noise/binaural buffers RMS-calibrated, peak-limited, crossfaded;
+stopAllAudio drains voices + raw registry + HTMLAudio + all engines.
+Guarded permanently by test/audio_ogg_loop_seamless.test.js (new: all
+9 .ogg per-channel DC/peak/loop-jump) and extended
+test/audio_hiss_resurrection_guard.test.js groups 8-9 (pagehide/freeze
+full-stop with hidden=false).
+Verification: node tools/run_tests.mjs -> tests: 538 passed: 538
+failed: 0 known-failing: 0. node --check on modified JS PASS.

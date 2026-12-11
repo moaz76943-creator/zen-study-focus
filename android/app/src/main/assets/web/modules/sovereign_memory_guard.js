@@ -28,12 +28,26 @@
         }
       }
 
-      // 2. Suspend AudioContext to release DSP hardware channels
-      if (global.SovereignAudioSuite && typeof global.SovereignAudioSuite.ensureContext === 'function') {
-        var ctx = global.SovereignAudioSuite.ensureContext();
-        if (ctx && ctx.state === 'running' && typeof ctx.suspend === 'function') {
-          ctx.suspend().catch(function () {});
+      // 2. FULL STOP (not merely suspend) to release DSP hardware channels.
+      // Suspend alone left every voice wired to a connected, unmuted master:
+      // the first post-trim resume burst all background loops back to life
+      // (constant hiss, audio on tab switch). stopAllVoices also pauses
+      // registered HTMLAudio loops and leaves the master muted until the
+      // next explicit user gesture re-opens it via AudioCore.
+      var stoppedAll = false;
+      try {
+        if (global.AudioCore && typeof global.AudioCore.stopAllVoices === 'function') {
+          global.AudioCore.stopAllVoices();
+          stoppedAll = true;
         }
+      } catch (_) {}
+      if (!stoppedAll && global.SovereignAudioSuite && typeof global.SovereignAudioSuite.ensureContext === 'function') {
+        try {
+          var ctx = global.SovereignAudioSuite.ensureContext();
+          if (ctx && ctx.state === 'running' && typeof ctx.suspend === 'function') {
+            ctx.suspend().catch(function () {});
+          }
+        } catch (_) {}
       }
 
       // 3. Clear temporary analytics caches

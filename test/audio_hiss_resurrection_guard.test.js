@@ -138,4 +138,23 @@ AudioCore.stopAllVoices();
 assert.ok(voice2.source.__stopped >= 1, 'stopAllVoices must stop post-rearm voice');
 assert.strictEqual(AudioCore.getActiveVoices().length, 0);
 
+// 8. pagehide (bfcache entry) must FULL-STOP even when document.hidden has
+// not flipped yet — otherwise voices thaw back to life on restore.
+fire('pointerdown');
+const voice3 = AudioCore.createVoice(buf, true);
+assert.ok(voice3 && voice3.source.__started === 1, 'explicit play before pagehide must sound');
+assert.strictEqual(doc.hidden, false, 'pagehide case must run with hidden=false');
+fire('pagehide');
+assert.strictEqual(AudioCore.isGestureReceived(), false, 'pagehide must disarm gesture');
+assert.ok(voice3.source.__stopped >= 1, 'pagehide must STOP voices, not merely suspend');
+assert.strictEqual(AudioCore.getActiveVoices().length, 0, 'no voice may survive pagehide');
+
+// 9. freeze (OS page freeze) likewise full-stops after a fresh gesture.
+fire('pointerdown');
+const voice4 = AudioCore.createVoice(buf, true);
+assert.ok(voice4 && voice4.source.__started === 1, 'explicit play after pagehide re-arm must sound');
+fire('freeze');
+assert.strictEqual(AudioCore.isGestureReceived(), false, 'freeze must disarm gesture');
+assert.ok(voice4.source.__stopped >= 1, 'freeze must STOP voices');
+
 console.log('--- audio hiss resurrection guard PASSED ---');
