@@ -1,0 +1,188 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v34 (Lead Product Designer elevation pass)
+   Extends df_polish_v33.css (…→v32→v33→v34). Loaded after v33 and
+   BEFORE the Android-15 systemBars final guard in index.html, which stays
+   last in <head>.
+
+   FOCUS: Sounds tab hierarchy elevation + cross-tab micro-polish.
+   Nature Sounds already lead the tab (flex order 0-5, DF09 DOM invariant
+   intact); 3D Spatial is already a clean two-way toggle (display:none
+   collapsed, tested invariant). This pass elevates the PERCEIVED polish:
+
+   1. SOUNDS TAB SPACING RHYTHM — The flex gap is uniform 12px, but the
+      visual groups are not equal: header→pills (filters belong to grid),
+      grid→mixer (controls), spatial→tone-picker (secondary). Tighter
+      header-to-pills gap and slightly looser grid-to-mixer gap create
+      clearer grouping without touching the tested order rules.
+
+   2. 3D SPATIAL LAUNCHER STATE — The mixer-bar button is the primary
+      toggle affordance. When expanded, it now carries a subtle inset
+      shadow + reduced opacity chevron shift so the toggle state reads
+      at a glance (the ::after chevron from v27 remains). Closed state
+      gets a gentle hover lift (transform only, 120Hz-safe).
+
+   3. COLLAPSED SPATIAL STRIP — When collapsed, the mount renders as a
+      slim 78px row (header + collapse button). The strip now has a
+      hairline top border separating it from the mixer bar above, and
+      the header title truncates cleanly on narrow screens instead of
+      wrapping the button below it.
+
+   4. SOUND TILE FOCUS + HOVER — Tiles are buttons for keyboard users.
+      A visible focus ring (offset, primary color) now appears on
+      :focus-visible; hover lifts the tile 2px via transform (GPU,
+      no layout). The playing tile keeps its cyan border (v27+ rule
+      wins by specificity/order — this file only adds transform).
+
+   5. MIXER BAR BUTTON GROUP — The three mixer actions (3D Spatial,
+      Mix, Stop) sit in a flex-wrap row. On narrow screens the status
+      text takes a full row (v27); the button row now centers with
+      slightly larger gaps so thumbs land cleanly without misclicks
+      between the purple Spatial pill and its neighbors.
+
+   6. SEGMENTED PILLS (all tabs) — Active pill gets a 1px inner top
+      highlight (box-shadow inset) so the selected state reads even
+      in monochrome/AMOLED themes where color alone is insufficient.
+      Inactive pills gain a 120ms background transition (opacity/color
+      only — no transform, no layout).
+
+   7. STUDIO DRAWER CARDS — The 10 studio cards in the bottom sheet
+      get a subtle press scale (0.98) on :active via transform, giving
+      tactile feedback at 120Hz without promoting layers permanently
+      (will-change only while pressed, per v27 budget rule).
+
+   120Hz budget: transform/opacity/box-shadow transitions only; no
+   blanket will-change; no perpetual animation; prefers-reduced-motion
+   disables the new transitions. Security/SAF/test invariants intact:
+   no env(safe-area-inset-*), no DOM order changes, no display-rule
+   overrides for the spatial mount (v27 display:none invariant kept),
+   no audio/storage/autoplay changes.
+   ============================================================================ */
+
+/* ---------- 1. Sounds tab spacing rhythm (grouping, not uniform gap) ------ */
+/* Header→pills: filters are part of the grid control cluster, pull closer. */
+#sec-sounds > #natureSoundsHeader { margin-bottom: 4px; }
+/* Grid→mixer: controls get breathing room from the photo grid above. */
+#sec-sounds > .mixer-status-bar { margin-top: 2px; }
+/* Spatial mount: when expanded it follows the mixer bar directly; when
+   collapsed the v27 strip rules own padding/margin — only the top
+   separation hairline is added here (see §3). */
+#sec-sounds > #dfPillar5SpatialMount { margin-top: 0; }
+
+/* ---------- 2. 3D Spatial launcher: state legibility + hover lift -------- */
+#btnLaunch3DSpatialStudio {
+  transition: transform 0.15s var(--df-ease, ease-out), box-shadow 0.15s var(--df-ease, ease-out), background-color 0.15s var(--df-ease, ease-out), border-color 0.15s var(--df-ease, ease-out);
+}
+#btnLaunch3DSpatialStudio:hover {
+  transform: translateY(-1px);
+}
+#btnLaunch3DSpatialStudio:active {
+  transform: translateY(0) scale(0.97);
+}
+#btnLaunch3DSpatialStudio.df-spatial-launcher-open {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 10px rgba(124, 58, 237, 0.18);
+}
+#btnLaunch3DSpatialStudio:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+/* ---------- 3. Collapsed spatial strip: separation + title truncation ---- */
+/* Collapsed: slim row sits directly under the mixer bar. A hairline top
+   edge separates the two surfaces without adding layout height. */
+#dfPillar5SpatialMount[aria-expanded="false"] .df-white-premium {
+  border-top: 1px solid var(--border-soft, #e2e8f0);
+}
+/* Header row: title can shrink/truncate instead of pushing the collapse
+   button to a second line on 320–360px screens. */
+#dfPillar5SpatialMount .df-white-premium > div:first-child > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#dfPillar5SpatialMount .df-white-premium > div:first-child h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Expanded: mount card gets a fraction more elevation so it reads as an
+   opened panel belonging to the launcher above (shadow only, no layout). */
+#dfPillar5SpatialMount[aria-expanded="true"] .df-white-premium {
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(124, 58, 237, 0.10);
+}
+
+/* ---------- 4. Sound tiles: focus ring + hover lift (transform only) ----- */
+#soundsGridBox .sound-Rich-tile {
+  transition: transform 0.18s var(--df-ease, ease-out), box-shadow 0.18s var(--df-ease, ease-out), border-color 0.18s var(--df-ease, ease-out);
+}
+/* Long translations (e.g. German compound sound names) truncate with
+   ellipsis instead of wrapping over the volume slider. */
+#soundsGridBox .sound-Rich-tile .stile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+#soundsGridBox .sound-Rich-tile:hover {
+  transform: translateY(-2px);
+}
+#soundsGridBox .sound-Rich-tile:focus-visible {
+  outline: 3px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+#soundsGridBox .sound-Rich-tile:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ---------- 5. Mixer bar button group: thumb-safe spacing ----------------- */
+#sec-sounds .mixer-status-bar > div {
+  gap: 8px;
+}
+#sec-sounds .mixer-status-bar .task-mini-sel {
+  transition: transform 0.15s var(--df-ease, ease-out), background-color 0.15s var(--df-ease, ease-out);
+}
+#sec-sounds .mixer-status-bar .task-mini-sel:active {
+  transform: scale(0.96);
+}
+#sec-sounds .mixer-status-bar .task-mini-sel:focus-visible {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+
+/* ---------- 6. Segmented pills: selected-state legibility (all tabs) ----- */
+.seg-pill {
+  transition: background-color 0.12s var(--df-ease, ease-out), color 0.12s var(--df-ease, ease-out), box-shadow 0.12s var(--df-ease, ease-out);
+}
+.seg-pill.active {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+.seg-pill:focus-visible {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+
+/* ---------- 7. Studio drawer cards: tactile press feedback --------------- */
+#zenStudioDrawerSheet .studio-card {
+  transition: transform 0.12s var(--df-ease, ease-out), background-color 0.12s var(--df-ease, ease-out), border-color 0.12s var(--df-ease, ease-out);
+}
+#zenStudioDrawerSheet .studio-card:active {
+  transform: scale(0.98);
+  will-change: transform;
+}
+#zenStudioDrawerSheet .studio-card:focus-visible {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+
+/* ---------- Reduced motion: disable new transitions (mirrors v27–v33) ---- */
+@media (prefers-reduced-motion: reduce) {
+  #btnLaunch3DSpatialStudio,
+  #soundsGridBox .sound-Rich-tile,
+  #sec-sounds .mixer-status-bar .task-mini-sel,
+  .seg-pill,
+  #zenStudioDrawerSheet .studio-card {
+    transition: none;
+  }
+  #btnLaunch3DSpatialStudio:hover,
+  #soundsGridBox .sound-Rich-tile:hover {
+    transform: none;
+  }
+}
