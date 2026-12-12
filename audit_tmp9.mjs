@@ -1,0 +1,20 @@
+import { chromium } from 'playwright';
+const url='file://'+process.cwd()+'/android/app/src/main/assets/web/index.html';
+const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+const p=await b.newPage({viewport:{width:390,height:844}});
+await p.goto(url,{waitUntil:'load'}); await p.waitForTimeout(2000);
+const out=await p.evaluate(()=>{
+  const marks=[];
+  switchTab('sec-sounds',document.getElementById('navSounds'));
+  document.addEventListener('click',e=>marks.push('CAPTURE doc saw: '+(e.target.id||e.target.className||e.target.tagName)),true);
+  document.addEventListener('click',e=>marks.push('BUBBLE doc saw: '+(e.target.id||e.target.className||e.target.tagName)),false);
+  const btn=document.getElementById('btnLaunch3DSpatialStudio');
+  btn.click(); marks.push('1 spatial collapsed='+window.__dfSpatialCollapsed);
+  btn.click(); marks.push('2 spatial collapsed='+window.__dfSpatialCollapsed);
+  const pill=document.querySelector('.seg-pill[data-i18n="sndCatWater"]')||document.querySelectorAll('.seg-pill')[1];
+  pill.click(); marks.push('pill1 grid kids='+document.getElementById('soundsGridBox').children.length);
+  pill.click(); marks.push('pill2');
+  return marks;
+});
+console.log(out.join('\n'));
+await b.close();
