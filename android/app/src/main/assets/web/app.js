@@ -3657,7 +3657,7 @@ function applyLanguage(code) {
   if (document.body) {
     document.body.setAttribute('dir', resolvedDir);
     document.body.style.direction = resolvedDir;
-    document.body.style.textAlign = isRtl ? 'right' : 'left';
+    document.body.style.textAlign = 'start'; // logical: dir mirrors start/end; physical right/left breaks LTR islands in RTL pages
   }
   if (typeof window.dfApplyRtlA11yStyles === 'function') {
     window.dfApplyRtlA11yStyles();
@@ -21218,7 +21218,7 @@ window.df_i18n = (function() {
       if (prohibited[lang]) return false;
       currentLang = lang;
       if (typeof document !== 'undefined') {
-        document.documentElement.dir = (lang === 'ar' || lang === 'ur' || lang === 'fa' || lang === 'ps') ? 'rtl' : 'ltr';
+        document.documentElement.dir = ((typeof dfIsRtlLocale === 'function') ? dfIsRtlLocale(lang) : (lang === 'ar' || lang === 'ur' || lang === 'fa' || lang === 'ps')) ? 'rtl' : 'ltr';
         document.documentElement.lang = lang;
         window.df_i18n.translateAllDomElements();
       }
@@ -21354,7 +21354,7 @@ window.dfConfigureLayoutDirection = function(langCode) {
     if (document.body) {
       document.body.dir = isRtl ? 'rtl' : 'ltr';
       document.body.style.direction = isRtl ? 'rtl' : 'ltr';
-      document.body.style.textAlign = isRtl ? 'right' : 'left';
+      document.body.style.textAlign = 'start'; // logical alignment (see dfApplyLocaleUI)
     }
   }
   return { direction: isRtl ? 'rtl' : 'ltr', status: 'direction_applied' };
@@ -28127,7 +28127,7 @@ window.dfTranslateAllUI = function(targetLang) {
     const k = el.getAttribute("data-i18n-ph");
     if (dict[k]) el.setAttribute("placeholder", dict[k]);
   });
-  document.documentElement.dir = (dict.dir || (["ar", "ur", "fa", "ps"].includes(lang) ? "rtl" : "ltr"));
+  document.documentElement.dir = (dict.dir || (((typeof dfIsRtlLocale === "function") ? dfIsRtlLocale(lang) : ["ar", "ur", "fa", "ps"].includes(lang)) ? "rtl" : "ltr"));
   return { updatedLanguage: lang, appliedKeysCount: Object.keys(dict).length };
 };
 
@@ -31306,7 +31306,7 @@ window.dfDeepTranslateAll = function(targetLang) {
     const k = el.getAttribute("data-i18n-title");
     if (dict[k]) el.setAttribute("title", dict[k]);
   });
-  document.documentElement.dir = (dict.dir || (["ar", "ur", "fa", "ps"].includes(lang) ? "rtl" : "ltr"));
+  document.documentElement.dir = (dict.dir || (((typeof dfIsRtlLocale === "function") ? dfIsRtlLocale(lang) : ["ar", "ur", "fa", "ps"].includes(lang)) ? "rtl" : "ltr"));
   return { status: "DEEP_TRANSLATED", lang, keysCount: Object.keys(dict).length };
 };
 
@@ -38959,7 +38959,7 @@ window.dfUpdateLayoutDirection = function(localeCode) {
       document.body.dir = isRTL ? "rtl" : "ltr";
       document.body.setAttribute("dir", isRTL ? "rtl" : "ltr");
       document.body.style.direction = isRTL ? "rtl" : "ltr";
-      document.body.style.textAlign = isRTL ? "right" : "left";
+      document.body.style.textAlign = "start"; // logical alignment (see dfApplyLocaleUI)
     }
     
     // Isolate timer and digit elements to strictly LTR Western layout

@@ -93,9 +93,12 @@ test('fallback guard direction agrees with catalog for every locale and excludes
   }
 });
 
-test('app.js applies direction and per-direction text alignment for LTR and RTL', () => {
+test('app.js applies direction and logical text alignment for LTR and RTL', () => {
   assert.match(appSource, /root\.setAttribute\('dir',\s*resolvedDir\)/, 'html dir not applied');
   assert.match(appSource, /document\.body\.setAttribute\('dir',\s*resolvedDir\)/, 'body dir not applied');
-  assert.match(appSource, /document\.body\.style\.textAlign\s*=\s*isRtl\s*\?\s*'right'\s*:\s*'left'/, 'per-direction alignment missing');
+  // Alignment must stay logical: physical right/left on <body> overrides
+  // [dir=ltr] islands (digits/dates/code) inside RTL pages. dir mirrors start.
+  assert.match(appSource, /document\.body\.style\.textAlign\s*=\s*'start'/, 'logical body alignment (text-align:start) missing');
+  assert.doesNotMatch(appSource, /document\.body\.style\.textAlign\s*=\s*isRtl\s*\?\s*'right'/, 'physical body text-align must not return');
   assert.match(appSource, /const resolvedDir = isRtl \? 'rtl' : 'ltr';/, 'resolvedDir derivation missing');
 });
