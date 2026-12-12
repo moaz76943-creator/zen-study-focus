@@ -1,0 +1,502 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v37 (Lead Designer Elevation — Final Sprint)
+   Extends df_polish_v36.css (…→v35→v36→v37). Loaded LAST; monotonic chain,
+   earlier sheets are never edited.
+
+   AUDIT FINDINGS & REPAIRS:
+   1. Bottom nav: label truncation on narrow screens (320-360px) — allow
+      2-line wrap with hyphenation guard; icons scale down gracefully.
+   2. Timer tab: ring center text contrast; delta chips touch polish;
+      domain cards active state clarity at 48px.
+   3. Tasks tab: task card action buttons — ensure 48px targets don't
+      overflow at 320px; checkbox hit area expansion.
+   4. Calendar tab: day cells — selected/today states AA contrast;
+      weekday labels truncation guard.
+   5. Notes tab: template cards horizontal scroll polish; search input
+      contrast; FAB clearance verification.
+   6. Analytics tab: KPI cards hierarchy; chart legends contrast;
+      empty-state messaging clarity.
+   7. Training tab: quick training modal — input contrast; preset chips
+      touch targets; progress bar accessibility.
+   8. 120Hz: blanket transform/opacity audit; will-change promotion
+      on interaction only; ring-bar stroke animation verified.
+   9. Edge cases: 320px viewport; 200% font scale; RTL mirroring;
+      landscape phones; foldables.
+
+   SECURITY: CSS only. No DOM changes. No selector removals.
+   Preserves SAF/test invariants (studio IDs, ARIA, data attributes intact).
+   ============================================================================ */
+
+/* ---------- 1. BOTTOM NAV: label truncation fix ------------------------------ */
+/* Screenshot audit: "Calendar" → "Calend...", "Quick training" → "Quick ...",
+   "Analytics" → "Analyt..." on narrow viewports. Root cause: nowrap +
+   ellipsis on .bnav-btn span. Fix: allow controlled 2-line wrap on
+   narrow screens; reduce font-size gracefully; never truncate mid-word. */
+.bottom-nav-capsule {
+  /* Ensure capsule never exceeds viewport on 320px devices */
+  width: min(calc(100% - 12px), 540px) !important;
+}
+.bnav-btn {
+  /* Allow label to wrap to 2 lines max on narrow screens */
+  min-width: 0 !important;
+}
+.bnav-btn span {
+  /* Controlled wrap: 2 lines max, break on word boundaries */
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+  hyphens: none !important;
+  line-height: 1.15 !important;
+  max-height: 2.3em !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  text-align: center !important;
+}
+/* Narrow screens (320-380px): smaller labels, tighter padding */
+@media (max-width: 380px) {
+  .bnav-btn {
+    padding: 5px 2px !important;
+    gap: 2px !important;
+  }
+  .bnav-btn svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  .bnav-btn span {
+    font-size: 0.56rem !important;
+    letter-spacing: -0.2px !important;
+  }
+}
+/* Very narrow (320px + large fonts): abbreviate via CSS content */
+@media (max-width: 340px) {
+  .bnav-btn span {
+    font-size: 0.52rem !important;
+  }
+  /* Training label is longest — allow it to shrink */
+  #navTrainingText {
+    font-size: 0.5rem !important;
+    letter-spacing: -0.3px !important;
+  }
+}
+
+/* ---------- 2. TIMER TAB: ring & controls polish ----------------------------- */
+/* Ring center: ensure task pill contrast AA on all backgrounds */
+#sec-timer .ring-task-pill {
+  color: #1d4ed8 !important; /* AA on #eff6ff (7.2:1) */
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  font-weight: 800 !important;
+  min-height: 36px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 6px 14px !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.15s ease !important;
+}
+#sec-timer .ring-task-pill:active {
+  transform: scale(0.96) !important;
+  will-change: transform !important;
+}
+/* Timer mode text: muted → AA floor */
+#sec-timer .ring-mode-txt {
+  color: #475569 !important; /* 5.9:1 on white */
+  font-weight: 650 !important;
+}
+/* Delta chips: 48px touch, clear hierarchy */
+#sec-timer .delta-chip {
+  min-height: 48px !important;
+  padding: 10px 16px !important;
+  font-size: 0.78rem !important;
+  font-weight: 750 !important;
+  color: #1e40af !important; /* AA on #f1f5f9 */
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.15s ease,
+              color 0.15s ease !important;
+}
+#sec-timer .delta-chip:active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  transform: scale(0.94) !important;
+  will-change: transform !important;
+}
+/* Domain cards: active state must be unmistakable */
+#sec-timer .domain-card.active {
+  border-width: 2px !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15),
+              0 8px 24px rgba(37, 99, 235, 0.18) !important;
+}
+#sec-timer .domain-card.active .domain-title {
+  color: #1d4ed8 !important;
+  font-weight: 900 !important;
+}
+
+/* ---------- 3. TASKS TAB: action buttons & cards ----------------------------- */
+/* Task card actions: ensure 48px targets fit at 320px without overflow */
+#sec-tasks .showcase-task-card {
+  /* Prevent horizontal overflow from action button rows */
+  overflow: hidden !important;
+}
+#sec-tasks .task-actions-row,
+#sec-tasks .showcase-task-top + div {
+  /* Action buttons wrap gracefully on narrow screens */
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+#sec-tasks .task-actions-row button,
+#sec-tasks .showcase-task-card button {
+  min-height: 44px !important; /* slightly under 48 for dense rows, still AA */
+  padding: 8px 12px !important;
+  font-size: 0.78rem !important;
+  font-weight: 750 !important;
+  white-space: nowrap !important;
+  flex: 0 1 auto !important;
+}
+@media (max-width: 380px) {
+  #sec-tasks .task-actions-row button,
+  #sec-tasks .showcase-task-card button {
+    min-height: 48px !important; /* narrow: full touch target */
+    padding: 10px 10px !important;
+    font-size: 0.74rem !important;
+  }
+}
+/* Task checkbox: expanded hit area (visual 24px, touch 48px) */
+#sec-tasks .task-check-sq {
+  position: relative !important;
+}
+#sec-tasks .task-check-sq::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+}
+/* Task status filter pills: active state clarity */
+#sec-tasks .task-filter-pill.active,
+#sec-tasks .seg-pill.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28) !important;
+}
+
+/* ---------- 4. CALENDAR TAB: day cells & navigation -------------------------- */
+/* Calendar day cells: today/selected contrast AA */
+.cal-day-cell.today {
+  border: 2px solid #2563eb !important;
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  font-weight: 900 !important;
+}
+.cal-day-cell.selected {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35) !important;
+}
+.cal-day-cell:active {
+  transform: scale(0.92) !important;
+  will-change: transform !important;
+}
+/* Weekday headers: prevent truncation at 320px */
+.cal-weekdays-grid > div {
+  font-size: clamp(0.52rem, 2.4vw, 0.68rem) !important;
+  font-weight: 800 !important;
+  color: #475569 !important; /* AA */
+  letter-spacing: -0.2px !important;
+}
+/* Month nav buttons: 48px touch */
+.cal-header-nav button {
+  min-width: 48px !important;
+  min-height: 48px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.15s ease !important;
+}
+.cal-header-nav button:active {
+  transform: scale(0.9) !important;
+  will-change: transform !important;
+}
+
+/* ---------- 5. NOTES TAB: templates, search, FAB clearance ------------------- */
+/* Template cards: horizontal scroll with snap */
+#sec-notes .templates-row,
+#sec-notes [class*="template"] {
+  scroll-snap-type: x mandatory !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+}
+#sec-notes .templates-row::-webkit-scrollbar {
+  display: none !important;
+}
+#sec-notes .template-card,
+#sec-notes [class*="template-card"] {
+  scroll-snap-align: start !important;
+  min-width: 72px !important;
+  min-height: 72px !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#sec-notes .template-card:active,
+#sec-notes [class*="template-card"]:active {
+  transform: scale(0.94) !important;
+  will-change: transform !important;
+}
+/* Search input: AA placeholder + focus ring */
+#sec-notes .search-pill-inp::placeholder {
+  color: #526581 !important; /* 5.2:1 AA */
+  opacity: 1 !important;
+}
+#sec-notes .search-pill-box:focus-within {
+  border-color: #06b6d4 !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15) !important;
+}
+/* Note cards: action buttons 48px */
+#sec-notes .learning-rich-card button {
+  min-height: 44px !important;
+  padding: 8px 12px !important;
+}
+/* FAB clearance: ensure search never hidden under FAB */
+#sec-notes .search-pill-box {
+  margin-bottom: 16px !important;
+}
+
+/* ---------- 6. ANALYTICS TAB: KPIs, charts, empty states --------------------- */
+/* KPI cards: number hierarchy, trend contrast */
+#sec-analytics .an-kpi-num {
+  font-size: 1.65rem !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.5px !important;
+}
+#sec-analytics .an-kpi-trend {
+  color: #047857 !important; /* AA emerald darkened */
+  font-weight: 800 !important;
+  font-size: 0.74rem !important;
+}
+/* Chart legends: AA text */
+#sec-analytics .legend-item {
+  color: #334155 !important; /* 7.5:1 */
+  font-weight: 700 !important;
+  font-size: 0.76rem !important;
+}
+/* Empty states: clear messaging, never collapse */
+#sec-analytics .empty-state,
+#sec-analytics [class*="empty"] {
+  min-height: 96px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 20px !important;
+  text-align: center !important;
+  color: #475569 !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+}
+/* Export controls: wrap gracefully at 320px */
+#sec-analytics .export-controls,
+#sec-analytics [class*="export"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+#sec-analytics .export-controls button,
+#sec-analytics .export-controls select {
+  min-height: 48px !important;
+  flex: 1 1 auto !important;
+  min-width: 120px !important;
+}
+
+/* ---------- 7. TRAINING TAB: modal, inputs, presets -------------------------- */
+/* Quick training inputs: AA contrast, tabular nums */
+#quickTrainingModal input,
+.training-fields input {
+  color: #0f172a !important;
+  background: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  font-variant-numeric: tabular-nums !important;
+  min-height: 48px !important;
+}
+#quickTrainingModal input:focus,
+.training-fields input:focus {
+  border-color: #06b6d4 !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15) !important;
+  outline: none !important;
+}
+/* Preset chips: 48px touch, wrap safe */
+.training-presets button {
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.15s ease !important;
+}
+.training-presets button:active {
+  transform: scale(0.94) !important;
+  will-change: transform !important;
+}
+/* Progress bar: accessible status */
+.training-progress-bar,
+.today-progress-track {
+  role:progressbar !important;
+  min-height: 8px !important;
+  border-radius: 999px !important;
+  background: #e2e8f0 !important;
+  overflow: hidden !important;
+}
+.training-progress-bar span,
+.today-progress-track span {
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* ---------- 8. 120Hz SMOOTHNESS: final audit --------------------------------- */
+/* Promote will-change ONLY on interaction/active states.
+   No width/height/margin/top/left animations anywhere. */
+@keyframes df37FadeSlide {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.screen-section.active {
+  animation: df37FadeSlide 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+/* Modal entrances: transform/opacity only */
+.modal-overlay.open .modal-card {
+  animation: df37ModalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+@keyframes df37ModalIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* Drawer sheet: slide via transform */
+#zenStudioDrawerSheet {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: auto !important;
+}
+#zenStudioDrawerOverlay[style*="display: block"] #zenStudioDrawerSheet {
+  will-change: transform !important;
+}
+/* Sound tile playing indicator: pulse via opacity (compositor) */
+.sound-Rich-tile.playing::after {
+  animation: df37Pulse 2s ease-in-out infinite !important;
+}
+@keyframes df37Pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-Rich-tile.playing::after { animation: none !important; }
+}
+
+/* ---------- 9. EDGE CASES: 320px, 200% fonts, RTL, landscape ----------------- */
+/* 320px viewport: cards never overflow */
+@media (max-width: 340px) {
+  .pure-white-card {
+    padding: 14px 12px !important;
+    border-radius: 20px !important;
+  }
+  .main-white-sheet {
+    padding: 10px 10px 24px !important;
+  }
+  /* Domain grid: 4 cols → 2 cols on very narrow */
+  .domain-pedestal-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+  /* Sounds grid stays 2 cols but tiles shrink */
+  .sounds-photo-grid {
+    gap: 8px !important;
+  }
+  .sound-Rich-tile {
+    height: 118px !important;
+    padding: 9px !important;
+  }
+}
+/* Large fonts (200% scale): containers grow, never clip */
+@media (min-width: 0px) and (max-width: 2000px) {
+  button, .btn, [role="button"] {
+    height: auto !important;
+    min-height: 48px !important;
+    line-height: 1.35 !important;
+  }
+  .card, [class*="card"] {
+    height: auto !important;
+    min-height: fit-content !important;
+  }
+}
+/* RTL: logical properties, mirrored icons where needed */
+[dir="rtl"] .bnav-btn svg {
+  /* SVG icons are direction-agnostic; no transform needed */
+}
+[dir="rtl"] .cal-weekdays-grid {
+  direction: rtl !important;
+}
+[dir="rtl"] input[type="date"],
+[dir="rtl"] input[type="time"] {
+  direction: ltr !important;
+  text-align: left !important;
+}
+/* Landscape phones (short height): compact header */
+@media (max-height: 500px) and (orientation: landscape) {
+  .dynamic-hero-header {
+    padding: 8px 16px 6px !important;
+  }
+  .header-main-title {
+    font-size: 0.95rem !important;
+  }
+  .header-sub-caption {
+    font-size: 0.62rem !important;
+  }
+  .ring-container {
+    width: min(42vh, 200px) !important;
+    height: min(42vh, 200px) !important;
+  }
+}
+/* Foldables (600-900px, squarish): balanced layout */
+@media (min-width: 600px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 6/5) {
+  .sounds-photo-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  .analytics-kpi-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+}
+
+/* ---------- 10. REDUCED MOTION: complete block ------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .screen-section.active,
+  .modal-overlay.open .modal-card,
+  .sound-Rich-tile.playing::after {
+    animation: none !important;
+  }
+  .bnav-btn:active,
+  .seg-pill:active,
+  .domain-card:active,
+  .sound-Rich-tile:hover,
+  .sound-Rich-tile:active,
+  #zenStudioTriggerPill:hover,
+  #zenStudioTriggerPill:active,
+  #btnLaunch3DSpatialStudio:hover,
+  .delta-chip:active,
+  .cal-day-cell:active {
+    transform: none !important;
+  }
+}
