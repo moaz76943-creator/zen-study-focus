@@ -52,16 +52,35 @@ for (const lang of languages) {
   if (englishFallbacks.length > 0) { issues.push(`ENGLISH FALLBACKS in ${code}: ${englishFallbacks.length} e.g. ${englishFallbacks.slice(0,3).join(' | ')}`); totalEnglishFallbacks += englishFallbacks.length; }
   if (caseOnlyTweaks.length > 0) { issues.push(`CASE-ONLY TWEAKS in ${code}: ${caseOnlyTweaks.length} e.g. ${caseOnlyTweaks.slice(0,3).join(' | ')}`); totalEnglishFallbacks += caseOnlyTweaks.length; }
   
-  // Duplicate labels: value contains "English • English" pattern
+  // Duplicate labels in pack values: "X • X". Only spaced separators count:
+  // hyphenated/reduplicated words are grammatical ("araw-araw" = daily in
+  // Filipino, "kwafi-kwafi" = duplicates in Hausa), never label joins.
   const duplicateLabels = [];
   for (const [k, v] of Object.entries(t)) {
-    if (typeof v === 'string' && /English\s*[•\-]\s*English/.test(v)) duplicateLabels.push(k);
+    if (typeof v !== 'string' || !/[•·]|\s[-–—]\s/.test(v)) continue;
+    const parts = v.split(/\s*[•·]\s*|\s+[-–—]\s+/).map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 1 && parts.every((p) => p.toLowerCase() === parts[0].toLowerCase()) && /[A-Za-z]{3}/.test(parts[0])) duplicateLabels.push(k);
   }
   if (duplicateLabels.length > 0) { issues.push(`DUPLICATE LABELS in ${code}: ${duplicateLabels.length}`); totalDuplicateLabels += duplicateLabels.length; }
   
   // RTL check: a language being RTL is the correct state, not an issue. Emit an
   // informational note (printed, not counted as an issue) for the four RTL locales.
   if (lang.dir === 'rtl') console.log(`[INFO] ${code} is RTL — verified (registry/catalog/guard) ✓`);
+}
+
+// Registry-level duplicate labels: languages whose enName equals nativeName
+// (e.g. English, Filipino) render as "English • English" unless every label
+// site dedupes. Those languages are legitimate; the dedupe code is not optional.
+const dupNameLangs = languages.filter((l) => String(l.enName).trim().toLowerCase() === String(l.nativeName).trim().toLowerCase());
+console.log(`[INFO] identical enName/nativeName languages (dedupe required): ${dupNameLangs.map((l) => l.code).join(', ')}`);
+const appJs = fs.readFileSync(path.join(repo, 'android/app/src/main/assets/web/app.js'), 'utf8');
+if (!appJs.includes('labelEn.toLowerCase() === labelNative.toLowerCase() ? labelEn')) {
+  issues.push('DUPLICATE LABEL RISK: app.js header label no longer dedupes identical enName/nativeName');
+  totalDuplicateLabels += dupNameLangs.length;
+}
+if (!appJs.includes("String(l.enName).trim().toLowerCase() === String(l.nativeName).trim().toLowerCase()")) {
+  issues.push('DUPLICATE LABEL RISK: app.js language picker no longer hides duplicated native-name line');
+  totalDuplicateLabels += dupNameLangs.length;
 }
 
 console.log(`Total languages: ${languages.length}`);
