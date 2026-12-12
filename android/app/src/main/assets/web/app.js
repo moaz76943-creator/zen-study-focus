@@ -4114,22 +4114,32 @@ function playRichCompletionChime(titleText, skipNative = false) {
     try { window.ZenNative.triggerCompletionSound(titleText || "Session Completed!"); } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
   }
   try {
-    const ctx = ensureProceduralAudioContext();
-    // Zero-autoplay: timer completion is user-initiated, gesture should be received
-    if (ctx.state === 'suspended' && audioContextUserGestureReceived && typeof ctx.resume === 'function') {
-      ctx.resume();
+    // Use AudioCore for zero-static, gesture-gated playback
+    if (!window.AudioCore || !window.AudioCore.isGestureReceived || !window.AudioCore.isGestureReceived()) {
+      return;
     }
-    [528, 660, 792].forEach((freq, idx) => {
-      const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} }), gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.35);
-      gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.35);
-      gain.gain.exponentialRampToValueAtTime(0.65, ctx.currentTime + idx * 0.35 + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.35 + 1.6);
-      osc.connect(gain); { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null); if (dest) gain.connect(dest); }
-      osc.start(ctx.currentTime + idx * 0.35);
-      osc.stop(ctx.currentTime + idx * 0.35 + 1.6);
-    });
+    const ctx = window.AudioCore.getContext();
+    if (!ctx) return;
+
+    // Pre-rendered 528Hz → 264Hz exponential sweep tone buffer (3.2s)
+    // Uses AudioCore's createSeamlessBuffer for zero-click, DC-free output
+    const buffer = window.AudioCore.createSeamlessBuffer(ctx, 3.2, (channelData, sampleRate, totalSec) => {
+      const data = channelData[0];
+      const bufferSize = Math.floor(sampleRate * totalSec);
+      const TWO_PI = Math.PI * 2;
+      for (let i = 0; i < bufferSize; i++) {
+        const t = i / sampleRate;
+        // Exponential frequency sweep: 528Hz → 264Hz over 3.2s
+        const freq = 528 * Math.exp(Math.log(264 / 528) * (t / 3.2));
+        data[i] = Math.sin(TWO_PI * freq * t) * 0.35;
+      }
+    }, 1, { crossfade: false });
+
+    const voice = window.AudioCore.createVoice(buffer, false);
+    if (!voice) return;
+
+    // Auto-stop after decay (3.2s buffer + small margin)
+    voice.source.stop(ctx.currentTime + 3.3);
   } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
   if (navigator.vibrate) try { ((navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) ? navigator.vibrate([300, 150, 300, 150, 500]) : false); } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
 }
@@ -4974,7 +4984,7 @@ function toggleTimerPlay() {
     try {
       const ctx = ensureProceduralAudioContext();
       // Zero-autoplay: timer start is user-initiated, gesture should be received
-      if (ctx.state === 'suspended' && audioContextUserGestureReceived && typeof ctx.resume === 'function') {
+      if (ctx.state === 'suspended' && window.__dfAudioGestureReceived() && typeof ctx.resume === 'function') {
         ctx.resume();
       }
     } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
@@ -5468,21 +5478,13 @@ const proceduralBufferCache = Object.create(null);
 
 // AudioContext user gesture gate — prevents auto-play on startup/tab switch
 // Delegates to AudioCore for unified context management (AudioCore.bindGesture() is called at module load)
-let audioContextUserGestureReceived = false;
-if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-  const dfSyncAudioGesture = () => { audioContextUserGestureReceived = true; };
-  document.addEventListener('pointerdown', dfSyncAudioGesture, { passive: true, capture: true });
-  document.addEventListener('touchstart', dfSyncAudioGesture, { passive: true, capture: true });
-  document.addEventListener('keydown', dfSyncAudioGesture, { passive: true, capture: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) audioContextUserGestureReceived = false; }, { passive: true });
-}
-// audioContextCreationAllowed removed — fallback path eliminated, AudioCore is single source of truth
+// REMOVED: local audioContextUserGestureReceived flag — AudioCore.isGestureReceived() is single source of truth
 
 // Read-only accessor so boot-time diagnostics (stressTestWebAudioEngine) can
 // prove no gesture happened yet and stay on the deterministic mock context.
 // Delegates to AudioCore.isGestureReceived() for single source of truth.
 window.__dfAudioGestureReceived = function () {
-  return window.AudioCore ? window.AudioCore.isGestureReceived() : audioContextUserGestureReceived;
+  return window.AudioCore ? window.AudioCore.isGestureReceived() : false;
 };
 
 // Global instant-mute kill switch used by visibilitychange/pagehide handlers and
@@ -5548,26 +5550,32 @@ function generateBinauralBuffer(ctx, presetKey) {
   const cacheKey = `binaural_${presetKey}_${ctx.sampleRate}_${preset.durationSec}`;
   if (binauralBufferCache[cacheKey]) return binauralBufferCache[cacheKey];
 
-  const buffer = createSeamlessBuffer(ctx, preset.durationSec, (channelData, sampleRate, totalSec) => {
-    const left = channelData[0];
-    const right = channelData[1];
-    const bufferSize = Math.floor(sampleRate * totalSec);
-    const TWO_PI = Math.PI * 2;
-    const amp = 0.18; // Well under -6dB limiter ceiling
+  // Delegate to AudioCore for zero-static periodic buffer creation
+  // Binaural beats use crossfade for incommensurate frequencies (left/right not exact integer cycles)
+  if (window.AudioCore && window.AudioCore.createPeriodicBuffer) {
+    const buffer = window.AudioCore.createPeriodicBuffer(ctx, preset.durationSec, (channelData, sampleRate, totalSec) => {
+      const left = channelData[0];
+      const right = channelData[1];
+      const bufferSize = Math.floor(sampleRate * totalSec);
+      const TWO_PI = Math.PI * 2;
+      const amp = 0.18; // Well under -6dB limiter ceiling
 
-    for (let i = 0; i < bufferSize; i++) {
-      const t = i / sampleRate;
-      left[i] = Math.sin(TWO_PI * preset.leftHz * t) * amp;
-      right[i] = Math.sin(TWO_PI * preset.rightHz * t) * amp;
-    }
-    // DC-removal, peak-normalization, and hard clamp now handled by
-    // createSeamlessBuffer for all channels.
-  }, 2);
+      for (let i = 0; i < bufferSize; i++) {
+        const t = i / sampleRate;
+        left[i] = Math.sin(TWO_PI * preset.leftHz * t) * amp;
+        right[i] = Math.sin(TWO_PI * preset.rightHz * t) * amp;
+      }
+      // DC-removal, peak-normalization, and hard clamp handled by createPeriodicBuffer
+    }, 2, { crossfade: true });
 
-  binauralBufferCache[cacheKey] = buffer;
-  return buffer;
+    binauralBufferCache[cacheKey] = buffer;
+    return buffer;
+  }
+  return null;
 }
 
+// createBinauralSource — delegates to AudioCore for zero-static voice management
+// Returns a voice object compatible with legacy call sites (has source, gain, dcBlock, stop)
 function createBinauralSource(ctx, presetKey, gainValue = 0.15) {
   const buffer = generateBinauralBuffer(ctx, presetKey);
   if (!buffer) return null;
@@ -5579,41 +5587,20 @@ function createBinauralSource(ctx, presetKey, gainValue = 0.15) {
     if (voice) {
       // AudioCore tracks this voice internally — no need to add to activeNoiseSources
       voice.__dfAutoStarted = true; // createVoice already started it; callers must not re-start
-      return voice;
+      // Return compatible object for legacy code
+      return {
+        source: voice.source,
+        gain: voice.gain,
+        dcBlock: voice.dcBlock || null,
+        presetKey: presetKey,
+        __dfAutoStarted: true,
+        stop: function() { voice.stop(); }
+      };
     }
   }
-  // Fallback (legacy path)
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  const gain = ctx.createGain();
-  const targetGain = Math.max(0.0001, (window.AudioCore ? window.AudioCore.VOICE_PEAK_CEILING : 0.25) * gainValue);
-  gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.03);
-  // DC-blocking high-pass filter (40 Hz, Q=1.0 — matches AudioCore master chain for steeper rolloff)
-  const dcBlock = ctx.createBiquadFilter();
-  dcBlock.type = 'highpass';
-  dcBlock.frequency.setValueAtTime(40, ctx.currentTime);
-  dcBlock.Q.setValueAtTime(1.0, ctx.currentTime);
-  source.connect(dcBlock);
-  dcBlock.connect(gain);
-  // Route the fallback voice through the protected master chain (limiter + DC
-  // block). Never connect directly to ctx.destination — that bypasses the
-  // limiter/DC-block and is a known source of constant static/hiss. Without a
-  // destination the fallback was previously silent (unreliable nature sounds).
-  const binauralDest = (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function')
-      ? window.getSafeAudioDestination(ctx)
-      : (ctx._masterGain || null);
-  if (binauralDest) gain.connect(binauralDest); // fail silent: never ctx.destination bypass
-  const binauralSource = { source, gain, dcBlock, presetKey };
-  activeNoiseSources.add(binauralSource);
-  const originalStop = source.stop.bind(source);
-  source.stop = function(...args) {
-    activeNoiseSources.delete(binauralSource);
-    return originalStop(...args);
-  };
-  return binauralSource;
+  return null;
 }
+
 const SEAMLESS_XFADE_MS = 100;
 
 // Delegates to AudioCore for zero-static seamless buffer creation
@@ -6130,7 +6117,7 @@ function toggleSoundTile(id) {
       window.dfMasterAudioUnmute();
     }
   } catch (_) {}
-  if (ctx.state === 'suspended' && !document.hidden && audioContextUserGestureReceived) ctx.resume();
+  if (ctx.state === 'suspended' && !document.hidden && window.__dfAudioGestureReceived()) ctx.resume();
   
   return getOggBuffer(s.src).then(buffer => {
     if (soundGeneration[id] !== token) return; // Stale request
@@ -14373,7 +14360,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       if (!ctx) return { active: false, reason: "no_audio_context" };
       
       // Zero-autoplay: only proceed if user gesture received
-      if (ctx.state === "suspended" && !audioContextUserGestureReceived) {
+      if (ctx.state === "suspended" && !window.__dfAudioGestureReceived()) {
         return { active: false, reason: "gesture_required" };
       }
       if (ctx.state === "suspended" && typeof ctx.resume === "function") {
@@ -14390,23 +14377,23 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       }
 
       // Use pre-rendered binaural buffer (zero-static, zero-click, seamless loop)
-      _binauralSource = createBinauralSource(ctx, presetKey, 0.15);
-      if (!_binauralSource) {
+      const buffer = generateBinauralBuffer(ctx, presetKey);
+      if (!buffer) {
         return { active: false, reason: "buffer_generation_failed" };
+      }
+      // Use AudioCore.createVoice for consistent gain staging, DC blocking, master connection, instant stop
+      const targetGain = Math.max(0.0001, (window.AudioCore ? window.AudioCore.VOICE_PEAK_CEILING : 0.25) * 0.15);
+      _binauralSource = window.AudioCore.createVoice(buffer, true, targetGain);
+      if (!_binauralSource) {
+        return { active: false, reason: "voice_creation_failed" };
       }
 
       _binauralCtx = ctx;
 
-      // Route through the shared ear-safety master chain (never raw destination)
-      // createBinauralSource already connects to activeNoiseSources set for instant stop
-      var gammaDest = (typeof window.getSafeAudioDestination === "function")
-        ? window.getSafeAudioDestination(ctx)
-        : (ctx._masterGain || null);
-      if (!gammaDest) return { active: false, reason: "no_master_output" }; // fail silent: never ctx.destination bypass
-      _binauralSource.gain.disconnect();
-      _binauralSource.gain.connect(gammaDest);
+      // createVoice already connects to master chain via getMasterOutput()
+      // No need to reconnect to getSafeAudioDestination
 
-      if (!_binauralSource.__dfAutoStarted) _binauralSource.source.start();
+      // Voice already started by createVoice — no re-start needed
 
       try {
         localStorage.setItem("df_binaural_gamma_active_v1", "true");
@@ -20676,18 +20663,21 @@ window.dfSynthesizeHarmonic432TuningAcoustics = function(audioCtx, options) {
     start: function() {
       if (!audioCtx || isRunning) return false;
       try {
-        binauralSource = createBinauralSource(audioCtx, 'harmonic_432_8hz', volume);
+        // Use AudioCore for zero-static, gesture-gated playback
+        if (!window.AudioCore || !window.AudioCore.isGestureReceived || !window.AudioCore.isGestureReceived()) {
+          return false;
+        }
+        const buffer = generateBinauralBuffer(audioCtx, 'harmonic_432_8hz');
+        if (!buffer) return false;
+        const targetGain = Math.max(0.0001, window.AudioCore.VOICE_PEAK_CEILING * volume);
+        binauralSource = window.AudioCore.createVoice(buffer, true, targetGain);
         if (!binauralSource) return false;
-        // Wire through the engine's gain stage (fade-in, volume clamp, 15Hz DC
-        // block) into the shared kill-switch bus. Connecting the raw source here
-        // bypassed all three: full-amplitude onset pop, dead volume, click on stop.
-        // NEVER fall back to ctx.destination — that bypasses the master limiter/DC-block
-        // chain and produces constant static/hiss. If getSafeAudioDestination fails,
-        // use the fallback context's _masterGain (built by buildMasterChainFallback).
-        const safeDest = (typeof window.getSafeAudioDestination === "function" && window.getSafeAudioDestination(audioCtx)) || audioCtx._masterGain || null;
-        if (!safeDest) return false; // fail silent: never ctx.destination bypass
-        binauralSource.gain.connect(safeDest);
-        if (!binauralSource.__dfAutoStarted) binauralSource.source.start(); // createVoice already started it
+        // createVoice already connects to master chain via getMasterOutput()
+        // Voice already started by createVoice — __dfAutoStarted flag respected
+        if (!binauralSource.__dfAutoStarted) {
+          // Fallback: if voice wasn't auto-started, start it now
+          binauralSource.source.start();
+        }
         isRunning = true;
         return true;
       } catch (e) {
@@ -20782,15 +20772,17 @@ window.dfSynthesizeGamma40HzBlitzEntrainment = function(audioCtx, options) {
     start: function() {
       if (!audioCtx || isRunning) return false;
       try {
-        binauralSource = createBinauralSource(audioCtx, 'gamma_40hz', volume);
+        // Use AudioCore for zero-static, gesture-gated playback
+        if (!window.AudioCore || !window.AudioCore.isGestureReceived || !window.AudioCore.isGestureReceived()) {
+          return false;
+        }
+        const buffer = generateBinauralBuffer(audioCtx, 'gamma_40hz');
+        if (!buffer) return false;
+        const targetGain = Math.max(0.0001, window.AudioCore.VOICE_PEAK_CEILING * volume);
+        binauralSource = window.AudioCore.createVoice(buffer, true, targetGain);
         if (!binauralSource) return false;
-        // Same wired-gain fix as M474 above: route through the fade/volume/DC
-        // block stage, never straight from the source to the destination.
-        // NEVER fall back to ctx.destination — bypasses master limiter/DC-block chain.
-        const safeDest2 = (typeof window.getSafeAudioDestination === "function" && window.getSafeAudioDestination(audioCtx)) || audioCtx._masterGain || null;
-        if (!safeDest2) return false; // fail silent: never ctx.destination bypass
-        binauralSource.gain.connect(safeDest2);
-        if (!binauralSource.__dfAutoStarted) binauralSource.source.start(); // createVoice already started it
+        // createVoice already connects to master chain via getMasterOutput()
+        // Voice already started by createVoice
         isRunning = true;
         return true;
       } catch (e) {
@@ -27033,7 +27025,7 @@ window.dfEnsureAudioContextActive = function(ctx) {
   if (typeof document !== "undefined" && document.hidden) {
     return Promise.resolve({ status: "BLOCKED_DOCUMENT_HIDDEN", active: false });
   }
-  if (ctx && ctx.state === "suspended" && audioContextUserGestureReceived) {
+  if (ctx && ctx.state === "suspended" && window.__dfAudioGestureReceived()) {
     return ctx.resume().then(() => ({ status: "RESUMED", active: true }));
   }
   return Promise.resolve({ status: "ALREADY_ACTIVE", active: true });
@@ -27749,7 +27741,7 @@ window.dfProtectAudioContextResume = function(ctx) {
   if (typeof document !== "undefined" && document.hidden) {
     return { state: (ctx && ctx.state) || "uninitialized", blocked: "DOCUMENT_HIDDEN" };
   }
-  if (ctx && ctx.state === "suspended" && audioContextUserGestureReceived) {
+  if (ctx && ctx.state === "suspended" && window.__dfAudioGestureReceived()) {
     ctx.resume().catch(() => {});
   }
   return { state: (ctx && ctx.state) || "uninitialized" };
@@ -42373,7 +42365,7 @@ window.dfHandleBluetoothCodecSwitch = async function() {
   
   if (ctx.state === "interrupted" || ctx.state === "suspended") {
     try {
-      if (audioContextUserGestureReceived) {
+      if (window.__dfAudioGestureReceived()) {
         await ctx.resume();
         console.log("[BLUETOOTH AUDIO] Context resumed after wireless handshake.");
       }
@@ -62746,7 +62738,7 @@ function() {
     if (!ctx) return null;
     
     // Zero-autoplay: only resume after explicit user gesture
-    if (ctx.state === 'suspended' && audioContextUserGestureReceived && typeof ctx.resume === 'function') {
+    if (ctx.state === 'suspended' && window.__dfAudioGestureReceived() && typeof ctx.resume === 'function') {
       ctx.resume();
     }
     
@@ -62777,10 +62769,18 @@ function() {
     if (masterSpatialGain) return; // Already initialized
 
     // Spatial audio routes directly through AudioCore's master chain:
-    // source → panner → AudioCore masterGain → (limiter → DC block → analyser → destination)
-    // No duplicate limiter/gain staging — AudioCore is the single source of truth.
+    // source → panner → EQ → spatialDCBlock → masterSpatialGain → AudioCore masterGain
+    // (limiter → DC block → analyser → destination)
+    // Single DC block at chain input prevents DC offset from any source.
     masterSpatialGain = spatialAudioCtx.createGain();
     masterSpatialGain.gain.setValueAtTime(1.0, spatialAudioCtx.currentTime);
+
+    // Master DC block for spatial chain: 20Hz 2nd-order Butterworth (matches AudioCore)
+    // Removes DC/subsonic from all spatial sources before they hit the master chain.
+    const spatialDCBlock = spatialAudioCtx.createBiquadFilter();
+    spatialDCBlock.type = 'highpass';
+    spatialDCBlock.frequency.setValueAtTime(20, spatialAudioCtx.currentTime);
+    spatialDCBlock.Q.setValueAtTime(0.7071, spatialAudioCtx.currentTime);
 
     // Analyser for spatial visualization (optional, non-audio-path)
     spatialAnalyserNode = spatialAudioCtx.createAnalyser();
@@ -62788,13 +62788,13 @@ function() {
     spatialAnalyserNode.smoothingTimeConstant = 0.8;
 
     // Connect spatial master gain to AudioCore's master output (masterGain)
-    // This routes through AudioCore's limiter (-6dB), DC block (40Hz), and analyser.
+    // This routes through AudioCore's limiter (-6dB), DC block (20Hz), and analyser.
     const spatialDest = (typeof window.getSafeAudioDestination === "function")
       ? window.getSafeAudioDestination(spatialAudioCtx) : (spatialAudioCtx._masterGain || null);
     if (spatialDest) { try { masterSpatialGain.connect(spatialDest); } catch (_) {} } // fail silent: never destination bypass
 
     // 10-Band Parametric EQ Chain (inserted between sources and masterSpatialGain)
-    // Sources will connect to EQ input; EQ output connects to masterSpatialGain
+    // Sources will connect to EQ input; EQ output connects to spatialDCBlock → masterSpatialGain
     parametricEqBands = [];
     EQ_FREQUENCIES.forEach(function(freq, idx) {
       const filter = spatialAudioCtx.createBiquadFilter();
@@ -62815,11 +62815,13 @@ function() {
     for (let i = 0; i < parametricEqBands.length - 1; i++) {
       parametricEqBands[i].connect(parametricEqBands[i + 1]);
     }
-    // Last EQ band connects to masterSpatialGain
+    // Last EQ band connects to spatialDCBlock → masterSpatialGain
     if (parametricEqBands.length) {
-      parametricEqBands[parametricEqBands.length - 1].connect(masterSpatialGain);
+      parametricEqBands[parametricEqBands.length - 1].connect(spatialDCBlock);
+      spatialDCBlock.connect(masterSpatialGain);
     } else {
-      // No EQ — direct connection already established above
+      // No EQ — direct connection through DC block
+      spatialDCBlock.connect(masterSpatialGain);
     }
 
     // Initialize 3D Listener Orientation (Center: x=0, y=0, z=0 looking forward down -Z)
@@ -63825,7 +63827,7 @@ function() {
     if (spatialAudioCtx) {
       if (m && spatialAudioCtx.state === 'running') {
         spatialAudioCtx.suspend();
-      } else if (!m && spatialAudioCtx.state === 'suspended' && audioContextUserGestureReceived) {
+      } else if (!m && spatialAudioCtx.state === 'suspended' && window.__dfAudioGestureReceived()) {
         spatialAudioCtx.resume();
       }
     }
@@ -82946,27 +82948,14 @@ window.SovereignBinauralAlpha = (function() {
         if (!ctx) return;
 
         try {
-            // Use AudioCore's pre-rendered binaural buffer + voice management
-            // This routes through AudioCore's master chain: limiter → DC block → analyser → destination
-            if (window.AudioCore && window.AudioCore.createVoice && window.createBinauralSource) {
-                alphaVoice = window.createBinauralSource(ctx, 'alpha_10hz', 0.15);
+            // Use AudioCore for zero-static, gesture-gated playback
+            if (!window.AudioCore || !window.AudioCore.isGestureReceived || !window.AudioCore.isGestureReceived()) {
+                return;
             }
-            if (!alphaVoice) {
-                // Fallback: generate buffer directly if createBinauralSource not available
-                if (window.generateBinauralBuffer) {
-                    const buffer = window.generateBinauralBuffer(ctx, 'alpha_10hz');
-                    if (buffer && window.AudioCore.createVoice) {
-                        alphaVoice = window.AudioCore.createVoice(buffer, true);
-                        if (alphaVoice) {
-                            const targetGain = 0.15 * (window.AudioCore.LIMITER_LINEAR || 0.5);
-                            const now = ctx.currentTime;
-                            alphaVoice.gain.gain.cancelScheduledValues(now);
-                            alphaVoice.gain.gain.setValueAtTime(0.0001, now);
-                            alphaVoice.gain.gain.linearRampToValueAtTime(targetGain, now + 0.03);
-                        }
-                    }
-                }
-            }
+            const buffer = generateBinauralBuffer(ctx, 'alpha_10hz');
+            if (!buffer) return;
+            const targetGain = 0.15 * (window.AudioCore.VOICE_PEAK_CEILING || 0.25);
+            alphaVoice = window.AudioCore.createVoice(buffer, true, targetGain);
             if (!alphaVoice) return;
 
             isPlaying = true;
@@ -83794,7 +83783,7 @@ window.SovereignAudioGuardian = (function() {
         // resume here would count as unsolicited audio on tab switch. And
         // never resume into a hidden tab, whatever the trigger.
         if (typeof document !== "undefined" && document.hidden) return false;
-        try { if (typeof audioContextUserGestureReceived === "undefined" || !audioContextUserGestureReceived) return false; } catch (_) { return false; }
+        try { if (!window.__dfAudioGestureReceived()) return false; } catch (_) { return false; }
         const ctx = guardianCtx();
         if (!ctx) return false;
 
