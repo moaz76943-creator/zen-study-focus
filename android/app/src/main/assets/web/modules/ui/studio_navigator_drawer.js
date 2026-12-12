@@ -592,6 +592,8 @@
             // Reduced from 220px to 140px to prevent forced overlap on narrow screens.
             pill.style.minWidth = "min(140px, calc(100vw - 102px))";
             pill.style.minHeight = "48px";
+            pill.style.maxHeight = "56px";
+            pill.style.height = "auto";
             pill.style.background = "rgba(17, 24, 39, 0.97)";
             pill.style.backdropFilter = "blur(12px)";
             pill.style.border = "2px solid #22c55e";
@@ -613,6 +615,7 @@
             pill.style.webkitTapHighlightColor = "transparent";
             pill.style.gap = "8px";
             pill.style.boxShadow = "0 8px 24px rgba(0, 0, 0, 0.6)";
+            pill.style.boxSizing = "border-box";
 
             pill.innerHTML = '<span id="zenStudioTriggerLabel" style="min-width: 0;">' + ((document.documentElement.lang || "").toLowerCase().indexOf("ar") === 0 ? "\u2728 \u0627\u0644\u0627\u0633\u062A\u0648\u062F\u064A\u0648\u0647\u0627\u062A" : "\u2728 Studios") + '</span> <span style="opacity: 0.5; font-size: 0.75rem; min-width: 0; flex-shrink: 0;">(10)</span>';
 
