@@ -162,3 +162,43 @@ test/audio_hiss_resurrection_guard.test.js groups 8-9 (pagehide/freeze
 full-stop with hidden=false).
 Verification: node tools/run_tests.mjs -> tests: 538 passed: 538
 failed: 0 known-failing: 0. node --check on modified JS PASS.
+
+ADDENDUM 2026-12-12 (independent re-audit, LEAD AUDIO ENGINEER pass):
+No production code changes were required this pass; the 2026-12-11
+hardening held under a fresh, empirical audit (as opposed to the
+pattern-match suites). Method and findings:
+- Empirical DSP measurement: the REAL AudioCore generators were executed
+  in Node against a Float32Array-backed fake AudioContext and measured
+  per channel (DC mean, peak, loop-wrap jump vs mean step). Production
+  paths all clean: white/pink/brown noise (crossfade path) DC~1e-9,
+  jumps <=1.3x step; all six binaural presets (40Hz gamma, 10Hz alpha,
+  6Hz theta, 15Hz beta, 2.5Hz delta, 432/440 harmonic) plus app.js
+  playBinaural variants (216+6/10/18/40/7.5 Hz, 10s) seamless (integer
+  cycles; jumps == ordinary adjacent steps, 1.6x).
+- The two apparent createSeamlessOggBuffer "failures" (flowing_water
+  ch0 0.075 = 5.6x, forest_birds 0.084 = 6.5x) were proven FALSE
+  POSITIVES: the processed wrap step equals a natural adjacent-sample
+  step at the identical position in the raw file (both far inside the
+  raw files' own max natural steps 0.286 / 0.187). The 100ms truncated
+  crossfade introduces no discontinuity; the shipped .ogg files
+  themselves remain per-channel clean (DC <=3.5e-5, raw loop jumps
+  <=3.0x mean step, rain_window worst at absolute 0.0041).
+- No-crossfade noise buffers DO click (brown up to 0.11 jump) but are
+  unreachable in production: every noise creation site passes
+  crossfade:true, and the legacy raw generateNoiseBuffer path is
+  purified at start() by AudioCore's guarded-context wrapper
+  (dfStartGuardedRawLoop + createVoice both covered). The only three
+  crossfade:false sites are one-shot tones/sines with gain envelopes.
+- Autoplay audit re-verified: no <audio autoplay>, no boot-time sound
+  restore (df_active_soundscape_v1 is read for UI chips only; playback
+  requires the chip tap), all visibilitychange handlers stop-on-hide
+  and never resume-on-show, no periodic resume/play watchdogs.
+- The ~70 *.test.cjs files sit outside run_tests.mjs's *.test.js glob;
+  the audio-relevant ones were run directly this pass and all pass:
+  audio_noise_regression_guard, no_hiss_guard,
+  audit_signing_audio_shield, design_lead_sounds_spatial_audit,
+  df_polish_v27_sounds_spatial, audio_context/tone_context_reuse,
+  no_fg_service_play_v23.
+- root test_audio_analysis_fixed.mjs still passes (gesture-throw check).
+Verification: node tools/run_tests.mjs -> tests: 540 passed: 540
+failed: 0 known-failing: 0.
