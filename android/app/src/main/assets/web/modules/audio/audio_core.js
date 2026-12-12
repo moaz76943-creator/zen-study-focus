@@ -291,10 +291,15 @@
         const el = this;
         htmlAudioElements.add(el);
         try {
-          const onGone = () => htmlAudioElements.delete(el);
-          if (typeof el.addEventListener === 'function') {
-            el.addEventListener('ended', onGone, { once: true });
-            el.addEventListener('pause', onGone, { once: true });
+          // Persistent (NOT once) untracking: a {once:true} 'pause' listener
+          // was consumed by the first pause, so a re-played element silently
+          // left the registry and stopAllVoices could no longer silence it.
+          // Flagged so repeated play() calls attach the pair only once.
+          if (!el.__dfAudioGuardedEl && typeof el.addEventListener === 'function') {
+            el.__dfAudioGuardedEl = true;
+            const onGone = () => htmlAudioElements.delete(el);
+            el.addEventListener('ended', onGone);
+            el.addEventListener('pause', onGone);
           }
         } catch (_) {}
         let r;
@@ -310,6 +315,15 @@
   function getAudioContext() {
     if (typeof window === 'undefined') return null;
     const isNodeEnv = typeof navigator !== 'undefined' && navigator.userAgent?.includes('Node.js');
+    // Existing-context gate: returning the singleton while disarmed (tab
+    // hidden / pagehide / freeze cleared the gesture) handed every satellite
+    // a live context to build and wire graphs into a background tab; the
+    // first later resume then burst those loops back to life (autoplay on
+    // tab switch / constant hiss). A context may only be handed out while
+    // gesture-armed; after a background full-stop a fresh gesture re-arms.
+    if (sharedContext && !gestureReceived && !isNodeEnv) {
+      throw new Error('AudioContext creation requires user gesture');
+    }
     if (!sharedContext) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -774,6 +788,14 @@
       Array.from(htmlAudioElements).forEach((el) => { try { el.pause(); } catch (_) {} });
     } catch (_) {}
     htmlAudioElements.clear();
+    // SpeechSynthesis is audio that bypasses this graph entirely: without an
+    // explicit cancel it keeps talking through Stop and into a hidden tab
+    // (background audio after instant Stop). Cancel it here so the single
+    // stop funnel (Stop button, tab-hide, pagehide, freeze) always wins.
+    try {
+      const ss = global && global.speechSynthesis;
+      if (ss && typeof ss.cancel === 'function') ss.cancel();
+    } catch (_) {}
     // Fast but click-free: fade master over 30ms while voices fade out
     const FADE_MS = 30;
     if (masterGain && sharedContext) {

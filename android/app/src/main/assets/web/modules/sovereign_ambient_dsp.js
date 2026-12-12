@@ -385,9 +385,17 @@
     // Capture the shared stop epoch WITHOUT bumping it, so concurrent layers
     // (mixAmbient) are all valid — only a stop invalidates in-flight builds.
     const gen = S.noiseGeneration || 0;
+    // Also capture AudioCore's stop generation: a tab-hide/Stop that goes
+    // through AudioCore.stopAllVoices() alone (without this module's own
+    // stopNoise) does not bump S.noiseGeneration, and the buffer resolving
+    // afterwards used to start a loop nobody asked for (hiss after Stop).
+    const coreGen = (audioCore && typeof audioCore.getStopGeneration === 'function')
+      ? audioCore.getStopGeneration() : null;
     buildLoopBuffer(ctx, srcKey).then(function (buffer) {
       if (typeof document !== 'undefined' && document.hidden) return; // tab hid during load: stay silent
       if (gen !== (S.noiseGeneration || 0)) return; // stale request (stop happened)
+      if (coreGen !== null && audioCore.getStopGeneration() !== coreGen) return; // AudioCore stop landed during load
+      if (audioCore && typeof audioCore.isGestureReceived === 'function' && !audioCore.isGestureReceived()) return; // disarmed by background full-stop
       if (!buffer) return;
       // Use AudioCore's createVoice for consistent gain staging, DC blocking, and master connection.
       // createVoice handles: per-voice DC block (40 Hz), VOICE_PEAK_CEILING gain, fade-in, master connection.
@@ -445,9 +453,13 @@
       // Capture epoch without bumping: a stop() must silence the bell's
       // scheduled attack, but the bell itself must not cancel ambient builds.
       const gen = S.noiseGeneration || 0;
+      const coreGen = (audioCore && typeof audioCore.getStopGeneration === 'function')
+        ? audioCore.getStopGeneration() : null;
       buildLoopBuffer(ctx, 'cue').then(function (buffer) {
         if (typeof document !== 'undefined' && document.hidden) return; // tab hid during load: stay silent
         if (gen !== (S.noiseGeneration || 0)) return;
+        if (coreGen !== null && audioCore.getStopGeneration() !== coreGen) return; // AudioCore stop landed during load
+        if (audioCore && typeof audioCore.isGestureReceived === 'function' && !audioCore.isGestureReceived()) return;
         if (!buffer) return;
         // Route the bell through AudioCore.createVoice like every other
         // sound: tracked for instant Stop, gain-staged under the limiter,

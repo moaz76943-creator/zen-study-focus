@@ -6118,9 +6118,15 @@ function toggleSoundTile(id) {
     }
   } catch (_) {}
   if (ctx.state === 'suspended' && !document.hidden && window.__dfAudioGestureReceived()) ctx.resume();
-  
+  // Capture AudioCore's stop generation: an AudioCore-level Stop/tab-hide
+  // during the async OGG load does not bump this tile's soundGeneration, and
+  // the .then below must not resurrect a loop after that stop.
+  const tileStopGen = (window.AudioCore && typeof window.AudioCore.getStopGeneration === 'function')
+    ? window.AudioCore.getStopGeneration() : null;
+
   return getOggBuffer(s.src).then(buffer => {
     if (soundGeneration[id] !== token) return; // Stale request
+    if (tileStopGen !== null && window.AudioCore.getStopGeneration() !== tileStopGen) return; // Stop landed during load
     if (typeof document !== 'undefined' && document.hidden) return; // tab hid during load: stay silent
     if (!buffer) {
       showToast(cfg.lang === 'ar' ? '⚠️ تعذّر تشغيل التسجيل المحلي' : '⚠️ Local recording could not be played');
@@ -6169,6 +6175,19 @@ function playPresetRelaxMix() {
 const activeNoiseSources = new Set();
 
 function stopAllAudio() {
+  // Speech bypasses the Web Audio graph: cancel it or TTS keeps sounding
+  // after instant Stop (background audio). AudioCore.stopAllVoices() below
+  // also cancels, but this keeps Stop silent even without AudioCore.
+  try {
+    if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+      window.speechSynthesis.cancel();
+    }
+  } catch (_) {}
+  try {
+    if (typeof window !== 'undefined' && typeof window.dfStopWindChimesScheduler === 'function') {
+      window.dfStopWindChimesScheduler();
+    }
+  } catch (_) {}
   // Completion tone is a raw HTMLAudioElement outside the Web Audio graph —
   // Stop must silence it too, or the chime keeps sounding after instant Stop.
   try {
@@ -9545,6 +9564,14 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     }
 
     if (typeof window.speechSynthesis === 'undefined' || !text) {
+      finish();
+      return;
+    }
+
+    // Zero-autoplay: TTS bypasses the Web Audio graph entirely, so the
+    // AudioCore hidden-tab gates never see it. Timer-driven vocab/reader
+    // audio must fail silent in a background tab (still resolve onDone).
+    if (typeof document !== 'undefined' && document.hidden) {
       finish();
       return;
     }
@@ -38688,7 +38715,16 @@ window.dfPlayNatureSound = async function(soundType) {
   if (typeof document !== "undefined" && document.hidden) return;
   const ctx = window.dfGetSafeAudioContext ? window.dfGetSafeAudioContext() : null;
   if (!ctx) return;
+  // Capture AudioCore's stop generation BEFORE the await below: a Stop or
+  // tab-hide landing during dfEnsureAudioContextActive() must not let this
+  // async starter resurrect a procedural loop afterwards (hiss after Stop).
+  const natureStopGen = (window.AudioCore && typeof window.AudioCore.getStopGeneration === 'function')
+    ? window.AudioCore.getStopGeneration() : null;
   if (window.dfEnsureAudioActive) await window.dfEnsureAudioActive();
+  // Re-check at start time (after the await), not just at entry:
+  if (typeof document !== "undefined" && document.hidden) return;
+  if (natureStopGen !== null && window.AudioCore.getStopGeneration() !== natureStopGen) return;
+  if (window.AudioCore && typeof window.AudioCore.isGestureReceived === 'function' && !window.AudioCore.isGestureReceived()) return;
 
   const buffer = window.dfGenerateNoiseBuffer(ctx, (soundType === "river" || soundType === "wind") ? "brown" : "white");
   const noiseSource = ctx.createBufferSource();
@@ -38903,7 +38939,15 @@ window.dfAttachFastButtonListener = function(element, callback) {
 window.dfPlaySessionCompletionChime = async function() {
   const ctx = window.dfGetSafeAudioContext ? window.dfGetSafeAudioContext() : null;
   if (!ctx) return;
+  // Same async-resurrection guard as dfPlayNatureSound: re-check hidden /
+  // AudioCore stop generation after the await so a chime never sounds after
+  // Stop or into a background tab.
+  const chimeStopGen = (window.AudioCore && typeof window.AudioCore.getStopGeneration === 'function')
+    ? window.AudioCore.getStopGeneration() : null;
   if (window.dfEnsureAudioActive) await window.dfEnsureAudioActive();
+  if (typeof document !== "undefined" && document.hidden) return;
+  if (chimeStopGen !== null && window.AudioCore.getStopGeneration() !== chimeStopGen) return;
+  if (window.AudioCore && typeof window.AudioCore.isGestureReceived === 'function' && !window.AudioCore.isGestureReceived()) return;
 
   const now = ctx.currentTime;
   // Harmonic twin frequencies: 528Hz and 660Hz (Pure mathematical acoustic interval)
@@ -63839,7 +63883,14 @@ function() {
   };
 
   window.dfRecoverAudioContextAfterPhoneCall = function() {
-    if (spatialAudioCtx && spatialAudioCtx.state === 'suspended' && audioContextUserGestureReceived) {
+    // NOTE: the old guard referenced an undefined free variable
+    // (audioContextUserGestureReceived), throwing ReferenceError exactly in
+    // the suspended-after-call case it exists for. Use the delegated
+    // AudioCore gesture accessor and never resume into a hidden tab.
+    const gestureOk = (typeof window !== 'undefined' && typeof window.__dfAudioGestureReceived === 'function')
+      ? window.__dfAudioGestureReceived() : false;
+    const visible = !(typeof document !== 'undefined' && document.hidden);
+    if (spatialAudioCtx && spatialAudioCtx.state === 'suspended' && gestureOk && visible) {
       spatialAudioCtx.resume();
     }
     return { audioResumed: true, smooth: true, contextState: spatialAudioCtx ? spatialAudioCtx.state : 'running' };
@@ -81706,6 +81757,8 @@ window.SovereignSRSReviewer = (function() {
             console.warn("⚠️ [TTS] SpeechSynthesis not supported on this device.");
             return;
         }
+        // Zero-autoplay: never start TTS into a hidden/background tab.
+        if (typeof document !== "undefined" && document.hidden) return;
         try {
             window.speechSynthesis.cancel(); // Stop prior utterance
             const utterance = new SpeechSynthesisUtterance(text);
@@ -82780,7 +82833,10 @@ window.SovereignChimes = (function() {
         // master limiter/DC-block chain and produced static/hiss from
         // cross-context connections. NEVER create a fallback context.
         if (window.AudioCore && typeof window.AudioCore.getContext === 'function') {
-            return window.AudioCore.getContext();
+            // AudioCore.getContext() refuses (throws) while gesture-disarmed
+            // (tab hidden/pagehide/freeze) — a chime must fail silent, never
+            // throw into its caller or sound in a background tab.
+            try { return window.AudioCore.getContext(); } catch (_) { return null; }
         }
         // AudioCore is the ONLY path — no fallback context creation.
         // If AudioCore is unavailable, audio cannot work (zero-autoplay invariant).
@@ -82797,6 +82853,7 @@ window.SovereignChimes = (function() {
             const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
             const gain = ctx.createGain();
             const dest = getDestination(ctx);
+            if (!dest) return; // No safe destination: fail silent, never start an unwired osc
 
             osc.type = "sine";
             osc.frequency.setValueAtTime(freq, startTime);
@@ -82818,6 +82875,10 @@ window.SovereignChimes = (function() {
 
     // Multi-Tone Golden Ratio Fibonacci Chord (432Hz, 699Hz, 1131Hz)
     function playZenBowl() {
+        // Zero-autoplay: refuse while hidden or gesture-disarmed (mirrors the
+        // earlier definition this redefinition replaced without its guards).
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (window.AudioCore && typeof window.AudioCore.isGestureReceived === 'function' && !window.AudioCore.isGestureReceived()) return;
         const ctx = getAudioContext();
         if (!ctx) return;
         const now = ctx.currentTime;
@@ -82836,6 +82897,8 @@ window.SovereignChimes = (function() {
 
     // Ascending Milestone Arpeggio (Session Completion Celebration)
     function playMilestoneArpeggio() {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (window.AudioCore && typeof window.AudioCore.isGestureReceived === 'function' && !window.AudioCore.isGestureReceived()) return;
         const ctx = getAudioContext();
         if (!ctx) return;
         const now = ctx.currentTime;
