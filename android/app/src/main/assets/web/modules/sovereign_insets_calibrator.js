@@ -1,5 +1,5 @@
 /**
- * DEEP FOCUS — SovereignInsetsCalibrator (v610.0.0)
+ * DEEP FOCUS — SovereignInsetsCalibrator (v611.0.0)
  * Android 15 Edge-to-Edge & Gesture Navigation Insets Calibration Engine.
  * Dynamically updates CSS root variables for status bar, gesture navigation pill,
  * and camera cutouts on Xiaomi 17T Pro (AMOLED 120Hz/144Hz).
@@ -13,7 +13,7 @@
   'use strict';
 
   var SovereignInsetsCalibrator = {
-    version: '610.0.0',
+    version: '611.0.0',
     currentInsets: {
       top: 0,
       bottom: 0,
@@ -232,10 +232,10 @@
                 // 1. IME open: paddingBottom >> actualNavBottom (keyboard taller than nav bar).
                 //    Typical IME: 200-450dp. Non-Xiaomi floor: 100dp (3-button) or 32dp (gesture).
                 // 2. Genuinely tall 3-button nav bar (Xiaomi HyperOS large fonts/accessibility):
-                //    paddingBottom is large (> 350) AND actualNavBottom is also large (> 200).
+                //    paddingBottom is large (> 350) AND actualNavBottom is also large (>= 200).
                 //    The native parent padding ALREADY constrains the WebView viewport above the nav bar.
                 //    In-flow clearance only needs to clear the floating stack (baseClearance), floored at 380px.
-                // 3. Xiaomi HyperOS accessibility floor: paddingBottom >= 500dp BUT actualNavBottom < 200dp.
+                // 3. Xiaomi HyperOS accessibility floor: paddingBottom >= 500dp BUT actualNavBottom <= 200dp.
                 //    The native padding over-reports; use 380px minimum clearance to avoid gap.
                 //    No upper bound on paddingBottom to cover extreme accessibility scaling (up to 800dp+).
                 // 4. Xiaomi total detection failure floor: actualNavBottom == 0 (system completely misses
@@ -248,8 +248,8 @@
                 // 6. Xiaomi OVER-REPORTING (capped): actualNavBottom capped at ~200dp by MainActivity
                 //    BUT paddingBottom also capped at ~200dp (MainActivity caps both for calibrator).
                 //    This case now falls through to normal logic since both are capped together.
-                var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
-                var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
+                var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
+                var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                 var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
                 var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
                 var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
@@ -293,8 +293,8 @@
                           // Case 6: Xiaomi OVER-REPORTING (capped) — both actualNavBottom and paddingBottom
                           // capped at ~200dp by MainActivity, so paddingBottom !> actualNavBottom + 100.
                           // Falls through to normal logic (no expansion).
-                          var isTallNavBar = paddingBottom > 350 && actualNavBottom > 200;
-                          var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom < 200;
+                          var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
+                          var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
                           var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
                           var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
