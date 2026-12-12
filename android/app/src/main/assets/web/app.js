@@ -4984,8 +4984,14 @@ function toggleTimerPlay() {
     try {
       const ctx = ensureProceduralAudioContext();
       // Zero-autoplay: timer start is user-initiated, gesture should be received
-      if (ctx.state === 'suspended' && window.__dfAudioGestureReceived() && typeof ctx.resume === 'function') {
-        ctx.resume();
+      // Funnel through AudioCore's gesture+visible gate which also reconnects
+      // the master chain after a tab-hide disconnect.
+      if (ctx.state === 'suspended' && window.__dfAudioGestureReceived()) {
+        if (window.AudioCore && typeof window.AudioCore.resumeContext === 'function') {
+          window.AudioCore.resumeContext();
+        } else if (typeof ctx.resume === 'function') {
+          ctx.resume();
+        }
       }
     } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
 
@@ -6117,7 +6123,15 @@ function toggleSoundTile(id) {
       window.dfMasterAudioUnmute();
     }
   } catch (_) {}
-  if (ctx.state === 'suspended' && !document.hidden && window.__dfAudioGestureReceived()) ctx.resume();
+  // Funnel through AudioCore's gesture+visible gate which also reconnects
+  // the master chain after a tab-hide disconnect.
+  if (ctx.state === 'suspended' && !document.hidden && window.__dfAudioGestureReceived()) {
+    if (window.AudioCore && typeof window.AudioCore.resumeContext === 'function') {
+      window.AudioCore.resumeContext();
+    } else if (typeof ctx.resume === 'function') {
+      ctx.resume();
+    }
+  }
   // Capture AudioCore's stop generation: an AudioCore-level Stop/tab-hide
   // during the async OGG load does not bump this tile's soundGeneration, and
   // the .then below must not resurrect a loop after that stop.
@@ -14390,8 +14404,14 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       if (ctx.state === "suspended" && !window.__dfAudioGestureReceived()) {
         return { active: false, reason: "gesture_required" };
       }
-      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
-        ctx.resume();
+      // Funnel through AudioCore's gesture+visible gate which also reconnects
+      // the master chain after a tab-hide disconnect.
+      if (ctx.state === "suspended") {
+        if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+          window.AudioCore.resumeContext();
+        } else if (typeof ctx.resume === "function") {
+          ctx.resume();
+        }
       }
 
       // Map carrier frequency to preset key
@@ -27053,7 +27073,14 @@ window.dfEnsureAudioContextActive = function(ctx) {
     return Promise.resolve({ status: "BLOCKED_DOCUMENT_HIDDEN", active: false });
   }
   if (ctx && ctx.state === "suspended" && window.__dfAudioGestureReceived()) {
-    return ctx.resume().then(() => ({ status: "RESUMED", active: true }));
+    // Funnel through AudioCore's gesture+visible gate which also reconnects
+    // the master chain after a tab-hide disconnect.
+    if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+      window.AudioCore.resumeContext();
+    } else {
+      ctx.resume().catch(() => {});
+    }
+    return Promise.resolve({ status: "RESUMED", active: true });
   }
   return Promise.resolve({ status: "ALREADY_ACTIVE", active: true });
 };
@@ -27132,7 +27159,13 @@ window.dfRegisterHalalAudioTouchTrigger = function(audioCtx) {
   const unlock = () => {
     if (typeof document !== "undefined" && document.hidden) return;
     if (audioCtx && audioCtx.state === "suspended") {
-      try { const rp = audioCtx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {}
+      // Funnel through AudioCore's gesture+visible gate which also reconnects
+      // the master chain after a tab-hide disconnect.
+      if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+        window.AudioCore.resumeContext();
+      } else {
+        try { const rp = audioCtx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {}
+      }
     }
     document.removeEventListener("touchstart", unlock);
     document.removeEventListener("click", unlock);
@@ -27769,7 +27802,13 @@ window.dfProtectAudioContextResume = function(ctx) {
     return { state: (ctx && ctx.state) || "uninitialized", blocked: "DOCUMENT_HIDDEN" };
   }
   if (ctx && ctx.state === "suspended" && window.__dfAudioGestureReceived()) {
-    ctx.resume().catch(() => {});
+    // Funnel through AudioCore's gesture+visible gate which also reconnects
+    // the master chain after a tab-hide disconnect.
+    if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+      window.AudioCore.resumeContext();
+    } else {
+      ctx.resume().catch(() => {});
+    }
   }
   return { state: (ctx && ctx.state) || "uninitialized" };
 };
@@ -38470,10 +38509,16 @@ window.dfEnsureAudioActive = async function() {
   if (typeof document !== "undefined" && document.hidden) return false;
   const ctx = window.dfGetSafeAudioContext();
   if (ctx && ctx.state === "suspended" && window.__dfAudioGestureReceived()) {
-    try {
-      await ctx.resume();
-    } catch (e) {
-      // Fallback silently if user interaction is still pending
+    // Funnel through AudioCore's gesture+visible gate which also reconnects
+    // the master chain after a tab-hide disconnect.
+    if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+      window.AudioCore.resumeContext();
+    } else {
+      try {
+        await ctx.resume();
+      } catch (e) {
+        // Fallback silently if user interaction is still pending
+      }
     }
   }
   return ctx && ctx.state === "running";
@@ -42410,7 +42455,13 @@ window.dfHandleBluetoothCodecSwitch = async function() {
   if (ctx.state === "interrupted" || ctx.state === "suspended") {
     try {
       if (window.__dfAudioGestureReceived()) {
-        await ctx.resume();
+        // Funnel through AudioCore's gesture+visible gate which also reconnects
+        // the master chain after a tab-hide disconnect.
+        if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+          window.AudioCore.resumeContext();
+        } else {
+          await ctx.resume();
+        }
         console.log("[BLUETOOTH AUDIO] Context resumed after wireless handshake.");
       }
     } catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }
@@ -62782,8 +62833,14 @@ function() {
     if (!ctx) return null;
     
     // Zero-autoplay: only resume after explicit user gesture
-    if (ctx.state === 'suspended' && window.__dfAudioGestureReceived() && typeof ctx.resume === 'function') {
-      ctx.resume();
+    // Funnel through AudioCore's gesture+visible gate which also reconnects
+    // the master chain after a tab-hide disconnect.
+    if (ctx.state === 'suspended' && window.__dfAudioGestureReceived()) {
+      if (window.AudioCore && typeof window.AudioCore.resumeContext === 'function') {
+        window.AudioCore.resumeContext();
+      } else if (typeof ctx.resume === 'function') {
+        ctx.resume();
+      }
     }
     
     spatialAudioCtx = ctx;
@@ -63872,7 +63929,13 @@ function() {
       if (m && spatialAudioCtx.state === 'running') {
         spatialAudioCtx.suspend();
       } else if (!m && spatialAudioCtx.state === 'suspended' && window.__dfAudioGestureReceived()) {
-        spatialAudioCtx.resume();
+        // Funnel through AudioCore's gesture+visible gate which also reconnects
+        // the master chain after a tab-hide disconnect.
+        if (window.AudioCore && typeof window.AudioCore.resumeContext === 'function') {
+          window.AudioCore.resumeContext();
+        } else {
+          spatialAudioCtx.resume();
+        }
       }
     }
     return {
@@ -63891,7 +63954,13 @@ function() {
       ? window.__dfAudioGestureReceived() : false;
     const visible = !(typeof document !== 'undefined' && document.hidden);
     if (spatialAudioCtx && spatialAudioCtx.state === 'suspended' && gestureOk && visible) {
-      spatialAudioCtx.resume();
+      // Funnel through AudioCore's gesture+visible gate which also reconnects
+      // the master chain after a tab-hide disconnect.
+      if (window.AudioCore && typeof window.AudioCore.resumeContext === 'function') {
+        window.AudioCore.resumeContext();
+      } else {
+        spatialAudioCtx.resume();
+      }
     }
     return { audioResumed: true, smooth: true, contextState: spatialAudioCtx ? spatialAudioCtx.state : 'running' };
   };
@@ -81446,7 +81515,15 @@ window.SovereignAudioPrewarmer = (function() {
             // (window.audioContext is never assigned in production).
             let pctx = null; try { pctx = window.AudioCore && window.AudioCore.getContext ? window.AudioCore.getContext() : (window.dfGetGlobalAudioContext ? window.dfGetGlobalAudioContext() : window.audioContext); } catch (_) { pctx = window.audioContext || null; }
             if (pctx) {
-                if (pctx.state === "suspended" && !(typeof document !== "undefined" && document.hidden)) { try { const rp = pctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {} }
+                if (pctx.state === "suspended" && !(typeof document !== "undefined" && document.hidden)) {
+                    // Funnel through AudioCore's gesture+visible gate which also reconnects
+                    // the master chain after a tab-hide disconnect.
+                    if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+                        window.AudioCore.resumeContext();
+                    } else {
+                        try { const rp = pctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {}
+                    }
+                }
                 initializePrewarmedGraph(pctx);
             }
         };
@@ -81965,7 +82042,15 @@ window.SovereignBrainwaveDSP = (function() {
         if (window.AudioCore && typeof window.AudioCore.isGestureReceived === "function" && !window.AudioCore.isGestureReceived()) return false;
         const ctx = resolveBrainwaveCtx();
         if (!ctx) return false;
-        if (ctx.state === "suspended" && !(typeof document !== "undefined" && document.hidden)) { try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {} }
+        if (ctx.state === "suspended" && !(typeof document !== "undefined" && document.hidden)) {
+            // Funnel through AudioCore's gesture+visible gate which also reconnects
+            // the master chain after a tab-hide disconnect.
+            if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+                window.AudioCore.resumeContext();
+            } else {
+                try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {}
+            }
+        }
 
         stopBrainwave();
 
@@ -82079,7 +82164,15 @@ window.SovereignExamSimulator = (function() {
         if (window.AudioCore && typeof window.AudioCore.isGestureReceived === "function" && !window.AudioCore.isGestureReceived()) return;
         let ctx = null; try { ctx = window.AudioCore && window.AudioCore.getContext ? window.AudioCore.getContext() : (window.dfGetGlobalAudioContext ? window.dfGetGlobalAudioContext() : window.audioContext); } catch (_) { ctx = window.audioContext || null; }
         if (!ctx) return;
-        if (ctx.state === "suspended") { try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {} }
+        if (ctx.state === "suspended") {
+            // Funnel through AudioCore's gesture+visible gate which also reconnects
+            // the master chain after a tab-hide disconnect.
+            if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+                window.AudioCore.resumeContext();
+            } else {
+                try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {}
+            }
+        }
         try {
             const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
             const gain = ctx.createGain();
@@ -82391,7 +82484,15 @@ window.SovereignChimes = (function() {
         if (window.AudioCore && typeof window.AudioCore.isGestureReceived === "function" && !window.AudioCore.isGestureReceived()) return;
         let ctx = null; try { ctx = window.AudioCore && window.AudioCore.getContext ? window.AudioCore.getContext() : (window.dfGetGlobalAudioContext ? window.dfGetGlobalAudioContext() : window.audioContext); } catch (_) { ctx = window.audioContext || null; }
         if (!ctx) return;
-        if (ctx.state === "suspended") { try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {} }
+        if (ctx.state === "suspended") {
+            // Funnel through AudioCore's gesture+visible gate which also reconnects
+            // the master chain after a tab-hide disconnect.
+            if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+                window.AudioCore.resumeContext();
+            } else {
+                try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {}
+            }
+        }
         const baseFreq = 432; // Harmonic Verdi Tuning
         const harmonics = [1, 1.618, 2.618]; // Golden Ratio Fibonacci multipliers
         const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
@@ -82465,7 +82566,15 @@ window.SovereignBreathing = (function() {
         if (window.AudioCore && typeof window.AudioCore.isGestureReceived === "function" && !window.AudioCore.isGestureReceived()) return;
         let ctx = null; try { ctx = window.AudioCore && window.AudioCore.getContext ? window.AudioCore.getContext() : (window.dfGetGlobalAudioContext ? window.dfGetGlobalAudioContext() : window.audioContext); } catch (_) { ctx = window.audioContext || null; }
         if (!ctx) return;
-        if (ctx.state === "suspended") { try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {} }
+        if (ctx.state === "suspended") {
+            // Funnel through AudioCore's gesture+visible gate which also reconnects
+            // the master chain after a tab-hide disconnect.
+            if (window.AudioCore && typeof window.AudioCore.resumeContext === "function") {
+                window.AudioCore.resumeContext();
+            } else {
+                try { const rp = ctx.resume(); if (rp && rp.catch) rp.catch(function(){}); } catch (_) {}
+            }
+        }
         try {
             const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
             const gain = ctx.createGain();
