@@ -1,0 +1,26 @@
+import { chromium } from 'playwright';
+const url='file://'+process.cwd()+'/android/app/src/main/assets/web/index.html';
+const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+const p=await b.newPage({viewport:{width:390,height:844}});
+p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,300)));
+p.on('console',m=>console.log('CONSOLE',m.type(),m.text().slice(0,200)));
+await p.goto(url,{waitUntil:'load'}); await p.waitForTimeout(2000);
+const out=await p.evaluate(()=>{
+  const marks=[];
+  switchTab('sec-sounds',document.getElementById('navSounds'));
+  window.dfOpenSpatialAudioStudio();
+  const btn=document.getElementById('btnLaunch3DSpatialStudio');
+  marks.push('btn.onclick type='+typeof btn.onclick);
+  marks.push('has id el dfOpenSpatialAudioStudio: '+!!document.getElementById('dfOpenSpatialAudioStudio'));
+  marks.push('window named: '+typeof window.dfOpenSpatialAudioStudio);
+  marks.push('document named: '+(document.dfOpenSpatialAudioStudio!==undefined));
+  btn.addEventListener('click',()=>marks.push('listener saw click, collapsed='+window.__dfSpatialCollapsed));
+  const orig=window.dfOpenSpatialAudioStudio;
+  window.dfOpenSpatialAudioStudio=function(){marks.push('WRAPPED open called collapsed='+window.__dfSpatialCollapsed); return orig();};
+  btn.click(); marks.push('after wrapped click1 collapsed='+window.__dfSpatialCollapsed);
+  btn.click(); marks.push('after wrapped click2 collapsed='+window.__dfSpatialCollapsed);
+  marks.push('btn.onclick now='+typeof btn.onclick+' sameFn='+(btn.onclick&&String(btn.onclick).slice(0,80)));
+  return marks;
+});
+console.log(out.join('\n'));
+await b.close();
