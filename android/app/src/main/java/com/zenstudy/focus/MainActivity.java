@@ -253,6 +253,15 @@ public class MainActivity extends AppCompatActivity {
             // where FrameLayout padding changes may not automatically trigger WebView relayout).
             v.requestLayout();
             webView.requestLayout();
+            // Defense in depth: force WebView to relayout its content viewport after native
+            // padding changes. This ensures the WebView's layout viewport matches the padded
+            // FrameLayout bounds exactly, preventing content overlap with system bars.
+            webView.post(() -> {
+                if (webView != null && !isDestroyed()) {
+                    webView.requestLayout();
+                    webView.invalidate();
+                }
+            });
 
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
@@ -345,6 +354,14 @@ public class MainActivity extends AppCompatActivity {
         // Also request layout on contentParent to clear any stale padding from the initial
         // dispatch when fitsSystemWindows was still true (critical on Xiaomi HyperOS Android 15).
         contentParent.requestLayout();
+        // Defense in depth: post an additional WebView relayout to ensure the layout
+        // viewport is correctly sized after the insets re-dispatch completes.
+        webView.post(() -> {
+            if (webView != null && !isDestroyed()) {
+                webView.requestLayout();
+                webView.invalidate();
+            }
+        });
 
         // Edge-to-edge system bar appearance: AMOLED black background behind bars
         // requires LIGHT (white) status-bar and navigation-bar icons. Use
