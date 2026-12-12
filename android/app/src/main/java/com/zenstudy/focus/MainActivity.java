@@ -151,6 +151,15 @@ public class MainActivity extends AppCompatActivity {
             // 3-button nav (gesture mode reports navigationBars/systemBars bottom == 0).
             boolean isGestureNav = hasGestureHandle && !hasVisibleNavBar;
             if (bothInsetTypesPositive) isGestureNav = false;
+            // Xiaomi HyperOS fix: 3-button nav may report 0 in systemBars/navigationBars
+            // but still have a gesture handle (mandatorySystemGestures). In this case
+            // isGestureNav would be incorrectly true. Detect by checking if the reported
+            // nav bar from systemBars/navigationBars is 0 or implausibly small (< 80dp)
+            // while a gesture handle exists — this indicates broken 3-button nav detection.
+            int reportedNavBarDp = Math.round(Math.max(navigationBars.bottom, systemBars.bottom) / density);
+            if (isXiaomi && hasGestureHandle && !hasVisibleNavBar && (reportedNavBarDp == 0 || reportedNavBarDp < 80)) {
+                isGestureNav = false;
+            }
 
             // Xiaomi/HyperOS identification is kept ONLY to choose the total-failure
             // fallback below (some HyperOS builds report 0 for the nav bar); it must
@@ -203,7 +212,6 @@ public class MainActivity extends AppCompatActivity {
             int paddingBottomForCalibrator = paddingBottom;
 
             if (isXiaomi && !isGestureNav) {
-                int reportedNavBarDp = Math.round(Math.max(navigationBars.bottom, systemBars.bottom) / density);
                 // Total detection failure: reported 0dp.
                 if (reportedNavBarDp == 0) {
                     int absoluteMinNavDp = 200;
