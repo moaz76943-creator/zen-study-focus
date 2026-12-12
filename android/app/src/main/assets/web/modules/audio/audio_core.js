@@ -87,6 +87,12 @@
     // listener made every sound after the first tab switch unreliable/silent.
     const unlock = () => {
       gestureReceived = true;
+      // Lazily (re)install the bypass shields: HTMLAudioElement /
+      // speechSynthesis may not have existed when this module first loaded
+      // (script order varies), and a shield that silently never installed
+      // left .ogg loops and TTS ungated forever.
+      try { installHtmlAudioGuard(); } catch (_) {}
+      try { installSpeechGuard(); } catch (_) {}
       resumeContext();
     };
     // Capture phase so that any button click that calls AudioCore.getContext()
@@ -272,6 +278,7 @@
         ctx.createOscillator = function () { return _wrapAudioSource(origOsc(), 'osc'); };
       }
     } catch (_) {}
+    installDestinationGuard();
     return ctx;
   }
 
@@ -312,8 +319,89 @@
     } catch (_) {}
   }
 
+  // ── Permanent ctx.destination bypass shield ────────────────────────
+  // Every audible node must route through the master chain
+  // (gain → limiter → DC block → analyser → destination) so tab-hide
+  // disconnect, Stop fade and DC removal always apply. A direct
+  // node.connect(ctx.destination) bypasses all three — the classic
+  // unstoppable constant-hiss path. Patch AudioNode.prototype.connect
+  // (installed by guardContext, i.e. AFTER buildMasterChain has wired the
+  // internal chain) to fail silent on any external destination connection.
+  // The internal master analyser is allowlisted. Node/test mocks without
+  // a real AudioNode prototype are unaffected.
+  function installDestinationGuard() {
+    try {
+      const proto = global && global.AudioNode && global.AudioNode.prototype;
+      if (!proto || typeof proto.connect !== 'function' || proto.__dfDestGuarded) return;
+      proto.__dfDestGuarded = true;
+      const origConnect = proto.connect;
+      proto.connect = function (dest) {
+        try {
+          const myCtx = this && this.context;
+          if (dest && myCtx && dest === myCtx.destination && this !== analyser) {
+            return dest; // fail silent: never bypass the master chain
+          }
+        } catch (_) {}
+        return origConnect.apply(this, arguments);
+      };
+    } catch (_) {}
+  }
+
+  // ── Permanent SpeechSynthesis shield ───────────────────────────────
+  // TTS bypasses the Web Audio graph entirely, and several engines call
+  // speechSynthesis.speak() directly with no hidden/gesture check (repeat
+  // loops even re-speak from timers after Stop/hide). Gate speak()/resume()
+  // themselves: while hidden or before a user gesture they are silent
+  // no-ops; when armed they pass through. cancel() is never gated (Stop
+  // must always win). Node/test environments (no navigator, or a Node.js
+  // user-agent) keep the historical bypass — there is no autoplay surface.
+  function _speechArmed() {
+    if (typeof document !== 'undefined' && document.hidden) return false;
+    if (gestureReceived) return true;
+    if (typeof navigator === 'undefined') return true;
+    const ua = navigator && navigator.userAgent;
+    if (!ua || ua.indexOf('Node.js') !== -1) return true;
+    return false;
+  }
+  function installSpeechGuard() {
+    try {
+      const ss = global && global.speechSynthesis;
+      if (!ss || ss.__dfSpeechGuarded) return;
+      ss.__dfSpeechGuarded = true;
+      if (typeof ss.speak === 'function') {
+        const origSpeak = ss.speak.bind(ss);
+        const wrappedSpeak = function (u) {
+          if (!_speechArmed()) return undefined;
+          return origSpeak(u);
+        };
+        try { ss.speak = wrappedSpeak; } catch (_) {}
+        // If the own-property shadow was refused (read-only host object),
+        // fall back to wrapping the prototype method.
+        if (ss.speak !== wrappedSpeak) {
+          const SPS = global && global.SpeechSynthesis && global.SpeechSynthesis.prototype;
+          if (SPS && typeof SPS.speak === 'function' && !SPS.__dfSpeechGuarded) {
+            SPS.__dfSpeechGuarded = true;
+            const origProtoSpeak = SPS.speak;
+            SPS.speak = function (u) {
+              if (!_speechArmed()) return undefined;
+              return origProtoSpeak.apply(this, arguments);
+            };
+          }
+        }
+      }
+      if (typeof ss.resume === 'function') {
+        const origResume = ss.resume.bind(ss);
+        try { ss.resume = function () { if (!_speechArmed()) return undefined; return origResume(); }; } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
   function getAudioContext() {
     if (typeof window === 'undefined') return null;
+    // Lazy shield reinstall (idempotent): covers hosts where
+    // HTMLAudioElement / speechSynthesis appear after this module loads.
+    try { installHtmlAudioGuard(); } catch (_) {}
+    try { installSpeechGuard(); } catch (_) {}
     const isNodeEnv = typeof navigator !== 'undefined' && navigator.userAgent?.includes('Node.js');
     // Existing-context gate: returning the singleton while disarmed (tab
     // hidden / pagehide / freeze cleared the gesture) handed every satellite
@@ -1030,6 +1118,7 @@
   // Initialize gesture binding immediately
   bindGesture();
   installHtmlAudioGuard();
+  installSpeechGuard();
 
   // Export
   if (typeof module !== 'undefined' && module.exports) {

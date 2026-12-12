@@ -5751,6 +5751,16 @@ function dfStartGuardedRawLoop(ctx, src) {
   try {
     if (!src || typeof src.start !== 'function') return false;
     if (typeof document !== 'undefined' && document.hidden) return false;
+    // Zero-autoplay: refuse BEFORE registering/starting when AudioCore is
+    // present and no user gesture has armed audio. Registering first (the
+    // old order) leaked a never-started source into dfRawLoopSources, so
+    // every later Stop re-stopped a dead node. Node test harnesses (mock
+    // contexts, no autoplay surface) keep the historical start path.
+    if (typeof window !== 'undefined' && window.AudioCore && typeof window.AudioCore.isGestureReceived === 'function'
+        && !window.AudioCore.isGestureReceived()
+        && !(typeof process !== 'undefined' && process.versions && process.versions.node)) {
+      return false;
+    }
     if (src.loop && src.buffer && typeof window !== 'undefined' && window.AudioCore && window.AudioCore.purifyBufferForLoop) {
       try { const purifiedBuf = window.AudioCore.purifyBufferForLoop(ctx, src.buffer); if (purifiedBuf) src.buffer = purifiedBuf; } catch (_) {}
     }

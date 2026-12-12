@@ -306,6 +306,9 @@
       // createVoice handles: per-voice DC block (40 Hz), VOICE_PEAK_CEILING gain, fade-in, master connection.
       // We pass our spatialPanner as destination so the signal flows: source → shapers → gain → spatialPanner → EQ → masterGain
       const voice = audioCore.createVoice(buffer, true, VOICE_PEAK_CEILING, shapers, destination);
+      // Honest state: createVoice fails silent (null) while hidden /
+      // pre-gesture — never keep reporting isPlaying for a silent studio.
+      this.isPlaying = !!voice;
       if (!voice) return null;
 
       // Store reference for stop()
@@ -365,10 +368,17 @@
     stop() {
       this.isPlaying = false;
 
-      // Stop the AudioCore-tracked voice (handles fade + disconnect)
+      // Stop the AudioCore-tracked voice (handles fade + disconnect).
+      // Clear the local refs FIRST: the fallback below keys off sourceNode,
+      // so leaving it set double-stopped the same source (throws in real
+      // browsers) and overwrote the voice's chained onended, leaking the
+      // still-connected gain/filter nodes after Stop.
       if (this.activeVoice && this.activeVoice.stop) {
-        this.activeVoice.stop();
+        const voice = this.activeVoice;
         this.activeVoice = null;
+        this.sourceNode = null;
+        this.voiceGain = null;
+        try { voice.stop(); } catch (_) {}
       }
 
       // Fallback: direct cleanup if voice wasn't tracked
