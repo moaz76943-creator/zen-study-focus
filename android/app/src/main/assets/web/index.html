@@ -1891,6 +1891,16 @@ header, .app-header, .top-bar, .dynamic-hero-header {
        scratchpad trigger on 320-360px devices. */
     min-width: 0 !important;
     max-width: min(320px, calc(100vw - 90px)) !important;
+    /* Hard geometry lock: prevent pill from stretching vertically or wrapping.
+       Ensures 48-56px touch target with ellipsis for long labels. */
+    height: auto !important;
+    max-height: 56px !important;
+    min-height: 48px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   .floating-plus-fab {
     bottom: var(--df-fab-bottom, 132px) !important;
@@ -1900,6 +1910,13 @@ header, .app-header, .top-bar, .dynamic-hero-header {
      to <main>/body exactly once. */
   main .tab-content, main .tab-panel, main .view-section, main section[id*="view"] {
     padding-bottom: 0 !important;
+  }
+  /* Ensure body always reserves enough clearance for the floating stack (capsule +
+     Studios pill + FAB + 12px gap) so the last in-flow card is never clipped
+     under the dock. The calibrator computes --df-inflow-bottom; fallback 380px
+     covers the worst case (tall 3-button nav + large fonts). */
+  body {
+    padding-bottom: var(--df-inflow-bottom, 380px) !important;
   }
 </style>
 </head>
