@@ -26,7 +26,18 @@ function updateCompletionAlertSettings(cfg,changes,persist){
 function createCompletionAlerts(cfg,options={}){
  if(!cfg||typeof cfg!=="object"||Array.isArray(cfg))throw new TypeError("cfg required");
  const persist=options.persist,AudioType=options.AudioCtor||(typeof Audio!=="undefined"?Audio:null);
- const canOutput=typeof options.canOutput==="function"?options.canOutput:()=>true;
+ const canOutput = typeof options.canOutput === 'function' ? options.canOutput : () => true;
+ // Zero-autoplay gate: when the host provides AudioCore (the web build's
+ // single master), refuse to sound until a real user gesture has armed it.
+ // Hosts without AudioCore (Node tests, non-web shells) keep the legacy
+ // canOutput/DND/hidden gates above — this only ever tightens, never loosens.
+ const gestureGateOk = () => {
+   try {
+     const ac = globalThis.AudioCore;
+     if (ac && typeof ac.isGestureReceived === 'function') return ac.isGestureReceived() === true;
+   } catch (_) {}
+   return true;
+ };
  const onError=typeof options.onError==="function"?options.onError:()=>{};
  // Host callbacks must not abort timer finalization or leave audio focus reserved.
  const reportError=(error)=>{try{onError(error)}catch(_){/* best-effort error reporting */}};
@@ -65,13 +76,13 @@ function createCompletionAlerts(cfg,options={}){
   }catch(e){reportError(e);stop();return Promise.resolve(false)}
  }
  function preview(id){
-  if(disposed)return Promise.resolve(false);
+  if(disposed||!gestureGateOk())return Promise.resolve(false);
   const prefs=readCompletionAlertSettings(cfg),sound=id===undefined?prefs.sound:id;
   if(!CHOICES.some(s=>s.id===sound)||sound==="silent"||prefs.volume===0){stop();return Promise.resolve(false)}
   return start(sound,prefs.volume);
  }
  function complete(event){
-  if(disposed||!event||!["focus","short","long","custom"].includes(event.phase))return Promise.resolve(false);
+  if(disposed||!gestureGateOk()||!event||!["focus","short","long","custom"].includes(event.phase))return Promise.resolve(false);
   const id=event.sessionId;
   if(!(typeof id==="string"&&id.length>0&&id.length<=256)&&!(typeof id==="number"&&Number.isFinite(id)))return Promise.resolve(false);
   const key=typeof id+":"+String(id);

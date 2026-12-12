@@ -902,7 +902,7 @@ async function playCompletionTone(toneKey) {
     // or startup: we check document.hidden up front and require an active user gesture
     // before creating any AudioContext or triggering play(). All production paths go
     // through AudioCore (single shared context, gesture-gated, zero-autoplay, instant-stop).
-    if (typeof Audio === 'function' && !window.AudioCore || !window.AudioCore.isGestureReceived()) {
+    if ((typeof Audio === 'function' && !window.AudioCore) || !(window.AudioCore && typeof window.AudioCore.isGestureReceived === 'function' && window.AudioCore.isGestureReceived())) {
       // No real playback path — leave toneAudio untouched so legacy stop() handlers still work.
     } else if (file) {
       // Legacy HTMLAudioElement path: only fire once per file, after gesture & not hidden.
@@ -5798,11 +5798,13 @@ function createNoiseSource(ctx, color, gainValue = 0.25) {
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, ctx.currentTime);
   gain.gain.linearRampToValueAtTime(gainValue, ctx.currentTime + 0.03);
-  // DC-blocking high-pass filter (40 Hz — protects transducer coils & brown noise rumble)
+  // DC-blocking high-pass filter (20 Hz, Q=0.7071 — identical to the AudioCore
+  // master chain. The old 40 Hz block cascaded with the master's 20 Hz block,
+  // stripping bass body and leaving perceived hiss on top.)
   const dcBlock = ctx.createBiquadFilter();
         dcBlock.type = 'highpass';
-        dcBlock.frequency.setValueAtTime(40, ctx.currentTime);
-        dcBlock.Q.setValueAtTime(0.707, ctx.currentTime);
+        dcBlock.frequency.setValueAtTime(20, ctx.currentTime);
+        dcBlock.Q.setValueAtTime(0.7071, ctx.currentTime);
   source.connect(dcBlock);
   dcBlock.connect(gain);
   // Route the fallback voice through the protected master chain (limiter + DC
@@ -6052,11 +6054,13 @@ function createOggPlayer(buffer, loop, volume) {
   const targetGain = Math.max(0.0001, (window.AudioCore ? window.AudioCore.VOICE_PEAK_CEILING : 0.25) * volume);
   gain.gain.setValueAtTime(0.0001, ctx.currentTime);
   gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.03);
-  // DC-blocking high-pass filter (40 Hz, Q=1.0 — matches AudioCore master chain for steeper rolloff)
+  // DC-blocking high-pass filter (20 Hz, Q=0.7071 — identical to the AudioCore
+  // master chain. The old 40 Hz/Q=1.0 block over-filtered bass vs the master
+  // path, so fallback .ogg loops sounded hissier than the primary path.)
   const dcBlock = ctx.createBiquadFilter();
   dcBlock.type = 'highpass';
-  dcBlock.frequency.setValueAtTime(40, ctx.currentTime);
-  dcBlock.Q.setValueAtTime(1.0, ctx.currentTime);
+  dcBlock.frequency.setValueAtTime(20, ctx.currentTime);
+  dcBlock.Q.setValueAtTime(0.7071, ctx.currentTime);
   source.connect(dcBlock);
   dcBlock.connect(gain);
   gain.connect(dest);
@@ -20729,12 +20733,11 @@ window.dfSynthesizeHarmonic432TuningAcoustics = function(audioCtx, options) {
         const targetGain = Math.max(0.0001, window.AudioCore.VOICE_PEAK_CEILING * volume);
         binauralSource = window.AudioCore.createVoice(buffer, true, targetGain);
         if (!binauralSource) return false;
-        // createVoice already connects to master chain via getMasterOutput()
-        // Voice already started by createVoice — __dfAutoStarted flag respected
-        if (!binauralSource.__dfAutoStarted) {
-          // Fallback: if voice wasn't auto-started, start it now
-          binauralSource.source.start();
-        }
+        // createVoice auto-starts the source: mark it so no caller ever
+        // re-starts it. (Reading this flag on the raw voice without setting
+        // it double-started, threw InvalidStateError, and stranded the loop
+        // playing with isRunning=false — its stop() refused: hiss after Stop.)
+        binauralSource.__dfAutoStarted = true;
         isRunning = true;
         return true;
       } catch (e) {
@@ -20745,16 +20748,23 @@ window.dfSynthesizeHarmonic432TuningAcoustics = function(audioCtx, options) {
       if (!isRunning || !audioCtx) return false;
       if (binauralSource) {
         try {
-          const now = audioCtx.currentTime;
-          const fadeOutSec = 0.03; // AudioCore standard instant stop
-          binauralSource.gain.gain.cancelScheduledValues(now);
-          binauralSource.gain.gain.setValueAtTime(binauralSource.gain.gain.value, now);
-          binauralSource.gain.gain.linearRampToValueAtTime(0, now + fadeOutSec);
-          binauralSource.source.stop(now + fadeOutSec + 0.005);
+          // AudioCore voice stop: 30ms fade + disconnect + untrack (instant Stop).
+          if (typeof binauralSource.stop === 'function') {
+            binauralSource.stop();
+          } else {
+            const now = audioCtx.currentTime;
+            const fadeOutSec = 0.03; // AudioCore standard instant stop
+            binauralSource.gain.gain.cancelScheduledValues(now);
+            binauralSource.gain.gain.setValueAtTime(binauralSource.gain.gain.value, now);
+            binauralSource.gain.gain.linearRampToValueAtTime(0, now + fadeOutSec);
+            binauralSource.source.stop(now + fadeOutSec + 0.005);
+            try { binauralSource.source.disconnect(); } catch (_) {}
+            try { if (binauralSource.dcBlock) binauralSource.dcBlock.disconnect(); } catch (_) {}
+            try { binauralSource.gain.disconnect(); } catch (_) {}
+          }
         } catch (e) {
           try { binauralSource.source.stop(); } catch (_) {}
         }
-        try { binauralSource.source.disconnect(); binauralSource.dcBlock.disconnect(); binauralSource.gain.disconnect(); } catch (_) {}
         binauralSource = null;
       }
       isRunning = false;
@@ -20850,16 +20860,23 @@ window.dfSynthesizeGamma40HzBlitzEntrainment = function(audioCtx, options) {
       if (!isRunning || !audioCtx) return false;
       if (binauralSource) {
         try {
-          const now = audioCtx.currentTime;
-          const fadeOutSec = 0.03; // AudioCore standard instant stop
-          binauralSource.gain.gain.cancelScheduledValues(now);
-          binauralSource.gain.gain.setValueAtTime(binauralSource.gain.gain.value, now);
-          binauralSource.gain.gain.linearRampToValueAtTime(0, now + fadeOutSec);
-          binauralSource.source.stop(now + fadeOutSec + 0.005);
+          // AudioCore voice stop: 30ms fade + disconnect + untrack (instant Stop).
+          if (typeof binauralSource.stop === 'function') {
+            binauralSource.stop();
+          } else {
+            const now = audioCtx.currentTime;
+            const fadeOutSec = 0.03; // AudioCore standard instant stop
+            binauralSource.gain.gain.cancelScheduledValues(now);
+            binauralSource.gain.gain.setValueAtTime(binauralSource.gain.gain.value, now);
+            binauralSource.gain.gain.linearRampToValueAtTime(0, now + fadeOutSec);
+            binauralSource.source.stop(now + fadeOutSec + 0.005);
+            try { binauralSource.source.disconnect(); } catch (_) {}
+            try { if (binauralSource.dcBlock) binauralSource.dcBlock.disconnect(); } catch (_) {}
+            try { binauralSource.gain.disconnect(); } catch (_) {}
+          }
         } catch (e) {
           try { binauralSource.source.stop(); } catch (_) {}
         }
-        try { binauralSource.source.disconnect(); binauralSource.dcBlock.disconnect(); binauralSource.gain.disconnect(); } catch (_) {}
         binauralSource = null;
       }
       isRunning = false;
@@ -38786,11 +38803,13 @@ window.dfPlayNatureSound = async function(soundType) {
   noiseSource.buffer = buffer;
   noiseSource.loop = true;
 
-  // DC-blocking high-pass filter (40Hz — matches AudioCore, protects transducer coils & brown noise rumble)
+  // DC-blocking high-pass filter (20Hz, Q=0.7071 — identical to the AudioCore
+  // master chain this voice already routes through. The old cascaded 40Hz
+  // block stripped bass body, leaving perceived hiss on top.)
   const dcBlock = ctx.createBiquadFilter();
   dcBlock.type = "highpass";
-  dcBlock.frequency.setValueAtTime(40, ctx.currentTime);
-  dcBlock.Q.setValueAtTime(0.707, ctx.currentTime); // Butterworth
+  dcBlock.frequency.setValueAtTime(20, ctx.currentTime);
+  dcBlock.Q.setValueAtTime(0.7071, ctx.currentTime); // Butterworth
 
   // Primary spectral shaping filter
   const filter = ctx.createBiquadFilter();
@@ -38828,7 +38847,11 @@ window.dfPlayNatureSound = async function(soundType) {
   if (!masterDest) return; // fail silent rather than bypass limiter/DC-block to destination
   gain.connect(masterDest);
 
-  noiseSource.start(0);
+  // Start through the guarded raw-loop registry (hidden/gesture refusal +
+  // loop purification + instant-stop registration). A bare start(0) relied
+  // solely on AudioCore's context wrapper; if this source ever runs on a
+  // non-singleton context it would be an unstoppable, unpurified loop.
+  if (!dfStartGuardedRawLoop(ctx, noiseSource)) return; // fail silent
   window.DF_ACTIVE_AUDIO_NODES.push(noiseSource, dcBlock, filter, gain);
   if (filter2) window.DF_ACTIVE_AUDIO_NODES.push(filter2);
   console.log("[DEEP FOCUS DSP] Procedural soundscape active:", soundType);
@@ -78612,12 +78635,12 @@ try{window.dfSyncInfiniteLocaleRegistry();}catch (_) { if (typeof window !== "un
         // hardware and leaves InvalidStateError rejections). Mock path only.
         const gestureOk = (typeof window !== "undefined" && typeof window.__dfAudioGestureReceived === "function")
           ? window.__dfAudioGestureReceived() : true;
-        if (AudioCtx && gestureOk) {
-          try {
-            testCtx = new AudioCtx();
-          } catch (_) {
-            isMock = true;
-          }
+        // NEVER mint a second real AudioContext: the app has exactly one
+        // shared context (the AudioCore singleton). A diagnostics side-context
+        // churned the hardware sample rate and sat outside the master
+        // limiter/DC-block/gesture+hidden gates entirely. Silent mock only.
+        if (true) {
+          isMock = true;
         } else {
           isMock = true;
         }
