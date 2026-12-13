@@ -218,10 +218,10 @@ public class MainActivity extends AppCompatActivity {
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
                 }
                 // Partial detection failure: 3-button nav bar reported but implausibly small
-                // (< 80dp). On Xiaomi HyperOS with large fonts/accessibility, the real bar
+                // (< 200dp). On Xiaomi HyperOS with large fonts/accessibility, the real bar
                 // is often 100-200dp+ but Android may report only the glyph height.
                 // Treat as detection failure and apply the same absolute floor.
-                else if (reportedNavBarDp < 80) {
+                else if (reportedNavBarDp < 200) {
                     int absoluteMinNavDp = 200;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
@@ -339,6 +339,11 @@ public class MainActivity extends AppCompatActivity {
         View contentParent = findViewById(android.R.id.content);
         if (contentParent != null) {
             contentParent.setFitsSystemWindows(false);
+            // Clear any stale padding applied during the initial dispatch when
+            // fitsSystemWindows was still true. Otherwise the content parent's
+            // padding combines with insetFrame padding, causing double inset consumption
+            // and an incorrectly shrunken WebView viewport on Xiaomi Android 15.
+            contentParent.setPadding(0, 0, 0, 0);
         }
 
         // CRITICAL: The initial layout pass during setContentView() ran with the
