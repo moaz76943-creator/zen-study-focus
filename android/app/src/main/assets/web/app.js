@@ -6428,6 +6428,11 @@ function renderSoundsStudio() {
       .map(s => d.sounds[s.id] || s.id);
     if (playingNames.length) {
       mixerStatus.textContent = '🎵 ' + playingNames.join(' · ');
+    } else {
+      // Nothing is playing (Stop All, or the last tile toggled off): the
+      // bar must fall back to the localized ready string instead of
+      // continuing to name sounds that are no longer audible.
+      mixerStatus.textContent = d.mixerReady || '🎵 Pure Nature Studio Ready';
     }
   }
   if (focusedSound) {

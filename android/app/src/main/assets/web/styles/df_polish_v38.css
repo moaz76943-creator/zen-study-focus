@@ -1,0 +1,100 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v38 (Lead Designer Audit — Sounds/Spatial pass)
+   Extends df_polish_v37.css (…→v36→v37→v38). Loaded LAST; monotonic chain,
+   earlier sheets are never edited.
+
+   AUDIT (live browser, 390x844 phone emulation + DOM probes):
+   1. 3D Spatial header title truncated to "3D Spatial A…" even at 390px:
+      v34 forced nowrap+ellipsis so the collapse toggle would stay on one
+      row, but the toggle is appended inside the title box and stacks
+      BELOW the h2 regardless — truncation saved nothing and hid the
+      studio name. Fix: let the title wrap (overflow visible, no ellipsis).
+   2. Spatial header row (title column + HRTF badge) crushes the title to
+      ~160px at phone widths. Fix: allow the header row to wrap ≤560px so
+      the badge yields under the title instead of beside it.
+   3. Spatial sub-tab bar + Sounds filter pills scroll horizontally with
+      the next pill clipped mid-label and no edge affordance. Fix (phones
+      only): proximity scroll-snap so pills land cleanly, plus a subtle
+      28px edge-fade mask (direction-aware for RTL) signalling more content.
+   4. Mixer status bar: 0.74rem status text is the only live readout of
+      what is playing; at 320px the status + three buttons crush onto one
+      line. Fix: 0.8rem/1.45 status text, container may wrap with a gap.
+   5. Sounds grid stays 2-up on tablets/landscape phones, leaving tiles
+      oversized. Fix: 3-up at ≥700px viewport width.
+   6. Reduced motion: tile hover lift/press transitions must not animate
+      for users who requested reduced motion (transform-only, 120Hz-safe).
+
+   SECURITY: CSS only. No DOM changes. No selector removals. No new
+   will-change (transitions stay transform/opacity — 120Hz-safe).
+   Preserves SAF/test invariants: studio IDs, ARIA hooks, the v28 slim
+   collapsed row, and every earlier sheet's rules on wide screens intact
+   (overrides are phone-scoped media queries except the title wrap, which
+   only ever un-truncates text).
+   ============================================================================ */
+
+/* ---------- 1. SPATIAL TITLE: wrap instead of truncate --------------------- */
+/* The collapse toggle lives inside the title box (below the h2), so the
+   v34 single-line ellipsis never bought a row — it only hid the name. */
+#dfPillar5SpatialMount .df-white-premium > div:first-child h2 {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+/* ---------- 2. SPATIAL HEADER: badge yields below title on phones ---------- */
+@media (max-width: 560px) {
+  #dfPillar5SpatialMount .df-white-premium > div:first-child {
+    flex-wrap: wrap !important;
+    row-gap: 8px;
+  }
+}
+
+/* ---------- 3. SCROLLING PILL BARS: snap + edge fade (phones) -------------- */
+@media (max-width: 640px) {
+  #dfPillar5SpatialMount .df-spatial-body > div:first-child {
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  #dfPillar5SpatialMount .df-spatial-body > div:first-child > button {
+    scroll-snap-align: start;
+  }
+  #sec-sounds .segmented-pills-bar {
+    scroll-padding-inline-end: 12px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  [dir="rtl"] #dfPillar5SpatialMount .df-spatial-body > div:first-child,
+  [dir="rtl"] #sec-sounds .segmented-pills-bar {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+  }
+}
+
+/* ---------- 4. MIXER STATUS BAR: legible live readout, wraps cleanly ------- */
+.mixer-status-bar {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+#mixerStatusTxt {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+/* ---------- 5. SOUNDS GRID: 3-up on tablets / landscape phones ------------- */
+@media (min-width: 700px) {
+  #soundsGridBox {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ---------- 6. REDUCED MOTION: no tile lift for sensitive users ------------ */
+@media (prefers-reduced-motion: reduce) {
+  #soundsGridBox .sound-Rich-tile {
+    transition: none !important;
+  }
+  #soundsGridBox .sound-Rich-tile:hover {
+    transform: none !important;
+  }
+}
