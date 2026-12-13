@@ -489,12 +489,12 @@
 
       
       // Filter any language dropdown/list items so only installed authentic languages appear
-      var ALLOWED_54 = new Set(["ar","en","ro","it","pt","nl","pl","uk","fr","es","de","tr","ru","zh","ja","ko","hi","bn","ur","fa","id","vi","th","el","cs","hu","sv","bg","sr","hr","bs","sk","da","fi","no","sq","sw","az","uz","kk","tl","ms","ca","eu","gl","af","is","et","lv","lt","ta","te","mr","gu","pa","am","ha","yo","so","ku","ps","hy","ka","eo","la"]);
+      var ALLOWED_100 = new Set(["ar","en","es","zh","hi","fr","de","ru","pt","ja","id","tr","ko","vi","it","bn","ur","fa","pl","nl","th","sv","el","cs","ro","hu","da","fi","no","sk","uk","bg","hr","sr","sl","lt","lv","et","sw","fil","ta","te","mr","gu","kn","ml","pa","am","az","uz","kk","ka","hy","ne","si","my","km","lo","mn","af","sq","eu","ca","gl","is","ga","mk","mt","cy","be","bs","ky","tg","tk","ps","ku","so","ha","yo","ig","zu","xh","sn","st","tn","rw","mg","ny","eo","la","gd","co","fy","haw","hmn","sm","su","jv","ms","om"]);
       var langOptions = document.querySelectorAll("option[value], [data-lang], [data-locale]");
       for (var lIdx = 0; lIdx < langOptions.length; lIdx++) {
         var lo = langOptions[lIdx];
         var lval = (lo.getAttribute("data-lang") || lo.getAttribute("data-locale") || lo.getAttribute("value") || "").toLowerCase().split("-")[0].split("_")[0];
-        if (lval && (lval.startsWith("iso") || (lval.length <= 3 && !ALLOWED_54.has(lval) && (lo.tagName === "OPTION" || lo.hasAttribute("data-lang") || lo.hasAttribute("data-locale"))))) {
+        if (lval && (lval.startsWith("iso") || (lval.length <= 3 && !ALLOWED_100.has(lval) && (lo.tagName === "OPTION" || lo.hasAttribute("data-lang") || lo.hasAttribute("data-locale"))))) {
           lo.style.display = "none";
         }
       }

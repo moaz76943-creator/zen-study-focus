@@ -298,7 +298,7 @@
       if(key)node.setAttribute('aria-label',t(key));
     });
     // UI direction only; authored note text and draft input values are untouched.
-    const rtl=new Set(['ar','fa','ur','ps','yi','sd','ug']).has(String(locale).split(/[-_]/)[0]);
+    const rtl=new Set(['ar','fa','ur','ps']).has(String(locale).split(/[-_]/)[0]);
     const host=document.getElementById('nsux-filters');
     if(host)host.dir=rtl?'rtl':'ltr';
     ['nsux-find'].forEach(id=>{const node=document.getElementById(id);if(node)node.dir='auto';});

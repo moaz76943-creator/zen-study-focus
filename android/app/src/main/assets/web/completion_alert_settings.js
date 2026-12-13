@@ -128,7 +128,7 @@ function mountCompletionAlertPicker(host,engine,opts={}){
  if(!host||!host.ownerDocument||!engine||typeof engine.update!=="function")throw new TypeError("host and engine required");
  const doc=host.ownerDocument,t=typeof opts.translate==="function"?opts.translate:(_key,fallback)=>fallback;
  const settings=engine.getSettings(),locale=String(opts.locale||(doc.documentElement&&doc.documentElement.lang)||(doc.documentElement&&doc.documentElement.dir==='rtl'?'ar':'en')).split(/[-_]/)[0].toLowerCase();
- const wrap=doc.createElement("section");wrap.className="completion-alert-picker";wrap.setAttribute("dir",['ar','fa','ur'].includes(locale)?'rtl':'ltr');
+ const wrap=doc.createElement("section");wrap.className="completion-alert-picker";wrap.setAttribute("dir",['ar','fa','ur','ps'].includes(locale)?'rtl':'ltr');
  const css=[
  ".completion-alert-picker{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:clamp(12px,3vw,18px);background:#fff;border:1px solid #dbe5f1;border-radius:20px;color:#19324f;font-size:14px;line-height:1.45}",
  ".completion-alert-picker *{box-sizing:border-box;min-width:0}",

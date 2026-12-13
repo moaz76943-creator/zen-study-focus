@@ -505,7 +505,7 @@
     var node; try { node = (views[state.view] || homeView)(); } catch (e) { node = h('p', { class: 'fc-warn', text: T('error') }); if (root.__dfRecordError) root.__dfRecordError('flashcards-ui', e); }
     mount.appendChild(node); mount.appendChild(h('div', { class: 'fc-toast', role: 'status', 'aria-live': 'polite', text: state.toast || '' }));
     var sz = app.getPrefs().textSize; mount.style.setProperty('--fc-scale', sz === 'large' ? '1.3' : (sz === 'small' ? '0.88' : '1'));
-    mount.setAttribute('dir', lang() === 'ar' ? 'rtl' : (document.documentElement.getAttribute('dir') || 'ltr'));
+    mount.setAttribute('dir', ['ar','fa','ur','ps'].indexOf(rawLang()) !== -1 ? 'rtl' : (document.documentElement.getAttribute('dir') || 'ltr'));
   }
   function init() {
     if (app) return true;

@@ -78,6 +78,11 @@ test('LTR picker uses localized English without moving radio/preview off-screen 
  assert.equal(a.host.find(n=>cls(n,'completion-alert-picker')).attributes.dir,'ltr');
  assert.ok(a.host.find(n=>n.tagName==='H3'&&n.textContent==='Completion sound'));
 });
+test('Pashto completion picker is RTL (ps was missing from the shipped RTL list)',()=>{
+ const a=mount('ps');
+ const picker=a.host.find(n=>cls(n,'completion-alert-picker'));
+ assert.ok(picker);assert.equal(picker.attributes.dir,'rtl');
+});
 
 
 test('stale picker unmount must not silence a newer picker after a re-render',()=>{

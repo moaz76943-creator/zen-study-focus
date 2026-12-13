@@ -132,6 +132,10 @@ test('remaining shipped RTL literals contain no codes outside ar/fa/ps/ur', () =
     ['notes_studio.js', /NS_RTL_LOCALES=new Set\(\[([^\]]*)\]\)/],
     ['js/academic_journal_pdf_exporter_engine.js', /\[([^\]]*)\]\.indexOf\(loc\)/],
     ['modules/sovereign_bidi_engine.js', /RTL_LANGUAGES = \[([^\]]*)\]/],
+    ['completion_alert_settings.js', /\[([^\]]*)\]\.includes\(locale\)\?'rtl':'ltr'/],
+    ['notes_editor_ui.js', /new Set\(\[([^\]]*)\]\)\.has\(/],
+    ['locale_premium_v22.js', /const rtl = Object\.freeze\(\[([^\]]*)\]\)/],
+    ['modules/flashcards/flashcards_ui.js', /\[([^\]]*)\]\.indexOf\(rawLang\(\)\)/],
   ];
   for (const [file, re] of sites) {
     const m = readWeb(file).match(re);
@@ -143,4 +147,28 @@ test('remaining shipped RTL literals contain no codes outside ar/fa/ps/ur', () =
   }
   const goals = readWeb('goals_studio.js').match(/\['ar','fa','ur','ps'[^\]]*\]\.includes\(code\)\?'rtl':'ltr'/);
   assert.ok(goals, 'goals_studio.js: gsDirection literal drifted');
+});
+
+test('completion tone picker RTL regex is exactly the registry RTL set', () => {
+  const src = readWeb('js/completion_tone_picker.js');
+  const m = src.match(/\/\^\(([^)]*)\)\$\//);
+  assert.ok(m, 'completion_tone_picker.js: RTL regex literal not found (pattern drift)');
+  assert.deepEqual([...new Set(m[1].split('|'))].sort(), EXPECTED_RTL);
+});
+
+test('flashcards_ui no longer hard-codes Arabic-only direction', () => {
+  const src = readWeb('modules/flashcards/flashcards_ui.js');
+  assert.ok(!src.includes("setAttribute('dir', lang() === 'ar'"), 'flashcards_ui still treats only ar as RTL for direction');
+  assert.ok(src.includes("['ar','fa','ur','ps'].indexOf(rawLang())"), 'flashcards_ui dir must use the canonical RTL set on rawLang()');
+});
+
+test('universal hotswap language filter allows exactly the 100 registry locales', () => {
+  const src = readWeb('modules/i18n/universal_i18n_hotswap.js');
+  assert.ok(!src.includes('ALLOWED_54'), 'stale ALLOWED_54 (54 of 100 locales) still present');
+  const m = src.match(/ALLOWED_100 = new Set\(\[([^\]]*)\]\)/);
+  assert.ok(m, 'ALLOWED_100 literal not found in universal_i18n_hotswap.js');
+  const codes = [...new Set(stringCodes(m[1]))].sort();
+  assert.deepEqual(codes, official.map((l) => l.code).sort(), 'hotswap allowlist drifted from the 100-language registry');
+  assert.ok(codes.includes('fil'), 'Filipino (fil) must be allowed, not hidden');
+  assert.ok(!codes.includes('tl'), "unregistered 'tl' must not be in the allowlist (registry code is 'fil')");
 });
