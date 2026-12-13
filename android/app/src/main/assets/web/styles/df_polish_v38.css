@@ -98,3 +98,43 @@
     transform: none !important;
   }
 }
+
+/* ---------- 7. SPATIAL EXPAND: GPU fade/slide on open (120Hz-safe) ---------- */
+/* .df-spatial-body flips display:none -> flex on expand, which restarts
+   this animation automatically. Transform/opacity only: zero layout work. */
+@keyframes dfSpatialBodyIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.df-spatial-body {
+  animation: dfSpatialBodyIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .df-spatial-body { animation: none; }
+}
+
+/* ---------- 8. BOTTOM NAV: single-line labels, even capsule height --------- */
+/* "Quick training" wrapped to two lines, making its nav button taller than
+   its neighbours. One line + ellipsis keeps the capsule uniformly tall at
+   every viewport (labels already ellipsize gracefully below ~340px). */
+body:not(.df-pill-nope) .bottom-nav-capsule .bnav-btn > :is(span[data-i18n], #navTrainingText) {
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+/* Give the longest label ("Quick training", ~62px) a wider share of the
+   capsule instead of ellipsizing it; siblings keep >=49px (labels <=40px). */
+#navTraining { flex-grow: 1.45 !important; }
+
+/* ---------- 9. STUDIOS PILL: dim while scrolling ---------------------------- */
+/* The pill floats over the bottom-right of the viewport. While the user
+   scrolls/reads, dimming it keeps the content beneath readable; it
+   restores ~700ms after scrolling stops (wiring: studio_navigator_drawer.js). */
+#zenStudioTriggerPill {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.2s ease,
+              background-color 0.15s ease,
+              opacity 0.25s ease !important;
+}
+#zenStudioTriggerPill.df-pill-dim { opacity: 0.35; }

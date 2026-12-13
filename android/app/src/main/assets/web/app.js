@@ -64204,7 +64204,7 @@ function() {
       btn.type = 'button';
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', String(t.id === activeTabId));
-      btn.style.cssText = 'padding:6px 12px;border-radius:10px;border:none;font-size:11px;cursor:pointer;transition:all 0.15s;';
+      btn.style.cssText = 'padding:6px 12px;border-radius:10px;border:none;font-size:11px;cursor:pointer;transition:all 0.15s;flex:0 0 auto;';
       btn.textContent = t.label;
       btn.onclick = function() { switchSubTab(t.id); };
       navBar.appendChild(btn);
