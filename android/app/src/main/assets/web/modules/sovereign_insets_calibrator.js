@@ -251,7 +251,7 @@
                 var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
                 var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                 var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
+                var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && paddingBottom >= 200;
                 var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                 var inflowClearance;
@@ -296,7 +296,7 @@
                           var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
                           var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
+                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && paddingBottom >= 200;
                           var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                           if (isImeOpen) {
