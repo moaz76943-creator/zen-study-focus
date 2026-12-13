@@ -491,7 +491,15 @@
           // Use VOICE_PEAK_CEILING for consistent gain staging.
           const scaledVol = Math.max(0.0001, VOICE_PEAK_CEILING * finalVol(S.volume));
           targets.forEach(function (entry) {
-            try { entry.gain.gain.setValueAtTime(scaledVol, vctx.currentTime); } catch (e) {}
+            // 30ms ramp (AudioCore standard), never an instant step: a bare
+            // setValueAtTime jump on a sounding loop is an audible click/pop
+            // (static burst) on every volume-slider move.
+            try {
+              const p = entry.gain.gain, t0 = vctx.currentTime;
+              p.cancelScheduledValues(t0);
+              p.setValueAtTime(p.value, t0);
+              p.linearRampToValueAtTime(scaledVol, t0 + FADE_OUT_SEC);
+            } catch (e) {}
           });
         }
         // Also update AudioCore master volume if available
@@ -510,8 +518,11 @@
         const scaledVol = Math.max(0.0001, VOICE_PEAK_CEILING * finalVol(S.volume));
         targets.forEach(function (entry) {
           try {
-            entry.gain.gain.cancelScheduledValues(vctx.currentTime);
-            entry.gain.gain.setValueAtTime(scaledVol, vctx.currentTime);
+            // Click-free mute/unmute: ramp instead of an instant step (pops).
+            const p = entry.gain.gain, t0 = vctx.currentTime;
+            p.cancelScheduledValues(t0);
+            p.setValueAtTime(p.value, t0);
+            p.linearRampToValueAtTime(scaledVol, t0 + FADE_OUT_SEC);
           } catch (e) {}
         });
       }

@@ -110,6 +110,16 @@
       this.spatialPanner.coneInnerAngle = 360;
       this.spatialPanner.coneOuterAngle = 360;
       this.spatialPanner.coneOuterGain = 0;
+      // Deterministic front position (1m ahead): a PannerNode left at the
+      // origin sits exactly ON the listener, where the exponential distance
+      // model + HRTF direction are degenerate — browsers render that as an
+      // unpositioned, comb-colored blast (perceived harsh hiss on noise).
+      try {
+        const t0 = ctx.currentTime;
+        if (this.spatialPanner.positionX) this.spatialPanner.positionX.setValueAtTime(0, t0);
+        if (this.spatialPanner.positionY) this.spatialPanner.positionY.setValueAtTime(0, t0);
+        if (this.spatialPanner.positionZ) this.spatialPanner.positionZ.setValueAtTime(-1, t0);
+      } catch (e) {}
 
       this.eqFilters = EQ_FREQUENCIES.map((freq, idx) => {
         const filter = ctx.createBiquadFilter();
@@ -454,7 +464,15 @@
       if (idx >= 0 && idx < this.eqGains.length) {
         this.eqGains[idx] = gain;
         if (this.eqFilters && this.eqFilters[idx]) {
-          this.eqFilters[idx].gain.setValueAtTime(gain, this.audioCtx ? this.audioCtx.currentTime : 0);
+          // Click-free EQ moves: anchor + 30ms ramp. A bare setValueAtTime
+          // step on a sounding loop pops (audible static tick per slider move).
+          try {
+            const t0 = this.audioCtx ? this.audioCtx.currentTime : 0;
+            const gp = this.eqFilters[idx].gain;
+            gp.cancelScheduledValues(t0);
+            gp.setValueAtTime(gp.value, t0);
+            gp.linearRampToValueAtTime(gain, t0 + 0.03);
+          } catch (e) {}
         }
         this.saveEq();
       }

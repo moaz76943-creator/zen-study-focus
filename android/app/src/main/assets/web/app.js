@@ -14718,7 +14718,9 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
         if (typeof window.dfApplySmoothAudioFade === "function") {
           window.dfApplySmoothAudioFade(window._soundscapeGain, v * 0.25, 0.5, window._soundscapeCtx);
         } else {
-          window._soundscapeGain.gain.setValueAtTime(v * 0.25, window._soundscapeCtx.currentTime);
+          const gp = window._soundscapeGain.gain, gt = window._soundscapeCtx.currentTime;
+          gp.setValueAtTime(gp.value, gt);
+          gp.linearRampToValueAtTime(v * 0.25, gt + 0.03);
         }
       }
     } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
@@ -14894,7 +14896,9 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
         if (typeof window.dfApplySmoothAudioFade === "function") {
           window.dfApplySmoothAudioFade(window._soundscapeGain, duckedVol * 0.25, 0.25, window._soundscapeCtx);
         } else {
-          window._soundscapeGain.gain.setValueAtTime(duckedVol * 0.25, window._soundscapeCtx.currentTime);
+          const gp = window._soundscapeGain.gain, gt = window._soundscapeCtx.currentTime;
+          gp.setValueAtTime(gp.value, gt);
+          gp.linearRampToValueAtTime(duckedVol * 0.25, gt + 0.03);
         }
       }
     } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
@@ -14918,7 +14922,9 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
         if (typeof window.dfApplySmoothAudioFade === "function") {
           window.dfApplySmoothAudioFade(window._soundscapeGain, _preDuckedVolume * 0.25, 0.8, window._soundscapeCtx);
         } else {
-          window._soundscapeGain.gain.setValueAtTime(_preDuckedVolume * 0.25, window._soundscapeCtx.currentTime);
+          const gp = window._soundscapeGain.gain, gt = window._soundscapeCtx.currentTime;
+          gp.setValueAtTime(gp.value, gt);
+          gp.linearRampToValueAtTime(_preDuckedVolume * 0.25, gt + 0.03);
         }
       }
     } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
@@ -62993,7 +62999,10 @@ function() {
       try {
         const now = spatialAudioCtx.currentTime;
         masterSpatialGain.gain.cancelScheduledValues(now);
-        masterSpatialGain.gain.setValueAtTime(1.0, now);
+        // Click-free re-open: anchor + 30ms ramp (an instant 0→1 step on a
+        // live spatial chain pops as a static burst).
+        masterSpatialGain.gain.setValueAtTime(masterSpatialGain.gain.value, now);
+        masterSpatialGain.gain.linearRampToValueAtTime(1.0, now + 0.03);
       } catch (_) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", _); }
     }
   }
@@ -65032,7 +65041,10 @@ function() {
           muteBtn.style.color = isMuted ? '#dc2626' : '#475569';
           muteBtn.textContent = isMuted ? 'Muted' : 'Mute';
           if (spatialSourcesMap[tr.id] && spatialSourcesMap[tr.id].gain) {
-            spatialSourcesMap[tr.id].gain.gain.setValueAtTime(isMuted ? 0.0001 : 0.75, spatialAudioCtx.currentTime);
+            const gp = spatialSourcesMap[tr.id].gain.gain, gt = spatialAudioCtx.currentTime;
+            gp.cancelScheduledValues(gt);
+            gp.setValueAtTime(gp.value, gt);
+            gp.linearRampToValueAtTime(isMuted ? 0.0001 : 0.75, gt + 0.03);
           }
         };
 

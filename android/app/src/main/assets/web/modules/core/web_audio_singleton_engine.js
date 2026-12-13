@@ -36,6 +36,18 @@
         return null;
     }
 
+    // Gesture+visible+throw-safe context acquisition: AudioCore.getContext()
+    // THROWS while gesture-disarmed (hidden/pagehide/startup). These cue
+    // players called it bare, so a cue fired from a timer while hidden threw
+    // into its caller — and pre-gesture it could mint sound nobody asked
+    // for. Fail silent (null) exactly like every AudioCore-gated satellite.
+    function acquireCtx() {
+        if (!audioCore) return null;
+        if (typeof document !== 'undefined' && document.hidden) return null;
+        if (typeof audioCore.isGestureReceived === 'function' && !audioCore.isGestureReceived()) return null;
+        try { return audioCore.getContext(); } catch (_) { return null; }
+    }
+
     const WebAudioSingletonEngine = {
         isInitialized: false,
 
@@ -53,7 +65,7 @@
 
         playTactileClick: function () {
             if (!audioCore) return;
-            const ctx = audioCore.getContext();
+            const ctx = acquireCtx();
             if (!ctx) return;
             // Pre-rendered click buffer: 600Hz -> 150Hz exponential sweep, 35ms
             const buffer = createToneBuffer(ctx, 600, 0.035, 0.08);
@@ -70,7 +82,7 @@
 
         playSessionStartBell: function () {
             if (!audioCore) return;
-            const ctx = audioCore.getContext();
+            const ctx = acquireCtx();
             if (!ctx) return;
             // Pre-rendered bell buffer: 528Hz -> 1056Hz exponential sweep, 1.2s
             const buffer = createToneBuffer(ctx, 528, 1.2, 0.15);
@@ -88,7 +100,7 @@
 
         playSessionCompleteChime: function () {
             if (!audioCore) return;
-            const ctx = audioCore.getContext();
+            const ctx = acquireCtx();
             if (!ctx) return;
             // Three harmonic chimes: 528Hz, 660Hz, 792Hz, each 1.8s, staggered by 0.22s
             [528, 660, 792].forEach((freq, index) => {
