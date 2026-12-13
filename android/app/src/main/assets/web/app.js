@@ -78043,9 +78043,9 @@ document.head.appendChild(el);}
 const activeLang=(typeof cfg!=='undefined'&&cfg&&cfg.lang)||document.documentElement.getAttribute('lang')||'en';
 const isRtl=typeof window.dfIsRtlLocale==='function'?window.dfIsRtlLocale(activeLang):false;
 let c=':root{--df-zoom:1;--df-line-h:1.5;}';
-c+=`html[dir="rtl"] body{direction:rtl;text-align:right;}`;
-c+=`html[dir="ltr"] body{direction:ltr;text-align:left;}`;
-c+=`body{direction:${isRtl?'rtl':'ltr'};text-align:${isRtl?'right':'left'};}`;
+c+=`html[dir="rtl"] body{direction:rtl;text-align:start;}`;
+c+=`html[dir="ltr"] body{direction:ltr;text-align:start;}`;
+c+=`body{direction:${isRtl?'rtl':'ltr'};text-align:start;}`;
 c+='input,textarea{background:#fff;color:#0f172a;}';
 c+='.df-scale{max-width:100%;}';
 el.textContent=c;

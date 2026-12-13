@@ -323,6 +323,12 @@ section('RTL layout: no hardcoded direction:rtl islands; logical properties used
     'quiz answer panel must not force RTL (use text-align:start)');
   assert.ok(app.includes('border-inline-end:1px solid #f1f5f9;padding-inline-end:12px;text-align:start'),
     'flashcard translation column must use border/padding-inline-end + text-align:start');
+  assert.ok(app.includes('html[dir="rtl"] body{direction:rtl;text-align:start;}'),
+    'dfApplyRtlA11yStyles RTL body must use logical text-align:start');
+  assert.ok(app.includes('html[dir="ltr"] body{direction:ltr;text-align:start;}'),
+    'dfApplyRtlA11yStyles LTR body must use logical text-align:start');
+  assert.ok(!app.includes('text-align:${isRtl?\'right\':\'left\'}'),
+    'dfApplyRtlA11yStyles must not use physical right/left body alignment');
   const html = readText('android/app/src/main/assets/web/index.html');
   assert.ok(html.includes('[dir="rtl"] input, [dir="rtl"] textarea, [dir="rtl"] select'),
     'index.html must keep RTL input alignment polish');

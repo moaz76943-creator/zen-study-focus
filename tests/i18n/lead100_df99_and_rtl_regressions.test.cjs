@@ -179,9 +179,9 @@ test('app.js injected UI uses logical margins (no physical margin-left/right)', 
   const paddings = [...app.matchAll(/padding-(left|right):[^;']*/g)].map(m => m[0]);
   assert.deepEqual(paddings, ['padding-left: var(--safe-left) !important', 'padding-right: var(--safe-right) !important']);
   // text-align:left remains only in the RSVP pivot span (physical by design,
-  // sibling span is text-align:right in a 1fr/auto/1fr grid) and the
-  // dir-guarded a11y style string.
-  assert.equal((app.match(/text-align:left/g) || []).length, 2);
+  // sibling span is text-align:right in a 1fr/auto/1fr grid). The a11y guard
+  // stylesheet now uses logical text-align:start for both directions.
+  assert.equal((app.match(/text-align:left/g) || []).length, 1);
   assert.ok(app.includes("sufSpan.style.cssText = 'text-align:left;color:#334155;white-space:pre;'"));
 });
 

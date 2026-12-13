@@ -120,7 +120,7 @@ test('duplicate "Name • Name" labels never render for any of the 100 languages
 test('no unconditional direction:rtl inline styles in app.js injected UI', () => {
   const bad = app.split('\n').filter((l) => l.includes('direction:rtl;') && !l.includes('html[dir='));
   assert.deepEqual(bad, [], 'unconditional direction:rtl remains:\n' + bad.slice(0, 3).join('\n'));
-  assert.ok(app.includes('html[dir=') && app.includes('body{direction:rtl;text-align:right;}'), 'conditional RTL stylesheet generation missing');
+  assert.ok(app.includes('html[dir=') && app.includes('body{direction:rtl;text-align:start;}'), 'conditional RTL stylesheet generation missing');
 });
 
 test('language picker CSS uses logical (direction-aware) alignment', () => {

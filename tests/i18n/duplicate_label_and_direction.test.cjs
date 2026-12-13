@@ -100,5 +100,10 @@ test('app.js applies direction and logical text alignment for LTR and RTL', () =
   // [dir=ltr] islands (digits/dates/code) inside RTL pages. dir mirrors start.
   assert.match(appSource, /document\.body\.style\.textAlign\s*=\s*'start'/, 'logical body alignment (text-align:start) missing');
   assert.doesNotMatch(appSource, /document\.body\.style\.textAlign\s*=\s*isRtl\s*\?\s*'right'/, 'physical body text-align must not return');
+  // The injected a11y stylesheet must also stay logical; physical right/left
+  // on body would break LTR islands (numbers/dates/code) inside RTL pages.
+  assert.match(appSource, /html\[dir="rtl"\] body\{direction:rtl;text-align:start;\}/, 'a11y guard RTL body must use text-align:start');
+  assert.match(appSource, /html\[dir="ltr"\] body\{direction:ltr;text-align:start;\}/, 'a11y guard LTR body must use text-align:start');
+  assert.doesNotMatch(appSource, /text-align:\$\{isRtl\?'right':'left'\}/, 'a11y guard must not use physical right/left');
   assert.match(appSource, /const resolvedDir = isRtl \? 'rtl' : 'ltr';/, 'resolvedDir derivation missing');
 });
