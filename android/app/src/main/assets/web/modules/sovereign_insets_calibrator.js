@@ -304,17 +304,21 @@
                             return Math.max(0, inflowClearance - baseClearance);
                           }
 
-                          // Case 2: Extreme viewport compression — inflowClearance < baseClearance.
+                          // Case 2: Viewport compression — inflowClearance < baseClearance.
                           // The capsuleHeight has already been reduced to minimum (48px) in applyCSSVariables.
-                          // Shift the floating stack UP so FAB bottom clears content end with 12px gap.
-                          // Target FAB bottom = inflowClearance + 12.
-                          // Base FAB bottom = capsuleHeight + 76 = baseClearance - 66.
-                          // Required upward shift = target - base = (inflowClearance + 12) - (baseClearance - 66)
-                          // = inflowClearance - baseClearance + 78.
-                          // Simplified (equivalent, slightly more conservative): baseClearance - inflowClearance.
+                          // Shift the floating stack UP so FAB top clears content end with 12px gap.
+                          // At base position: FAB top = baseClearance - 12. Content end = inflowClearance.
+                          // Gap = (baseClearance - 12) - inflowClearance = baseClearance - inflowClearance - 12.
+                          // We need gap >= 12 => baseClearance - inflowClearance >= 24.
+                          // If baseClearance - inflowClearance < 24, shift up by (24 - (baseClearance - inflowClearance))
+                          // = inflowClearance - baseClearance + 24.
                           if (inflowClearance < baseClearance) {
-                            var expansion = baseClearance - inflowClearance;
-                            return Math.max(0, expansion);
+                            var gapAtBase = baseClearance - inflowClearance - 12;
+                            if (gapAtBase < 12) {
+                              var expansion = 12 - gapAtBase; // = inflowClearance - baseClearance + 24
+                              return Math.max(0, expansion);
+                            }
+                            return 0;
                           }
 
                           // Case 3: Moderate viewport compression — inflowClearance capped below comfort floor (380px)
