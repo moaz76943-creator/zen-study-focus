@@ -143,6 +143,11 @@ public class MainActivity extends AppCompatActivity {
             // cutout was honoured, so a side nav bar could underlap content).
             int paddingLeft = Math.max(systemBars.left, displayCutout.left);
             int paddingRight = Math.max(systemBars.right, displayCutout.right);
+            // XIAOMI ANDROID 15 FIX: On HyperOS, landscape 3-button nav bar may report
+            // on navigationBars.left/right instead of (or in addition to) systemBars.left/right.
+            // Union both to ensure the side padding covers the nav bar in all cases.
+            paddingLeft = Math.max(paddingLeft, navigationBars.left);
+            paddingRight = Math.max(paddingRight, navigationBars.right);
 
             // Xiaomi/HyperOS identification — must be computed BEFORE gesture nav logic
             // because isXiaomi is used to correct broken 3-button nav detection on HyperOS.
@@ -186,6 +191,26 @@ public class MainActivity extends AppCompatActivity {
             if (isXiaomi && hasGestureHandle && !hasVisibleNavBar && (reportedNavBarDp == 0 || reportedNavBarDp < 80)) {
                 isGestureNav = false;
             }
+            // ADDITIONAL XIAOMI FIX: On Android 15 (API 35), Xiaomi HyperOS may report
+            // navigationBars.bottom > 0 but systemBars.bottom == 0 (or vice versa) for
+            // 3-button nav. Union the two to get the true nav bar height for detection.
+            int unionNavBarBottom = Math.max(navigationBars.bottom, systemBars.bottom);
+            int unionNavBarDp = Math.round(unionNavBarBottom / density);
+            // If union reports a plausible 3-button nav height (80-300dp) but gesture handle
+            // also exists, treat as 3-button nav on Xiaomi (gesture handle is phantom).
+            if (isXiaomi && hasGestureHandle && unionNavBarDp >= 80 && unionNavBarDp <= 300) {
+                isGestureNav = false;
+            }
+
+            // DEFENSIVE: On Xiaomi Android 15, also check if systemBars.bottom reports
+            // a plausible 3-button nav height but navigationBars.bottom is 0 (split reporting).
+            // Use the MAX of systemBars and navigationBars for all subsequent nav bar logic.
+            int effectiveNavBarBottom = Math.max(systemBars.bottom, navigationBars.bottom);
+            int effectiveNavBarDp = Math.round(effectiveNavBarBottom / density);
+            // Override reportedNavBarDp with the effective (union) value for floor logic
+            reportedNavBarDp = effectiveNavBarDp;
+            // Ensure rawNavBottom uses the effective nav bar height (not just systemBars.bottom)
+            rawNavBottom = Math.max(rawNavBottom, effectiveNavBarBottom);
 
             // Defensive floors apply ONLY on total detection failure (reported == 0).
             // UNCONDITIONAL floors (the previous 200dp status / 200dp Xiaomi nav /
@@ -269,6 +294,16 @@ public class MainActivity extends AppCompatActivity {
                     webView.invalidate();
                 }
             });
+            // EXTRA DEFENSE FOR XIAOMI ANDROID 15: Force a second relayout pass after a short
+            // delay to handle cases where the first relayout doesn't fully propagate due to
+            // HyperOS rendering pipeline quirks. Also force a layout on the decor view.
+            webView.postDelayed(() -> {
+                if (webView != null && !isDestroyed()) {
+                    webView.requestLayout();
+                    webView.invalidate();
+                    getWindow().getDecorView().requestLayout();
+                }
+            }, 16); // ~1 frame at 60Hz
 
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
