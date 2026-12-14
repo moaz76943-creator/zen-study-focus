@@ -393,9 +393,9 @@
 
               // VIEWPORT PROTECTION: Ensure inflow clearance fits within the layout viewport.
               // The WebView layout viewport height = document.documentElement.clientHeight (after native
-              // parent FrameLayout padding). Body padding (inflowClearance) must leave at least 120px
-              // for content (increased from 100px for safer card rendering). The floating stack (capsule,
-              // Studios pill, FAB) has base clearance baseClearance = capsuleHeight + 142 (FAB top + 12px gap).
+              // parent FrameLayout padding). Body padding (inflowClearance) must leave at least 160px
+              // for content (increased from 120px for safer card rendering on Xiaomi Android 15).
+              // The floating stack (capsule, Studios pill, FAB) has base clearance baseClearance = capsuleHeight + 142 (FAB top + 12px gap).
               // Strategy: reduce capsuleHeight first so baseClearance <= maxInflowClearance.
               // Then compute inflowClearance = clamp(desired, baseClearance, maxInflowClearance).
               // desired = max(baseClearance, 380px comfort floor).
@@ -408,7 +408,7 @@
                   actualViewportHeight = window.innerHeight;
               }
               if (actualViewportHeight > 0) {
-                  var maxInflowClearance = actualViewportHeight - 120; // Increased from 100px for safer card rendering
+                  var maxInflowClearance = actualViewportHeight - 160; // Increased from 120px for safer card rendering
                   var minCapsuleHeight = 48;
 
                   // Reduce capsuleHeight so baseClearance fits within maxInflowClearance.

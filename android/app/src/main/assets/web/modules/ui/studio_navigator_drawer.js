@@ -583,10 +583,17 @@
             // plus Scratchpad trigger (left:90px, up to ~280px) plus safe-area-inset-right
             // so Studios pill never overlaps the FAB or Scratchpad on narrow screens
             // or devices with right-edge cutouts.
-            // Allow Studios pill to use up to available width minus FAB zone (90px) and right gap (12px).
+            // Allow Studios pill to use up to available width minus FAB zone (90px), scratchpad zone
+            // (left: 90px, max-width: min(280px, calc(50vw - 48px))), and right gap (12px).
+            // On narrow screens (<656px): scratchpad width = 50vw - 48px.
+            // Studios pill left edge = 100vw - 12px - pillWidth >= 90px + scratchpadWidth + 12px
+            // => pillWidth <= 100vw - 114px - scratchpadWidth = 50vw - 66px.
+            // On wide screens (>=656px): scratchpad width = 280px.
+            // => pillWidth <= 100vw - 114px - 280px = 100vw - 394px.
+            // Unified formula min(320px, calc(50vw - 66px)) matches both at 656px breakpoint.
             // Max 320px cap prevents overly wide pills on tablets.
-            // Matches CSS guard: max-width: min(320px, calc(100vw - 90px)) !important
-            pill.style.maxWidth = "min(320px, calc(100vw - 90px))";
+            // Matches CSS guard: max-width: min(320px, calc(50vw - 66px)) !important
+            pill.style.maxWidth = "min(320px, calc(50vw - 66px))";
             // Minimum width ensures the pill is at least large enough for the label
             // on very narrow screens; content will grow up to maxWidth.
             // Reduced from 220px to 140px to prevent forced overlap on narrow screens.

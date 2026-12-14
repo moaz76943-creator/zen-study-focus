@@ -155,8 +155,8 @@ assert.ok(!java.includes('xiaomiMinNavDp'),
   'unconditional 200dp Xiaomi nav floor must not return (it crushed the viewport and clipped bottom cards)');
 assert.ok(html.includes('id="android15-systembars-final-guard"'),
   'index.html must load the final systemBars dock guard last');
-assert.ok(html.includes('max-width: min(320px, calc(100vw - 90px)) !important'),
-  'Studios pill must never reach into the FAB zone on narrow screens');
+assert.ok(html.includes('max-width: min(320px, calc(50vw - 66px)) !important'),
+  'Studios pill must never reach into the FAB or Scratchpad zone on narrow screens');
 assert.ok(calibrator.includes('actualViewportHeight - 122'),
   'calibrator must hard-cap the floating stack inside short viewports');
 

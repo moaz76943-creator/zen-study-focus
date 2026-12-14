@@ -54,7 +54,7 @@ test('index.html loads the final systemBars dock guard last', () => {
   const v27At = html.indexOf('styles/df_polish_v27.css');
   assert.ok(v27At > 0 && guardAt > v27At, 'dock guard must load after df_polish_v27.css (last in <head>)');
   const guard = html.slice(guardAt, html.indexOf('</style>', guardAt));
-  assert.match(guard, /max-width:\s*min\(320px,\s*calc\(100vw - 90px\)\) !important/, 'Studios pill FAB-zone cap missing');
+  assert.match(guard, /max-width:\s*min\(320px,\s*calc\(50vw - 66px\)\) !important/, 'Studios pill FAB-zone and Scratchpad-zone cap missing');
   assert.match(guard, /\.bottom-nav-capsule\s*\{[^}]*bottom:\s*var\(--df-dock-bottom/, 'capsule dock rule missing');
   assert.match(guard, /\.floating-plus-fab\s*\{[^}]*bottom:\s*var\(--df-fab-bottom/, 'FAB dock rule missing');
   const guardCss = guard.replace(/\/\*[\s\S]*?\*\//g, '');

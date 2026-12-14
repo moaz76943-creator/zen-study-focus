@@ -1886,11 +1886,14 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   }
   #zenStudioTriggerPill {
     bottom: var(--df-studios-pill-bottom, 76px) !important;
-    /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap) on
-       narrow screens: the inline 220px min-width forced the pill over the FAB /
-       scratchpad trigger on 320-360px devices. */
+    /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap = 90px) or
+       the Scratchpad trigger zone (left:90px, max-width: min(280px, calc(50vw - 48px)))
+       on narrow screens: the inline 220px min-width forced the pill over the FAB /
+       scratchpad trigger on 320-360px devices.
+       Unified formula: min(320px, calc(50vw - 66px)) reserves space for FAB (90px) +
+       scratchpad (up to 50vw - 48px on narrow screens, 280px on wide) + 12px gaps. */
     min-width: 0 !important;
-    max-width: min(320px, calc(100vw - 90px)) !important;
+    max-width: min(320px, calc(50vw - 66px)) !important;
     /* Hard geometry lock: prevent pill from stretching vertically or wrapping.
        Ensures 48-56px touch target with ellipsis for long labels. */
     height: auto !important;
