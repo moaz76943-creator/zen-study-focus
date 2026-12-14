@@ -136,7 +136,7 @@
                             <h3 style="margin:0;font-size:15px;font-weight:700;color:#111827;">✦ Cognitive Flow & Pacing Sentinel</h3>
                             <p style="margin:2px 0 0 0;font-size:12px;color:#6B7280;">Velocity Curve • Dynamic Load-Balancing • Burnout Shield</p>
                         </div>
-                        <div style="text-align:right;">
+                        <div style="text-align:end;">
                             <div style="font-size:18px;font-weight:800;color:#111827;font-variant-numeric:tabular-nums;">${latest.score} / 100</div>
                             <div style="font-size:10px;font-weight:700;color:#059669;text-transform:uppercase;">${latest.velocity}</div>
                         </div>
