@@ -625,6 +625,19 @@
 
                         document.body.appendChild(pill);
 
+                        // Dim the pill while the user scrolls so content passing
+                        // beneath it stays readable; restore ~700 ms after the
+                        // scroll settles. Capture phase catches inner scrollers
+                        // (the app scrolls a wrapper div, not only the window).
+                        var dfPillDimTimer = null;
+                        document.addEventListener("scroll", function () {
+                            pill.classList.add("df-pill-dim");
+                            if (dfPillDimTimer) clearTimeout(dfPillDimTimer);
+                            dfPillDimTimer = setTimeout(function () {
+                                pill.classList.remove("df-pill-dim");
+                            }, 700);
+                        }, { capture: true, passive: true });
+
                         // Set CSS variable for Studios pill right clearance so body content never overlaps it.
                         // Measure after layout to get actual rendered width (content-sized, not maxWidth).
                         // Re-measure on viewport resize and when calibrator updates insets (which can change maxWidth via --df-safe-right).
