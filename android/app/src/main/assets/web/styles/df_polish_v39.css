@@ -1,0 +1,66 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v39 (Lead Designer live audit, 412px + 320px)
+   Extends df_polish_v38.css (…→v37→v38→v39). Loaded after v38 and BEFORE
+   the Android-15 systemBars final guard in index.html, which stays last
+   in <head>. Live-audit findings repaired here:
+
+   1. NOTES-TAB CLUTTER (Pillars 2/3/4/7): dfBootMasterPillars() and
+      dfInitSovereignUiBridge() render the Speed Reader, STEM Typesetter,
+      Whiteboard and Feynman studios into their sec-notes mounts at boot,
+      and nothing ever hid them again — the Notes tab permanently carried
+      four full studio panels under the flagship Cornell studio. Same bug
+      class v30 fixed for Pillar 8 on the Timer tab. Mounts now stay
+      display:none until their opener adds .df-studio-open (set in
+      app.js immediately before the opener's scrollIntoView, v29/v30
+      pattern), so Notes opens on the Cornell studio + the notes list.
+      Pillar 1 (Cornell Tri-Zone) has no opener — it is primary Notes
+      content and stays visible.
+
+   2. 120Hz REGRESSION (v37): v37 re-claimed
+      `.training-progress-bar span, .today-progress-track span` with
+      `transition: width 0.3s !important`, overriding v35's
+      transform-based fill. The setters in quick_training.js drive
+      `transform: scaleX(...)` on persistent elements, so the width
+      transition animated nothing while every transform update snapped
+      instantly — progress bars jumped instead of gliding, and any
+      width write would have animated layout. v39 restores the
+      compositor-only contract: width pinned at 100%, inline-start
+      origin, `transition: transform` only.
+
+   120Hz budget unchanged: transform/opacity motion only, no blanket
+   will-change, no perpetual animation, real reduced-motion block.
+   Security/SAF/test invariants untouched: no env(safe-area-inset-*)
+   in this file (the final guard owns insets), no storage/audio/DOM
+   order changes, every older sheet left byte-identical (monotonic
+   chain: never edit old sheets).
+   ============================================================================ */
+
+/* ---------- 1. Notes studio mounts: hidden until their opener opens them - */
+#dfPillar2SpeedReaderMount:not(.df-studio-open),
+#dfPillar3StemMount:not(.df-studio-open),
+#dfPillar4WhiteboardMount:not(.df-studio-open),
+#dfPillar7FeynmanMount:not(.df-studio-open) {
+  display: none !important;
+}
+/* An opened mount is a destination: land it clear of the app header and
+   of the floating Studios pill (v29 scroll-margin pattern). */
+#sec-notes .df-studio-open {
+  scroll-margin-top: 16px;
+  scroll-margin-bottom: 140px;
+}
+
+/* ---------- 2. 120Hz: progress fills glide on transform, never width ----- */
+.training-progress-bar span,
+.today-progress-track span {
+  width: 100% !important;
+  transform-origin: inline-start !important;
+  transition: transform 0.2s ease !important;
+}
+
+/* ---------- Reduced motion: progress fills snap, no glide ----------------- */
+@media (prefers-reduced-motion: reduce) {
+  .training-progress-bar span,
+  .today-progress-track span {
+    transition: none !important;
+  }
+}
