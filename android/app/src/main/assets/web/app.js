@@ -7585,7 +7585,7 @@ const VocabUIController = (function() {
       const delCardBtn = document.createElement('button');
       delCardBtn.className = 'df-card-delete-btn';
       delCardBtn.dataset.deleteCardId = String(item.id);
-      delCardBtn.style.cssText = 'background:transparent;border:none;color:#94a3b8;font-size:11px;cursor:pointer;margin-inline-end:auto;';
+      delCardBtn.style.cssText = 'background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer;margin-inline-end:auto;';
       delCardBtn.title = 'Delete Card';
       delCardBtn.textContent = '✕';
       const transText = document.createElement('div');
@@ -57529,6 +57529,9 @@ function() {
         window.dfRenderMasterPillar2StudioDom('dfPillar2SpeedReaderMount');
         mount = document.getElementById('dfPillar2SpeedReaderMount');
       }
+      // v39: mount stays hidden until opened (v30 P8 pattern) — Notes no
+      // longer permanently carries every studio panel.
+      if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -59669,6 +59672,8 @@ function() {
         window.dfRenderMasterPillar3StudioDom('dfPillar3StemMount');
         mount = document.getElementById('dfPillar3StemMount');
       }
+      // v39: mount stays hidden until opened (v30 P8 pattern).
+      if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -61705,6 +61710,8 @@ function() {
         window.dfRenderMasterPillar4StudioDom('dfPillar4WhiteboardMount');
         mount = document.getElementById('dfPillar4WhiteboardMount');
       }
+      // v39: mount stays hidden until opened (v30 P8 pattern).
+      if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         mount.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -64206,7 +64213,7 @@ function() {
       btn.type = 'button';
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', String(t.id === activeTabId));
-      btn.style.cssText = 'padding:6px 12px;border-radius:10px;border:none;font-size:11px;cursor:pointer;transition:all 0.15s;flex:0 0 auto;';
+      btn.style.cssText = 'padding:6px 12px;border-radius:10px;border:none;font-size:11px;cursor:pointer;transition:background-color .15s,color .15s,box-shadow .15s;flex:0 0 auto;';
       btn.textContent = t.label;
       btn.onclick = function() { switchSubTab(t.id); };
       navBar.appendChild(btn);
@@ -68603,6 +68610,8 @@ function() {
       window.dfRenderMasterPillar7StudioDom('dfPillar7FeynmanMount');
       host = document.getElementById('dfPillar7FeynmanMount');
     }
+    // v39: mount stays hidden until opened (v30 P8 pattern).
+    if (host) host.classList.add('df-studio-open');
     if (host && typeof host.scrollIntoView === 'function') {
       const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
