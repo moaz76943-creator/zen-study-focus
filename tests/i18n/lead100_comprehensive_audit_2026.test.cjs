@@ -27,6 +27,9 @@ const catalogOf = (l) => l.catalogCode || (reg.variants || {})[l.code] || l.code
 const src = JSON.parse(readRepo('i18n/source_en.json'));
 const srcKeys = Object.keys(src);
 const ph = (s) => (String(s).match(/\{\d+\}/g) || []).sort().join(',');
+// Lowercase letters/digits/marks only: hyphenation/compounding camouflage
+// ('Spaced-Repetition-System') normalizes identically to the English source.
+const normalizedForm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}\p{M}_]/gu, '');
 
 const HEBREW = /[\u0590-\u05FF]/;
 const NON_WESTERN_DIGITS = /[٠-٩۰-۹०-९૦-૯௦-௯౦-౯೦-೯൦-൯๐-๙໐-໙၀-၉០-៩༠-༩]/;
@@ -109,6 +112,7 @@ test('placeholder integrity: {0}/{1} tokens match source in every translation', 
 test('untranslated fallbacks: zero English leaks beyond reviewed exemptions', () => {
   let totalFallbacks = 0;
   let totalCaseOnly = 0;
+  let totalNormalized = 0;
   
   for (const l of official) {
     if (l.code === 'en') continue;
@@ -116,6 +120,8 @@ test('untranslated fallbacks: zero English leaks beyond reviewed exemptions', ()
     const t = pack.t || {};
     const allowedExact = new Set([...UNIVERSAL_EXEMPT, ...((EXEMPTIONS.packs || {})[l.code] || [])]);
     const allowedCase = new Set((EXEMPTIONS.caseAdaptations || {})[l.code] || []);
+    const normFixture = EXEMPTIONS.normalizedAdaptations || {};
+    const allowedNorm = new Set([...(normFixture.universal || []), ...((normFixture.packs || {})[l.code] || [])]);
     
     for (const k of srcKeys) {
       const v = t[k];
@@ -131,12 +137,18 @@ test('untranslated fallbacks: zero English leaks beyond reviewed exemptions', ()
           totalCaseOnly++;
           assert.fail(`${l.code} case-only tweak: "${k.slice(0, 60)}"`);
         }
+      } else if (normalizedForm(v) === normalizedForm(k)) {
+        if (!allowedNorm.has(k)) {
+          totalNormalized++;
+          assert.fail(`${l.code} punctuation/spacing-only tweak of English: "${k.slice(0, 60)}"`);
+        }
       }
     }
   }
   
   assert.equal(totalFallbacks, 0, `found ${totalFallbacks} untranslated fallbacks`);
   assert.equal(totalCaseOnly, 0, `found ${totalCaseOnly} case-only tweaks`);
+  assert.equal(totalNormalized, 0, `found ${totalNormalized} punctuation/spacing-only tweaks`);
 });
 
 test('duplicate labels: "Name • Name" never renders for enName===nativeName languages', () => {

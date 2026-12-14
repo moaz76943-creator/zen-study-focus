@@ -40,6 +40,8 @@ const sourceKeys = Object.keys(source);
 const exemptions = readJson('test/i18n_cognate_exemptions.json');
 const UNIVERSAL = new Set(exemptions.universal);
 const CASE_ADAPTATIONS = exemptions.caseAdaptations || {};
+const NORMALIZED_ADAPTATIONS = exemptions.normalizedAdaptations || { universal: [], packs: {} };
+const NORMALIZED_UNIVERSAL = new Set(NORMALIZED_ADAPTATIONS.universal || []);
 const CORE_UNIVERSAL = new Set(exemptions.core20Universal);
 const RTL_CODES = ['ar', 'fa', 'ur', 'ps'];
 // Languages whose English name and native name are legitimately identical;
@@ -52,6 +54,10 @@ const HEBREW_SCRIPT = /[֐-׿]/;
 const NON_WESTERN_DIGITS = /[٠-٩۰-۹०-९০-৯૦-૯௦-௯౦-౯೦-೯൦-൯๐-๙໐-໙၀-၉០-៩༠-༩]/;
 const ARABIC_SCRIPT = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const placeholders = (s) => (String(s).match(/\{\d+\}/g) || []).sort().join(',');
+// Lowercase letters/digits/marks only: 'Spaced-Repetition-System' and
+// 'Spaced Repetition System' normalize identically, so compounding- or
+// hyphenation-camouflaged English cannot slip past the exact/case checks.
+const normalizedForm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}\p{M}_]/gu, '');
 
 const packCodes = fs.readdirSync(path.join(ROOT, 'i18n/packs'))
   .filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
@@ -161,6 +167,41 @@ section('case-only tweaks of English are not translations (orthographic casing o
       assert.ok(typeof v === 'string' && v !== k && v.toLowerCase() === k.toLowerCase(),
         `${code}: stale caseAdaptations entry for ${JSON.stringify(k)} (value is ${JSON.stringify(v)}; drop or fix the fixture)`);
     }
+  }
+});
+
+section('punctuation/spacing-only tweaks of English are disguised fallbacks (normalizedAdaptations only)', () => {
+  const normPacks = NORMALIZED_ADAPTATIONS.packs || {};
+  for (const code of Object.keys(normPacks)) {
+    assert.ok(packCodes.includes(code), `normalizedAdaptations fixture lists unknown pack ${code}`);
+  }
+  for (const code of packCodes) {
+    if (code === 'en') continue;
+    const adapted = new Set([...NORMALIZED_UNIVERSAL, ...(normPacks[code] || [])]);
+    const caseAdapted = new Set(CASE_ADAPTATIONS[code] || []);
+    for (const k of sourceKeys) {
+      const v = packs[code].t[k];
+      if (typeof v !== 'string' || v === k || !/[A-Za-z]{3}/.test(k)) continue;
+      if (normalizedForm(v) !== normalizedForm(k)) continue;
+      // Pure casing differences are owned (and reviewed) by caseAdaptations above.
+      if (v.toLowerCase() === k.toLowerCase() && caseAdapted.has(k)) continue;
+      assert.ok(adapted.has(k),
+        `${code}: value for ${JSON.stringify(k)} differs from English only by punctuation/spacing (translate it or add a reviewed normalizedAdaptations entry)`);
+    }
+    // Honesty: every per-pack entry must still be a normalized-only difference
+    // (not exact and not case-only — those belong to the other lists).
+    for (const k of normPacks[code] || []) {
+      const v = packs[code].t[k];
+      assert.ok(typeof v === 'string' && v !== k && v.toLowerCase() !== k.toLowerCase() && normalizedForm(v) === normalizedForm(k),
+        `${code}: stale normalizedAdaptations entry for ${JSON.stringify(k)} (value is ${JSON.stringify(v)}; drop or fix the fixture)`);
+    }
+  }
+  // Universal honesty: at least one pack must actually use the punctuation variant.
+  for (const k of NORMALIZED_UNIVERSAL) {
+    const used = packCodes.some((code) => code !== 'en' && typeof packs[code].t[k] === 'string'
+      && packs[code].t[k] !== k && packs[code].t[k].toLowerCase() !== k.toLowerCase()
+      && normalizedForm(packs[code].t[k]) === normalizedForm(k));
+    assert.ok(used, `stale normalizedAdaptations.universal entry for ${JSON.stringify(k)} (no pack uses the punctuation variant)`);
   }
 });
 

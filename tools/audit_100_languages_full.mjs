@@ -3,7 +3,8 @@
  * Comprehensive 100-language localization & QA audit.
  * Checks:
  *   1. Missing keys (runtime pack vs source keys)
- *   2. Untranslated English fallbacks (value === English source key)
+ *   2. Untranslated English fallbacks (value === English source key, plus
+ *      case-only and punctuation/spacing-only camouflage of it)
  *   3. Duplicate "Name • Name" labels (enName === nativeName)
  *   4. RTL alignment bugs (dir mismatch between registry/catalog/guard)
  *   5. Hebrew script leaks in shipped sources
@@ -30,6 +31,9 @@ const catalogOf = (l) => l.catalogCode || (reg.variants || {})[l.code] || l.code
 const src = JSON.parse(readRepo('i18n/source_en.json'));
 const srcKeys = Object.keys(src);
 const ph = (s) => (String(s).match(/\{\d+\}/g) || []).sort().join(',');
+// Letters/digits/marks only, lowercased: catches hyphenation/compounding
+// camouflage ('Spaced-Repetition-System' == 'Spaced Repetition System').
+const normalizedForm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}\p{M}_]/gu, '');
 
 const isNonWesternDigit = (s) => {
   for (const ch of s) {
@@ -107,11 +111,14 @@ const EXEMPTIONS = JSON.parse(readRepo('test/i18n_cognate_exemptions.json'));
 const UNIVERSAL_EXEMPT = new Set(EXEMPTIONS.universal || []);
 let fallbackCount = 0;
 let caseOnlyCount = 0;
+let normalizedCount = 0;
 for (const l of official) {
   if (l.code === 'en') continue;
   const t = JSON.parse(readRepo('i18n/packs/' + l.code + '.json')).t || {};
   const allowedExact = new Set([...UNIVERSAL_EXEMPT, ...((EXEMPTIONS.packs || {})[l.code] || [])]);
   const allowedCase = new Set((EXEMPTIONS.caseAdaptations || {})[l.code] || []);
+  const normFixture = EXEMPTIONS.normalizedAdaptations || {};
+  const allowedNorm = new Set([...(normFixture.universal || []), ...((normFixture.packs || {})[l.code] || [])]);
   for (const k of srcKeys) {
     const v = t[k];
     if (typeof v !== 'string' || !/[A-Za-z]{3}/.test(k)) continue;
@@ -125,12 +132,19 @@ for (const l of official) {
       if (allowedCase.has(k)) continue;
       caseOnlyCount++;
       if (caseOnlyCount <= 5) issue(`${l.code}: case-only tweak of English "${k.slice(0, 40)}"`);
+    } else if (normalizedForm(v) === normalizedForm(k)) {
+      // Punctuation/spacing-only tweaks (hyphenation, compounding, dropped
+      // spaces) are disguised fallbacks unless reviewed in the fixture.
+      if (allowedNorm.has(k)) continue;
+      normalizedCount++;
+      if (normalizedCount <= 5) issue(`${l.code}: punctuation/spacing-only tweak of English "${k.slice(0, 40)}"`);
     }
   }
 }
 if (fallbackCount > 5) console.log(`   ... and ${fallbackCount - 5} more untranslated fallbacks`);
 console.log(`   total untranslated fallbacks: ${fallbackCount}`);
 console.log(`   total case-only tweaks of English: ${caseOnlyCount}`);
+console.log(`   total punctuation/spacing-only tweaks of English: ${normalizedCount}`);
 
 console.log('\n5. Duplicate labels');
 const dupLangs = official.filter((l) => l.enName.trim().toLowerCase() === l.nativeName.trim().toLowerCase());
