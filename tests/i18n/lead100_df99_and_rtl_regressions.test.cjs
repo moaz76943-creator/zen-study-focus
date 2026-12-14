@@ -178,11 +178,15 @@ test('app.js injected UI uses logical margins (no physical margin-left/right)', 
   // The only physical paddings left are the symmetric safe-area pair.
   const paddings = [...app.matchAll(/padding-(left|right):[^;']*/g)].map(m => m[0]);
   assert.deepEqual(paddings, ['padding-left: var(--safe-left) !important', 'padding-right: var(--safe-right) !important']);
-  // text-align:left remains only in the RSVP pivot span (physical by design,
-  // sibling span is text-align:right in a 1fr/auto/1fr grid). The a11y guard
-  // stylesheet now uses logical text-align:start for both directions.
-  assert.equal((app.match(/text-align:left/g) || []).length, 1);
-  assert.ok(app.includes("sufSpan.style.cssText = 'text-align:left;color:#334155;white-space:pre;'"));
+  // The RSVP pivot spans must use LOGICAL alignment: the 1fr/auto/1fr grid
+  // row flips with its `direction` (rtl for Arabic-script words), so physical
+  // right/left pushed the prefix/suffix to the OUTER cell edges and broke
+  // the ORP anchor hug for RTL words. end/start hug the anchor in both
+  // scripts and render identically to the old physical values under LTR.
+  assert.equal((app.match(/text-align:left/g) || []).length, 0);
+  assert.equal((app.match(/text-align:right/g) || []).length, 0);
+  assert.ok(app.includes("preSpan.style.cssText = 'text-align:end;color:#334155;white-space:pre;'"));
+  assert.ok(app.includes("sufSpan.style.cssText = 'text-align:start;color:#334155;white-space:pre;'"));
 });
 
 test('duplicate language label stays deduped in header and picker (all 100)', () => {

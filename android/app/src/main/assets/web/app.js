@@ -56754,7 +56754,9 @@ function() {
         row.style.cssText = 'display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:800;letter-spacing:0.5px;color:#0f172a;direction:' + (/[؀-ۿ]/.test(w) ? 'rtl' : 'ltr') + ';';
 
         const preSpan = document.createElement('span');
-        preSpan.style.cssText = 'text-align:right;color:#334155;white-space:pre;';
+        // Logical alignment: the grid row flips with `direction` (set above for
+        // Arabic-script words), so end/start hug the ORP anchor in both scripts.
+        preSpan.style.cssText = 'text-align:end;color:#334155;white-space:pre;';
         preSpan.textContent = orp.prefix;
 
         const orpSpan = document.createElement('span');
@@ -56763,7 +56765,7 @@ function() {
         orpSpan.textContent = orp.orpChar || '•';
 
         const sufSpan = document.createElement('span');
-        sufSpan.style.cssText = 'text-align:left;color:#334155;white-space:pre;';
+        sufSpan.style.cssText = 'text-align:start;color:#334155;white-space:pre;';
         sufSpan.textContent = orp.suffix;
 
         row.appendChild(preSpan);
