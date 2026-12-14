@@ -77,7 +77,7 @@ const safeIdx = appJs.indexOf('window.dfGetSafeMasterDestination = function');
 const safeBody = appJs.slice(safeIdx, safeIdx + 1500);
 assert(!/createDynamicsCompressor/.test(safeBody),
   'dfGetSafeMasterDestination must not build a parallel destination chain');
-assert(safeBody.includes('return ctx._masterGain || null'),
+assert(safeBody.includes('return null'),
   'dfGetSafeMasterDestination must fail silent (null) without a shared master');
 
 console.log('PASS: no ctx.destination bypass, gated resume, purified raw loops, hidden-tab gates');

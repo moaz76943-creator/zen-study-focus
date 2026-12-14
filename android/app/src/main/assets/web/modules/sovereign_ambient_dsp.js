@@ -140,7 +140,7 @@
     const sec = durationSec || 3;
     const xfadeSamples = Math.max(1, Math.floor(ctx.sampleRate * XFADE_SEC));
     const finalSize = Math.max(1, Math.floor(ctx.sampleRate * sec));
-    const tempSize = finalSize + 2 * xfadeSamples; // extra head + tail for seamless crossfade
+    const tempSize = finalSize + xfadeSamples; // extra tail for seamless crossfade (AudioCore method)
     const temp = ctx.createBuffer(1, tempSize, ctx.sampleRate);
     const tempData = temp.getChannelData(0);
     synthNoiseInto(tempData, color, ctx.sampleRate);
@@ -148,19 +148,24 @@
     const out = ctx.createBuffer(1, finalSize, ctx.sampleRate);
     const outData = out.getChannelData(0);
 
-    // Body: take finalSize samples starting after the head xfade region
-    // tempData[xfadeSamples .. xfadeSamples + finalSize - 1]
-    for (let i = 0; i < finalSize; i++) outData[i] = tempData[xfadeSamples + i];
+    // Body: take first finalSize samples
+    for (let i = 0; i < finalSize; i++) outData[i] = tempData[i];
 
-    // Seamless-loop crossfade: blend the last xfadeSamples of the body
-    // into the first xfadeSamples of the body. At the loop boundary (end → start),
-    // finalData[finalSize-1] ≈ body_head[xfadeSamples-1] and finalData[0] = body_head[0],
-    // which are adjacent sample-to-sample in the noise stream — seamless for noise.
+    // Seamless-loop crossfade (AudioCore method): blend the EXTRA tail samples
+    // (tempData[finalSize .. finalSize+xfadeSamples-1]) into the BEGINNING of the
+    // buffer so that outData[0] is a natural continuation of tempData[finalSize].
+    // At i=0: outData[0] = (1-0)*tempData[finalSize] + 0*tempData[0] = tempData[finalSize].
+    // At i=xfadeSamples-1: outData[xfadeSamples-1] ≈ tempData[finalSize+xfadeSamples-1].
+    // The loop boundary is between outData[finalSize-1] (=tempData[finalSize-1])
+    // and outData[0] (=tempData[finalSize]), which are adjacent samples in the
+    // generated continuous signal — naturally seamless for noise. The previous
+    // implementation blended tail into END, creating a 4409-sample gap at the
+    // boundary (4418x mean step jump = massive click on every loop).
     for (let i = 0; i < xfadeSamples; i++) {
       const t = i / xfadeSamples;
-      const tailSample = tempData[xfadeSamples + finalSize - xfadeSamples + i];
-      const headSample = tempData[xfadeSamples + i];
-      outData[finalSize - xfadeSamples + i] = (1 - t) * tailSample + t * headSample;
+      const tailSample = tempData[finalSize + i];
+      const headSample = tempData[i];
+      outData[i] = (1 - t) * tailSample + t * headSample;
     }
 
     // Post-process: DC removal → peak limiter (attenuate-only) → hard clamp
@@ -263,62 +268,56 @@
   }
 
   // Legacy crossfade for fallback path only (should not be used in production)
+  // Fixed to use AudioCore's truncated crossfade method: output length L = srcLen - xf,
+  // head blends tail->head so p[0] is the true continuation of p[L-1].
   function makeSeamlessLoopLegacy(ctx, buffer) {
     const sampleRate = ctx.sampleRate;
     const xfadeSamples = Math.max(1, Math.floor(sampleRate * XFADE_SEC));
     const numChannels = Math.max(1, buffer.numberOfChannels || 1);
     const srcLen = buffer.length || (buffer.getChannelData(0) ? buffer.getChannelData(0).length : 1);
-    const finalSize = srcLen;
 
     if (srcLen <= xfadeSamples) {
-      const passthrough = ctx.createBuffer(numChannels, finalSize, sampleRate);
+      const passthrough = ctx.createBuffer(numChannels, srcLen, sampleRate);
       for (let ch = 0; ch < numChannels; ch++) {
         passthrough.getChannelData(ch).set(buffer.getChannelData(ch));
       }
       return passthrough;
     }
 
-    const extendedSize = finalSize + xfadeSamples;
-    const extendedBuffer = ctx.createBuffer(numChannels, extendedSize, sampleRate);
+    // Truncated crossfade (AudioCore method): output length L = srcLen - xfadeSamples
+    // Head blends src[L..] -> src[0..] so loop wrap is a neighbouring sample.
+    const L = srcLen - xfadeSamples;
+    const finalBuffer = ctx.createBuffer(numChannels, L, sampleRate);
     for (let ch = 0; ch < numChannels; ch++) {
       const srcData = buffer.getChannelData(ch);
-      const extData = extendedBuffer.getChannelData(ch);
-      extData.set(srcData, 0);
-      for (let i = 0; i < xfadeSamples; i++) extData[finalSize + i] = srcData[i];
-    }
-
-    const finalBuffer = ctx.createBuffer(numChannels, finalSize, sampleRate);
-    for (let ch = 0; ch < numChannels; ch++) {
-      const extData = extendedBuffer.getChannelData(ch);
       const finalData = finalBuffer.getChannelData(ch);
 
-      finalData.set(extData.subarray(0, finalSize - xfadeSamples));
+      finalData.set(srcData.subarray(0, L));
 
-      const loopStart = finalSize - xfadeSamples;
+      // Blend tail into HEAD (not end): p[0] = src[L] is true continuation of p[L-1] = src[L-1]
       for (let i = 0; i < xfadeSamples; i++) {
-        const t = i / xfadeSamples;
-        const tailSample = extData[loopStart + i];
-        const headSample = extData[finalSize + i];
-        finalData[loopStart + i] = (1 - t) * tailSample + t * headSample;
+        const w = (i / Math.max(1, xfadeSamples));
+        const smoothW = w * w * (3 - 2 * w); // smoothstep
+        finalData[i] = (1 - smoothW) * srcData[L + i] + smoothW * finalData[i];
       }
 
       // Post-process: DC removal → peak limiter (attenuate-only) → hard clamp
       let mean = 0;
-      for (let i = 0; i < finalSize; i++) mean += finalData[i];
-      mean /= finalSize;
-      for (let i = 0; i < finalSize; i++) finalData[i] -= mean;
+      for (let i = 0; i < L; i++) mean += finalData[i];
+      mean /= L;
+      for (let i = 0; i < L; i++) finalData[i] -= mean;
 
       let peak = 0;
-      for (let i = 0; i < finalSize; i++) {
+      for (let i = 0; i < L; i++) {
         const a = Math.abs(finalData[i]);
         if (a > peak) peak = a;
       }
       if (peak > 0.95) {
         const norm = 0.95 / peak;
-        for (let i = 0; i < finalSize; i++) finalData[i] *= norm;
+        for (let i = 0; i < L; i++) finalData[i] *= norm;
       }
 
-      for (let i = 0; i < finalSize; i++) {
+      for (let i = 0; i < L; i++) {
         if (finalData[i] > 1.0) finalData[i] = 1.0;
         else if (finalData[i] < -1.0) finalData[i] = -1.0;
       }

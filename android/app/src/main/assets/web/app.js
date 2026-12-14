@@ -5813,7 +5813,7 @@ function createNoiseSource(ctx, color, gainValue = 0.25) {
   // destination the fallback was previously silent (unreliable nature sounds).
   const noiseDest = (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function')
       ? window.getSafeAudioDestination(ctx)
-      : (ctx._masterGain || null);
+      : null;
   if (noiseDest) gain.connect(noiseDest); // fail silent: never ctx.destination bypass
   const noiseSource = { source, gain, dcBlock, color };
   activeNoiseSources.add(noiseSource);
@@ -5858,7 +5858,7 @@ function dfTriggerTibetanSingingBell(vol = 0.65) {
     masterBellGain.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
 
     bellFilter.connect(masterBellGain);
-    const bellDest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
+    const bellDest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null;
     if (bellDest) masterBellGain.connect(bellDest); // fail silent: never ctx.destination bypass
 
     // Use AudioCore's pre-rendered buffers instead of live oscillators
@@ -6041,10 +6041,10 @@ function createOggPlayer(buffer, loop, volume) {
   }
 
   // Fallback for test environments / edge cases where AudioCore is unavailable.
-  // Connect to the fallback context's master chain start (ctx._masterGain) so
+  // Connect via getSafeAudioDestination (AudioCore master chain) so
   // audio passes through limiter + DC block. Never connect directly to
   // ctx.destination — that bypasses the chain and causes static/hiss.
-  const dest = ctx._masterGain || (typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
+  const dest = (typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
   if (!dest) return null; // fail silent: never loop straight into ctx.destination (hiss + unstoppable)
   const source = ctx.createBufferSource();
   source.buffer = buffer;
@@ -11658,7 +11658,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
 
       osc.connect(gain);
-      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null); if (dest) gain.connect(dest); }
+      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null; if (dest) gain.connect(dest); }
 
       osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 1.8);
@@ -13246,7 +13246,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       gain1.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.04);
       gain1.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
       osc1.connect(gain1);
-      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null); if (dest) gain1.connect(dest); }
+      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null; if (dest) gain1.connect(dest); }
       osc1.start(ctx.currentTime);
       osc1.stop(ctx.currentTime + 1.4);
 
@@ -13258,7 +13258,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
       gain2.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.3);
       gain2.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
       osc2.connect(gain2);
-      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null); if (dest) gain2.connect(dest); }
+      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null; if (dest) gain2.connect(dest); }
       osc2.start(ctx.currentTime + 0.25);
       osc2.stop(ctx.currentTime + 1.8);
 
@@ -20668,7 +20668,7 @@ window.dfConfigureSaccadicReadingPacer = function(options) {
           gain.gain.exponentialRampToValueAtTime(volume, now + 0.005);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
           osc.connect(gain);
-          { const dest = (typeof window.getSafeAudioDestination === "function" && window.getSafeAudioDestination(audioCtx)) || audioCtx._masterGain || null; if (dest) gain.connect(dest); }
+          { const dest = (typeof window.getSafeAudioDestination === "function" && window.getSafeAudioDestination(audioCtx)) || null; if (dest) gain.connect(dest); }
           osc.start(now);
           osc.stop(now + 0.045);
         }
@@ -21627,7 +21627,7 @@ window.dfSynthesizeWestAfricanTonalContour = function(audioCtx, options) {
       gain.gain.linearRampToValueAtTime(0.15, now + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
       osc.connect(gain);
-      const safeDest3 = (typeof window.getSafeAudioDestination === "function" && window.getSafeAudioDestination(audioCtx)) || audioCtx._masterGain || null;
+      const safeDest3 = (typeof window.getSafeAudioDestination === "function" && window.getSafeAudioDestination(audioCtx)) || null;
       if (safeDest3) gain.connect(safeDest3); // fail silent: never ctx.destination bypass
       osc.start(now);
       osc.stop(now + 0.26);
@@ -39051,7 +39051,7 @@ window.dfPlaySessionCompletionChime = async function() {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + (idx * 0.15) + 1.2);
 
     osc.connect(gain);
-    { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null); if (dest) gain.connect(dest); }
+    { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null; if (dest) gain.connect(dest); }
 
     osc.start(now + (idx * 0.15));
     osc.stop(now + (idx * 0.15) + 1.3);
@@ -39778,12 +39778,11 @@ window.dfGetSafeMasterDestination = function(ctx) {
     } catch (e) { /* fall back to dedicated limiter below */ }
   }
   // No shared master output: fail silent (return null). The previous fallback
-  // built a PARALLEL compressor -> ctx.destination chain with its own plain
-  // _masterGain: layers mixed through it bypassed AudioCore's instant-kill
-  // gain + DC block, so Stop/mute/tab-hide could not silence them and the
-  // parallel chain was a permanent hiss/static leak. Callers already treat
-  // null as fail-silent.
-  return ctx._masterGain || null;
+  // built a PARALLEL compressor -> ctx.destination chain: layers mixed through
+  // it bypassed AudioCore's instant-kill gain + DC block, so Stop/mute/tab-hide
+  // could not silence them and the parallel chain was a permanent hiss/static
+  // leak. Callers already treat null as fail-silent.
+  return null;
 };
 
 /* ==========================================================
@@ -49248,10 +49247,10 @@ window.dfTriLayerMixer = {
       comp.release.setValueAtTime(0.1, ctx.currentTime);    // 100ms release (was 250ms)
       // Final output must pass the shared instant-kill gain, never the raw
       // destination — otherwise Stop/mute/tab-hide cannot silence these layers.
-      { const dest = (typeof window.getSafeAudioDestination === 'function' && window.getSafeAudioDestination(ctx)) || ctx._masterGain || null; if (dest) comp.connect(dest); }
+      { const dest = (typeof window.getSafeAudioDestination === 'function' && window.getSafeAudioDestination(ctx)) || null; if (dest) comp.connect(dest); }
       this.compressor = comp;
     }
-    return this.compressor || ((typeof window.getSafeAudioDestination === 'function' && window.getSafeAudioDestination(ctx)) || ctx._masterGain || null);
+    return this.compressor || ((typeof window.getSafeAudioDestination === 'function' && window.getSafeAudioDestination(ctx)) || null);
   },
   createLayerGain: function(ctx, level) {
     const g = ctx.createGain();
@@ -49685,7 +49684,7 @@ window.dfRaindropDsp = {
     osc.connect(g);
     // Fail silent without the protected master chain — never fall back to
     // ctx.destination (bypasses limiter/DC-block = audible hiss path).
-    const dropletDest = masterGain || ctx._masterGain
+    const dropletDest = masterGain
       || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
     if (dropletDest) g.connect(dropletDest);
     osc.start();
@@ -49763,7 +49762,7 @@ window.dfWindBreeze = {
     filter.connect(gain);
     // Fail silent without the protected master chain — never fall back to
     // ctx.destination (bypasses limiter/DC-block = audible hiss path).
-    const breezeDest = masterGain || ctx._masterGain
+    const breezeDest = masterGain
       || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
     if (breezeDest) gain.connect(breezeDest);
     // Guarded start: purifies the raw loop (DC/peak/crossfade — the raw
@@ -49929,7 +49928,7 @@ window.dfAntiFatigueAudio = {
     const shelf = this.createComfortShelfFilter(ctx);
     // Fail silent without the protected master chain — never connect to
     // ctx.destination (bypasses limiter/DC-block = audible hiss path).
-    const dampDest = outNode || ctx._masterGain
+    const dampDest = outNode
       || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
     if (shelf) {
       sourceNode.connect(shelf);
@@ -50114,7 +50113,7 @@ window.dfWaterStreamDsp = {
     filter.connect(gain);
     // Fail silent without the protected master chain — never fall back to
     // ctx.destination (bypasses limiter/DC-block = audible hiss path).
-    const streamDest = masterGain || ctx._masterGain
+    const streamDest = masterGain
       || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
     if (streamDest) gain.connect(streamDest);
     // Guarded start (purify + register for unified Stop) — was an
@@ -50669,7 +50668,7 @@ window.dfCampfireDsp = {
     filter.connect(gain);
     // Fail silent without the protected master chain — never fall back to
     // ctx.destination (bypasses limiter/DC-block = audible hiss path).
-    const fireDest = masterGain || ctx._masterGain
+    const fireDest = masterGain
       || (typeof window !== 'undefined' && typeof window.getSafeAudioDestination === 'function' ? window.getSafeAudioDestination(ctx) : null);
     if (fireDest) gain.connect(fireDest);
     // Guarded start (purify + register for unified Stop) — was an
@@ -62944,7 +62943,7 @@ function() {
     // Connect spatial master gain to AudioCore's master output (masterGain)
     // This routes through AudioCore's limiter (-6dB), DC block (20Hz), and analyser.
     const spatialDest = (typeof window.getSafeAudioDestination === "function")
-      ? window.getSafeAudioDestination(spatialAudioCtx) : (spatialAudioCtx._masterGain || null);
+      ? window.getSafeAudioDestination(spatialAudioCtx) : null;
     if (spatialDest) { try { masterSpatialGain.connect(spatialDest); } catch (_) {} } // fail silent: never destination bypass
 
     // 10-Band Parametric EQ Chain (inserted between sources and masterSpatialGain)
@@ -69517,7 +69516,7 @@ const StudyPodEngine = (function() {
       masterGain.gain.setValueAtTime(0.0001, now);
       masterGain.gain.linearRampToValueAtTime(v, now + 0.008); // 8ms attack kills the onset click
       masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
-      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null); if (dest) masterGain.connect(dest); }
+      { const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null; if (dest) masterGain.connect(dest); }
 
       const harmonics = [
         { f: 432, g: 0.65 },
@@ -81351,10 +81350,9 @@ if (typeof UniversalI18nHotSwap !== "undefined") {
             if (window.AudioCore && typeof window.AudioCore.getMasterOutput === 'function') {
                 return window.AudioCore.getMasterOutput();
             }
-            // Fallback: use the fallback context's master chain if available (buildMasterChainFallback
-            // sets ctx._masterGain), otherwise return destination. NEVER bypass a built master chain.
-            if (ctx._masterGain) return ctx._masterGain;
-            return null; // fail silent: never hand out raw ctx.destination (bypasses limiter/DC-block/instant-stop)
+            // No AudioCore available: fail silent. NEVER hand out raw
+            // ctx.destination (bypasses limiter/DC-block/instant-stop).
+            return null;
         };
         // Helpers for instant stop / restore
         function dfActiveAudioCtx() {
@@ -81518,7 +81516,7 @@ window.SovereignAudioPrewarmer = (function() {
     function initializePrewarmedGraph(ctx) {
         if (!ctx || isPrewarmed) return;
         try {
-            const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
+            const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null;
             
             if (!dest) return; // fail silent: prewarm graph must route via master chain, never destination
             // Dual channel architecture for click-free equal-power crossfading
@@ -82116,7 +82114,7 @@ window.SovereignBrainwaveDSP = (function() {
         stopBrainwave();
 
         const preset = FREQUENCY_MATRIX[presetKey] || FREQUENCY_MATRIX.alpha;
-        const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
+        const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null;
         if (!dest) return false; // fail silent: never ctx.destination bypass
 
         try {
@@ -82237,7 +82235,7 @@ window.SovereignExamSimulator = (function() {
         try {
             const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
             const gain = ctx.createGain();
-            const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
+            const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null;
 
             osc.type = "sine";
             osc.frequency.setValueAtTime(freq, ctx.currentTime);
@@ -82556,7 +82554,7 @@ window.SovereignChimes = (function() {
         }
         const baseFreq = 432; // Harmonic Verdi Tuning
         const harmonics = [1, 1.618, 2.618]; // Golden Ratio Fibonacci multipliers
-        const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
+        const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null;
 
         harmonics.forEach((ratio, i) => {
             const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
@@ -82639,7 +82637,7 @@ window.SovereignBreathing = (function() {
         try {
             const osc = (globalThis.__dfNoopOsc ? globalThis.__dfNoopOsc() : { type:"sine", frequency:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}, detune:{value:0,setValueAtTime(){}}, connect(d){return d||this;}, disconnect(){}, start(){}, stop(){} });
             const gain = ctx.createGain();
-            const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
+            const dest = window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null;
 
             osc.type = "sine";
             osc.frequency.setValueAtTime(freq, ctx.currentTime);
@@ -83014,7 +83012,7 @@ window.SovereignChimes = (function() {
     }
 
     function getDestination(ctx) {
-        return window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : (ctx._masterGain || null);
+        return window.getSafeAudioDestination ? window.getSafeAudioDestination(ctx) : null;
     }
 
     // Single Harmonic Pure Sine Voice with Smooth Bell Envelope

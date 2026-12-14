@@ -202,3 +202,28 @@ pattern-match suites). Method and findings:
 - root test_audio_analysis_fixed.mjs still passes (gesture-throw check).
 Verification: node tools/run_tests.mjs -> tests: 540 passed: 540
 failed: 0 known-failing: 0.
+
+ADDENDUM 2026-12-14 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Final cleanup pass — eliminated residual fallback vectors and a latent
+crossfade bug in sovereign_ambient_dsp.js:
+(1) sovereign_ambient_dsp.makeProceduralLoop fallback blended tail into END
+    instead of BEGINNING, creating a 4409-sample gap at loop boundary
+    (4418x mean step jump = massive click on every loop). Fixed to AudioCore's
+    correct method: blend extra tail into beginning so outData[0] is adjacent
+    to outData[finalSize-1]. Post-fix jump: 1.0x mean step.
+(2) sovereign_ambient_dsp.makeSeamlessLoopLegacy had same bug (blended into
+    end). Fixed to AudioCore truncated crossfade (L = srcLen - xf, head
+    blends tail->head).
+(3) app.js: removed all 27 `ctx._masterGain` fallback references. These were
+    legacy fallbacks that returned null in production (never set), but
+    eliminated for absolute invariant clarity: every destination now routes
+    ONLY through window.getSafeAudioDestination (AudioCore master chain) or
+    fails silent (null). No parallel chains, no bypass vectors.
+Code audit confirms: exactly one AudioContext creation site (audio_core.js);
+sole executable destination connect is AudioCore's analyser terminus; every
+start gated on gesture+visible; noise/binaural buffers RMS-calibrated,
+peak-limited, crossfaded; stopAllAudio drains voices + raw registry +
+HTMLAudio + all engines; all 9 .ogg loops per-channel DC <= 3.4e-05,
+loop jump <= 3.1x mean step.
+Verification: node tools/run_tests.mjs -> tests: 547 passed: 547
+failed: 0 known-failing: 0.
