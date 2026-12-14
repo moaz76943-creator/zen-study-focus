@@ -241,6 +241,13 @@ public class MainActivity extends AppCompatActivity {
                     int absoluteMinNavDp = 200;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
+                    // Also floor rawNavBottom for calibrator dock math so floating stack
+                    // positions match the native viewport padding. Without this, calibrator
+                    // receives under-reported value (e.g. gesture handle ~32dp) while native
+                    // padding uses 200dp floor, causing Studios pill/FAB overlap with content.
+                    rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
+                    // Also update calibrator paddingBottom to match native padding floor.
+                    paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, absoluteMinNavPx);
                 }
                 // Partial detection failure: 3-button nav bar reported but implausibly small
                 // (< 200dp). On Xiaomi HyperOS with large fonts/accessibility, the real bar
@@ -250,6 +257,9 @@ public class MainActivity extends AppCompatActivity {
                     int absoluteMinNavDp = 200;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
+                    // Floor rawNavBottom and paddingBottomForCalibrator to match native floor.
+                    rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
+                    paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, absoluteMinNavPx);
                 }
                 // Over-reporting: Android may report implausibly large nav bar (600dp+)
                 // due to accessibility scaling. We MUST NOT cap the native padding (navBottom)
@@ -257,7 +267,7 @@ public class MainActivity extends AppCompatActivity {
                 // under the real nav bar. Cap BOTH rawNavBottom (for calibrator dock math)
                 // AND the paddingBottom sent to calibrator (for IME detection/clearance math),
                 // so the calibrator doesn't misdetect the tall nav bar as an open keyboard.
-                // The native parent padding (navBottom) still uses the real reported height.
+                // The native parent padding (navBottom) remains uncapped for correct WebView viewport sizing.
                 else if (reportedNavBarDp > 200) {
                     int absoluteMaxNavDp = 200;
                     int absoluteMaxNavPx = Math.round(absoluteMaxNavDp * density);
@@ -272,7 +282,10 @@ public class MainActivity extends AppCompatActivity {
                 paddingBottom = Math.max(navBottom, ime.bottom);
             }
 
-            // rawNavBottomDp = actual reported nav bar height (NO defensive floors) for calibrator dock math.
+            // rawNavBottomDp = effective nav bar height for calibrator dock math.
+            // Includes defensive floors for Xiaomi under-reporting (total/partial failure)
+            // so floating stack positions match the native viewport padding. Capped for
+            // over-reporting to prevent IME misdetection.
             int rawNavBottomDp = Math.round(rawNavBottom / density);
 
             // paddingBottomForCalibratorDp = capped value for calibrator (prevents IME misdetection on over-reporting).
@@ -307,7 +320,9 @@ public class MainActivity extends AppCompatActivity {
 
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
-            // rawNavBottomDp = actual reported nav bar height (NO defensive floors) for calibrator dock math.
+            // rawNavBottomDp = effective nav bar height for calibrator dock math (includes floors for
+            // Xiaomi under-reporting, capped for over-reporting) so floating stack positions match
+            // native viewport padding.
             // paddingBottomDp = max(navBottom, IME) for keyboard handling (native padding).
             // paddingBottomForCalibratorDp = capped version for calibrator IME detection.
             int paddingTopDp = Math.round(paddingTop / density);
