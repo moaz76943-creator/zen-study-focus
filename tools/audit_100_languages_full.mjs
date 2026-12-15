@@ -75,6 +75,21 @@ if (JSON.stringify(rtlOfficial) !== JSON.stringify(['ar', 'fa', 'ps', 'ur'])) {
 for (const code of EXCLUDED) {
   if (official.some((l) => l.code === code)) issue(`excluded language ${code} present in registry`);
 }
+// Registry, app catalog and fallback guard must agree on locale ORDER too:
+// the picker renders in catalog order, so a registry entry in a different
+// position is silent metadata drift (the jv entry sat 3 places early).
+const regOrder = official.map((l) => catalogOf(l));
+const catOrder = catalog.map((c) => c.code);
+if (JSON.stringify(regOrder) !== JSON.stringify(catOrder)) issue('registry order != LANG_CATALOG order');
+if (JSON.stringify(regOrder) !== JSON.stringify(Array.from(guard.SUPPORTED_LOCALES))) {
+  issue('registry order != guard SUPPORTED_LOCALES order');
+}
+{
+  const uiCat = readWeb('i18n_ui_catalog.js');
+  const m = uiCat.match(/DF_OFFICIAL_LANGS = (\[[^\]]*\])/);
+  if (!m) issue('DF_OFFICIAL_LANGS not found in i18n_ui_catalog.js');
+  else if (JSON.stringify(JSON.parse(m[1])) !== JSON.stringify(regOrder)) issue('registry order != DF_OFFICIAL_LANGS order');
+}
 console.log(`   registry: ${official.length} locales, RTL: ${rtlOfficial.join(',')}`);
 
 console.log('\n2. Pack file coverage');
@@ -195,7 +210,8 @@ console.log('   checked all runtime packs');
 
 console.log('\n8. Hebrew script in shipped sources');
 const shipped = ['app.js', 'quick_training.js', 'i18n_ui_catalog.js', 'js/global_i18n_registry.js',
-  'js/df99_reviewed_packs.js', 'js/localization_fallback_guard.js', 'locales/ui/_keys.js'];
+  'js/df99_reviewed_packs.js', 'js/df99_filled_packs.js', 'js/df99_multiscreen_i18n.js',
+  'js/localization_fallback_guard.js', 'locales/ui/_keys.js'];
 for (const f of shipped) {
   if (HEBREW.test(readWeb(f))) issue(`Hebrew script in ${f}`);
 }
@@ -220,12 +236,27 @@ console.log('\n10. Quick-training coverage (all 100 languages, no silent English
   const seg = qtSrc.slice(qtSrc.indexOf('const QUICK_KEYS'), qtSrc.indexOf('let quickTraining'));
   const ctx = {};
   vm.runInNewContext(seg + ';this.QT=QUICK_TRANSLATIONS;this.QK=QUICK_KEYS;', ctx);
+  const qtEn = ctx.QT.en || [];
+  const qtExempt = EXEMPTIONS.quickTraining || {};
   for (const l of official) {
     const row = ctx.QT[l.code];
     if (!Array.isArray(row)) { issue(`${l.code}: missing from QUICK_TRANSLATIONS`); continue; }
     if (row.length !== ctx.QK.length) issue(`${l.code}: quick-training row length ${row.length} != ${ctx.QK.length}`);
     const empty = row.filter((v) => typeof v !== 'string' || !v.trim()).length;
     if (empty) issue(`${l.code}: ${empty} empty quick-training values`);
+    if (l.code === 'en') continue;
+    const allowed = new Set(qtExempt[l.code] || []);
+    for (let i = 0; i < row.length; i++) {
+      const v = row[i];
+      if (typeof v !== 'string' || typeof qtEn[i] !== 'string') continue;
+      // Exact or casing-only equality with the English quick-training string
+      // is an untranslated fallback unless reviewed in the fixture
+      // (quickTraining cognates/loanwords, e.g. nl 'Sets', ca 'Intervals 20/10').
+      if (v === qtEn[i] || v.trim().toLowerCase() === qtEn[i].trim().toLowerCase()) {
+        if (allowed.has(qtEn[i])) continue;
+        issue(`${l.code}: quick-training untranslated fallback "${ctx.QK[i]}"`);
+      }
+    }
   }
   console.log(`   quick-training: ${Object.keys(ctx.QT).length} languages x ${ctx.QK.length} keys`);
 }

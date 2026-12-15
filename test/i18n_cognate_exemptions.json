@@ -1,5 +1,5 @@
 {
- "_comment": "Reviewed identical-to-English allowances for the 100-locale audit. universal: keys allowed untranslated in every pack. packs/core20: per-language keys whose English spelling is the correct native word (cognate/loanword). caseAdaptations: per-language keys whose value differs from English only by orthographic casing (German noun capitalization; lowercase month names in nl/sv/hu/da/no/sk/sl/et) — anything else case-only identical fails test/comprehensive_100_locale.test.js. normalizedAdaptations: keys whose value differs from English only by punctuation/spacing (unit separator in '{0}Hz AMOLED' -> '{0} Hz AMOLED'; French space-before-colon/percent; German 'Min.' abbreviation; Dutch/Frisian/German compounding of loanwords such as 'Projectplan') — anything else punctuation-only identical fails test/comprehensive_100_locale.test.js. Anything else identical to English fails test/comprehensive_100_locale.test.js.",
+ "_comment": "Reviewed identical-to-English allowances for the 100-locale audit. universal: keys allowed untranslated in every pack. packs/core20: per-language keys whose English spelling is the correct native word (cognate/loanword). caseAdaptations: per-language keys whose value differs from English only by orthographic casing (German noun capitalization; lowercase month names in nl/sv/hu/da/no/sk/sl/et) — anything else case-only identical fails test/comprehensive_100_locale.test.js. normalizedAdaptations: keys whose value differs from English only by punctuation/spacing (unit separator in '{0}Hz AMOLED' -> '{0} Hz AMOLED'; French space-before-colon/percent; German 'Min.' abbreviation; Dutch/Frisian/German compounding of loanwords such as 'Projectplan') — anything else punctuation-only identical fails test/comprehensive_100_locale.test.js. quickTraining: per-language English quick-training values reviewed as correct native cognates/loanwords (nl 'Sets' is the same loanword already exempted under packs.nl; fil 'Round' is the standard borrowed workout term, cf. fil 'Mga set' for rounds; ca 'Intervals 20/10' uses the identical correct Catalan spelling of 'intervals'). Anything else identical to English in quick-training fails tests/i18n/lead100_quick_training_parity.test.cjs. Anything else identical to English fails test/comprehensive_100_locale.test.js.",
  "universal": [
   "📥 TXT",
   "{0} WPM",
@@ -433,6 +433,17 @@
   ],
   "pt": [
    "soundVolume"
+  ]
+ },
+ "quickTraining": {
+  "ca": [
+   "Intervals 20/10"
+  ],
+  "fil": [
+   "Round"
+  ],
+  "nl": [
+   "Sets"
   ]
  }
 }
