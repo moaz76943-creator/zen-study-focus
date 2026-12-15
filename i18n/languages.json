@@ -1195,17 +1195,6 @@
       "status": "ai-pending-review"
     },
     {
-      "code": "jv",
-      "enName": "Javanese",
-      "nativeName": "Basa Jawa",
-      "script": "Latn",
-      "dir": "ltr",
-      "plural": [
-        "other"
-      ],
-      "status": "ai-pending-review"
-    },
-    {
       "code": "ms",
       "enName": "Malay",
       "nativeName": "Bahasa Melayu",
@@ -1224,6 +1213,17 @@
       "dir": "ltr",
       "plural": [
         "one",
+        "other"
+      ],
+      "status": "ai-pending-review"
+    },
+    {
+      "code": "jv",
+      "enName": "Javanese",
+      "nativeName": "Basa Jawa",
+      "script": "Latn",
+      "dir": "ltr",
+      "plural": [
         "other"
       ],
       "status": "ai-pending-review"
