@@ -64,3 +64,23 @@
     transition: none !important;
   }
 }
+
+/* ---------- 3. Tasks: lone Syllabus launcher hugs its label ---------------
+   v30 keeps only #btnLaunchSyllabusStudio visible in the pills bar; the
+   bar + pill both stretched full-width, reading as an empty tray with a
+   centred label. Hug content (inline-start in RTL too) so it reads as
+   the single action button it is. Keeps the v30 min-height 44px rule. */
+#sec-tasks.df22-tasks-live > .segmented-pills-bar {
+  width: fit-content;
+  max-width: 100%;
+}
+#sec-tasks.df22-tasks-live > .segmented-pills-bar > #btnLaunchSyllabusStudio {
+  flex: 0 1 auto;
+}
+
+/* ---------- 4. Studios pill: label fits inside its pinned width cap -------
+   v36 pads the pill 18px per side (!important), starving the label inside
+   the FAB-zone width cap; 12px inline padding restores the full label. */
+#zenStudioTriggerPill {
+  padding-inline: 12px !important;
+}

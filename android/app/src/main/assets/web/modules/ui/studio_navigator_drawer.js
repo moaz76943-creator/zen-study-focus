@@ -605,10 +605,10 @@
             pill.style.backdropFilter = "blur(12px)";
             pill.style.border = "2px solid #22c55e";
             pill.style.borderRadius = "999px";
-            pill.style.padding = "12px 16px";
+            pill.style.padding = "12px 12px";
             pill.style.fontSize = "0.92rem";
             pill.style.fontWeight = "800";
-            pill.style.letterSpacing = "0.3px";
+            pill.style.letterSpacing = "0.1px";
             pill.style.textShadow = "0 1px 2px rgba(0,0,0,0.8)";
             pill.style.cursor = "pointer";
             pill.style.zIndex = "150";
@@ -620,7 +620,7 @@
             pill.style.whiteSpace = "nowrap";
             pill.style.touchAction = "manipulation";
             pill.style.webkitTapHighlightColor = "transparent";
-            pill.style.gap = "8px";
+            pill.style.gap = "6px";
             pill.style.boxShadow = "0 8px 24px rgba(0, 0, 0, 0.6)";
             pill.style.boxSizing = "border-box";
 

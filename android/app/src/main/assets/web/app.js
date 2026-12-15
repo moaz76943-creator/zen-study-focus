@@ -4389,6 +4389,10 @@ function switchTab(secId, btn) {
   document.querySelectorAll('.bnav-btn').forEach(b => {
     const isActive = b === activeBtn;
     b.classList.toggle('active', isActive);
+    // Drop any inline paint a legacy binder may have left on a nav button
+    // (e.g. the blue preset paint): active styling is class-driven, so a
+    // leftover inline background would falsely pin a second tab "active".
+    b.style.background = ''; b.style.color = ''; b.style.outline = '';
     if (isActive) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (TAB_GRADS[secId] && document.getElementById('heroHeader')) document.getElementById('heroHeader').style.setProperty('--page-ambient', TAB_GRADS[secId]);
@@ -5314,10 +5318,14 @@ function renderSelectedDateAgenda() {
   dayTasks.forEach(t => {
     const item = document.createElement('div');
     item.style.cssText = 'padding:10px 12px; border-radius:14px; background:#f8fafc; border-right:4px solid #10b981; font-size:0.8rem; font-weight:800; display:flex; justify-content:space-between;';
+    item.style.gap = '10px';
+    item.style.alignItems = 'center';
     const titleSpan = document.createElement('span');
+    titleSpan.style.minWidth = '0';
     titleSpan.textContent = `${t.done ? '✅' : '📋'} ${String(t.title || '')}`;
     const catSpan = document.createElement('span');
     catSpan.style.cssText = 'color:#475569; font-size:0.7rem;';
+    catSpan.style.flexShrink = '0';
     catSpan.textContent = toWest(getCatLabel(t.catKey));
     item.appendChild(titleSpan);
     item.appendChild(catSpan);
@@ -78463,11 +78471,46 @@ try{window.dfSyncInfiniteLocaleRegistry();}catch (_) { if (typeof window !== "un
             global.dfOpenBotanicalZenGardenStudio();
           }
           break;
+        case 'speedreader':
+          if (typeof global.dfOpenSpeedReaderFromTimer === 'function') {
+            global.dfOpenSpeedReaderFromTimer();
+          } else if (typeof global.switchTab === 'function') {
+            global.switchTab('sec-timer', document.getElementById('navTimer'));
+          }
+          break;
+        case 'syllabus':
+          if (typeof global.dfOpenSyllabusStudio === 'function') {
+            global.dfOpenSyllabusStudio();
+          } else if (typeof global.switchTab === 'function') {
+            global.switchTab('sec-tasks', document.getElementById('navTasks'));
+          }
+          break;
+        case 'study-pod':
+          if (typeof global.dfOpenStudyPodStudio === 'function') {
+            global.dfOpenStudyPodStudio();
+          } else if (typeof global.switchTab === 'function') {
+            global.switchTab('sec-timer', document.getElementById('navTimer'));
+          }
+          break;
+        case 'highperf':
+          if (typeof global.dfOpenHighPerformanceStudio === 'function') {
+            global.dfOpenHighPerformanceStudio();
+          } else if (typeof global.switchTab === 'function') {
+            global.switchTab('sec-analytics', document.getElementById('navAnalytics'));
+          }
+          break;
       }
     }, 60);
   }
 
   if (typeof document !== 'undefined') {
+    // Suite cards added after the inline-onclick era are wired here so the
+    // inline-handler ratchet (tests/ratchets.json) never has to grow.
+    document.querySelectorAll('#dfZenStudySuiteModal .zen-suite-card-btn[data-suite-tool]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        dfLaunchSuiteTool(btn.getAttribute('data-suite-tool'));
+      });
+    });
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
         const modal = document.getElementById('dfZenStudySuiteModal');
@@ -78932,7 +78975,7 @@ try{window.dfSyncInfiniteLocaleRegistry();}catch (_) { if (typeof window !== "un
           status: 'ENFORCED',
           score: 100,
           rating: 'AAA',
-          details: 'Contextual Zen Study Suite modal encapsulates 6 specialized tools (STEM, Whiteboard, Spatial Audio, Scratchpad, Feynman Lab, Botanical Garden); cognitive clutter purged from timer view.'
+          details: 'Contextual Zen Study Suite modal encapsulates 10 specialized tools (STEM, Whiteboard, Spatial Audio, Scratchpad, Feynman Lab, Botanical Garden, Speed Reader, Syllabus, Study Pods, High Performance); cognitive clutter purged from timer view.'
         },
         touchTargets: {
           status: 'VERIFIED',

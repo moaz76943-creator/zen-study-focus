@@ -296,7 +296,9 @@
   function initWhiteboardController() {
     if (typeof WhiteboardStudio !== 'function') return;
 
-    const canvas = document.querySelector('#whiteboardCanvas, canvas');
+    // Bind only to the real whiteboard canvas: a bare `canvas` fallback
+    // matched unrelated studio canvases (e.g. the spatial radar).
+    const canvas = document.querySelector('#whiteboardCanvas');
     if (!canvas) return;
 
     // Set real display dimensions to eliminate coordinate distortion
@@ -310,18 +312,22 @@
     // 1. Tool Buttons (Pen, Highlighter, Eraser, Shape Snap)
     const toolBtns = document.querySelectorAll('button');
     toolBtns.forEach(btn => {
+      // Never double-bind app-wired controls; word boundaries keep words
+      // like "open" (contains "pen") and "clearance" out of the match.
+      if (btn.hasAttribute('onclick')) return;
+      if (btn.closest && btn.closest('.bottom-nav-capsule')) return;
       const text = btn.textContent.toLowerCase().trim();
-      if (text.includes('pen')) {
+      if (/\bpen\b/.test(text)) {
         btn.addEventListener('click', () => { studio.setTool('pen'); highlightActive(btn, toolBtns); });
       } else if (text.includes('highlighter')) {
         btn.addEventListener('click', () => { studio.setTool('highlighter'); highlightActive(btn, toolBtns); });
-      } else if (text.includes('eraser')) {
+      } else if (/\beraser\b/.test(text)) {
         btn.addEventListener('click', () => { studio.setTool('eraser'); highlightActive(btn, toolBtns); });
       } else if (text.includes('shape snap') || text.includes('shapesnap')) {
         btn.addEventListener('click', () => { studio.setTool('shapesnap'); highlightActive(btn, toolBtns); });
-      } else if (text.includes('undo')) {
+      } else if (/\bundo\b/.test(text)) {
         btn.addEventListener('click', () => studio.undo());
-      } else if (text.includes('clear')) {
+      } else if (/\bclear\b/.test(text)) {
         btn.addEventListener('click', () => studio.clear());
       }
     });
@@ -372,12 +378,19 @@
     window.activeAcousticStudio = studio;
 
     // 1. Preset Buttons (Rain, Ocean, Pink Noise, 40Hz Gamma)
+    // Only bind buttons that are not already wired by an inline handler and
+    // are not app chrome (bottom nav): the legacy substring match hijacked
+    // the "Water & Rain" filter pill and the "Quick training" nav button
+    // ("t-rain-ing" contains "rain"), starting audio and leaving a stuck
+    // blue paint on the nav. Word-boundary matching keeps those safe.
     const audioButtons = document.querySelectorAll('button');
     audioButtons.forEach(btn => {
+      if (btn.hasAttribute('onclick')) return;
+      if (btn.closest && btn.closest('.bottom-nav-capsule')) return;
       const text = btn.textContent.toLowerCase();
-      if (text.includes('rain') || text.includes('مطر')) {
+      if (/\brain\b/.test(text) || text.includes('مطر')) {
         btn.addEventListener('click', () => toggleAudio('rain', btn));
-      } else if (text.includes('ocean') || text.includes('أمواج')) {
+      } else if (/\bocean\b/.test(text) || text.includes('أمواج')) {
         btn.addEventListener('click', () => toggleAudio('ocean', btn));
       } else if (text.includes('pink noise') || text.includes('ضوضاء')) {
         btn.addEventListener('click', () => toggleAudio('pink_noise', btn));
@@ -393,9 +406,13 @@
         studio.stop();
         btn.style.background = '';
         btn.style.color = '';
+        btn.style.outline = '';
       } else {
         studio.startPreset(preset);
-        audioButtons.forEach(b => { b.style.outline = ''; });
+        audioButtons.forEach(b => {
+          b.style.outline = '';
+          if (b !== btn) { b.style.background = ''; b.style.color = ''; }
+        });
         btn.style.outline = '2px solid #2563EB';
         btn.style.background = '#2563EB';
         btn.style.color = '#FFFFFF';
@@ -437,7 +454,10 @@
     const readinessBadge = document.querySelector('.exam-ready-badge, [data-exam-ready]');
     const daysBadge = document.querySelector('.days-to-exam-badge, [data-days-to-exam]');
     const syllabusSelect = document.querySelector('#syllabusSelect, select[name="syllabus"]');
-    const dateInput = document.querySelector('#examDateInput, input[type="date"]');
+    // Only the dedicated exam-date input may be driven by the balancer:
+    // a generic `input[type="date"]` fallback overwrote the first date
+    // field on the page (e.g. the task due-date input) at load time.
+    const dateInput = document.querySelector('#examDateInput');
     const rebalanceBtn = document.querySelector('button');
 
     function updateBadges(report) {
@@ -452,6 +472,7 @@
     // Connect Rebalance Button
     const buttons = document.querySelectorAll('button');
     buttons.forEach(btn => {
+      if (btn.hasAttribute('onclick')) return;
       if (btn.textContent.includes('Rebalance') || btn.textContent.includes('إعادة توازن')) {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -511,8 +532,10 @@
     // Connect Retest Buttons with instant green feedback
     const allButtons = document.querySelectorAll('button');
     allButtons.forEach(btn => {
+      if (btn.hasAttribute('onclick')) return;
+      if (btn.closest && btn.closest('.bottom-nav-capsule')) return;
       const text = btn.textContent.toLowerCase();
-      if (text.includes('retest') || text.includes('إعادة اختبار') || text.includes('resolve')) {
+      if (/\bretest\b/.test(text) || text.includes('إعادة اختبار') || /\bresolve\b/.test(text)) {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
           btn.style.transform = 'scale(0.92)';
@@ -555,6 +578,8 @@
     // 1. Connect Species Selection Buttons (Bonsai, Bamboo, Sakura, Oak)
     const allButtons = document.querySelectorAll('button');
     allButtons.forEach(btn => {
+      if (btn.hasAttribute('onclick')) return;
+      if (btn.closest && btn.closest('.bottom-nav-capsule')) return;
       const text = btn.textContent.toLowerCase().trim();
       if (text.includes('bonsai') || text.includes('بونساي')) {
         btn.addEventListener('click', () => { engine.setSpecies('bonsai'); highlight(btn); });
@@ -564,7 +589,7 @@
         btn.addEventListener('click', () => { engine.setSpecies('sakura'); highlight(btn); });
       } else if (text.includes('oak') || text.includes('سنديان')) {
         btn.addEventListener('click', () => { engine.setSpecies('oak'); highlight(btn); });
-      } else if (text.includes('plant') || text.includes('اغرس') || text.includes('harvest')) {
+      } else if (/\bplant\b/.test(text) || text.includes('اغرس') || /\bharvest\b/.test(text)) {
         btn.addEventListener('click', () => {
           const res = engine.plantCurrentTree('Focused Study Session', 45);
           btn.style.transform = 'scale(0.92)';
