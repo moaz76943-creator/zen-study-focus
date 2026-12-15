@@ -317,6 +317,19 @@ public class MainActivity extends AppCompatActivity {
                     getWindow().getDecorView().requestLayout();
                 }
             }, 16); // ~1 frame at 60Hz
+            // THIRD RELAYOUT PASS (XIAOMI HYPEROS ANDROID 15): On some HyperOS builds the
+            // WebView layout viewport still hasn't converged after two passes. A 100ms delay
+            // covers the next Choreographer frame batch and ensures the layout viewport
+            // matches the native parent padding exactly, eliminating floating pill overlap
+            // ('Studios (10)') and clipped bottom cards on real devices.
+            webView.postDelayed(() -> {
+                if (webView != null && !isDestroyed()) {
+                    webView.requestLayout();
+                    webView.invalidate();
+                    getWindow().getDecorView().requestLayout();
+                    insetFrame.requestLayout();
+                }
+            }, 100);
 
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
@@ -424,6 +437,17 @@ public class MainActivity extends AppCompatActivity {
                 webView.invalidate();
             }
         });
+        // THIRD RELAYOUT PASS (XIAOMI HYPEROS ANDROID 15): Matches the insets listener's
+        // third pass to guarantee WebView layout viewport convergence after the initial
+        // insets re-dispatch. Prevents floating pill overlap and clipped bottom cards.
+        webView.postDelayed(() -> {
+            if (webView != null && !isDestroyed()) {
+                webView.requestLayout();
+                webView.invalidate();
+                getWindow().getDecorView().requestLayout();
+                insetFrame.requestLayout();
+            }
+        }, 100);
 
         // Edge-to-edge system bar appearance: AMOLED black background behind bars
         // requires LIGHT (white) status-bar and navigation-bar icons. Use
