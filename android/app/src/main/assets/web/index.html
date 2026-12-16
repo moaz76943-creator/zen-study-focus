@@ -333,7 +333,7 @@
     }
     .tp-amber { background: #fef3c7; color: #d97706; }
     .tp-blue { background: #dbeafe; color: #2563eb; }
-    .tp-emerald { background: #d1fae5; color: #059669; }
+    .tp-emerald { background: #d1fae5; color: #047857; }
     .tp-rose { background: #fce7f3; color: #db2777; }
 
     /* Smart Calendar */
@@ -626,7 +626,7 @@
       radial-gradient(ellipse 45% 42% at 88% 58%,rgba(153,102,255,.07),transparent 80%),#fff; }
     .focus-card-topline {display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;gap:8px;}
     .focus-card-eyebrow {color:#3a5a9f;font-size:.74rem;font-weight:700;letter-spacing:.1px;}
-    .focus-status {font-size:.65rem;color:#109e82;background:#ebfcf7;border:1px solid #d3f8ea;border-radius:50px;padding:4px 11px;}
+    .focus-status {font-size:.65rem;color:#047857;background:#ebfcf7;border:1px solid #d3f8ea;border-radius:50px;padding:4px 11px;}
     .focus-hero-card .segmented-pills-bar {background:#f1f5fd;margin-bottom:5px;}
     .focus-hero-card .seg-pill {font-size:.73rem;padding:8px 6px;}
     .focus-hero-card .seg-pill.active {background:linear-gradient(125deg,#ebf8ff,#fff);color:#1766bb;box-shadow:0 2px 8px rgba(49,114,242,.12);}
@@ -666,7 +666,7 @@
     details[open] .training-chevron {transform:rotate(180deg);}
     .training-content {padding:4px 15px 15px;border-top:1px solid #eef2fb;}
     .training-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px;}
-    .training-fields label {display:flex;flex-direction:column;gap:5px;font-size:.69rem;color:#64758f;text-align:center;}
+    .training-fields label {display:flex;flex-direction:column;gap:5px;font-size:.69rem;color:#50617a;text-align:center;}
     .training-fields input {width:100%;border:1px solid #e0eaf9;border-radius:13px;background:#f7faff;padding:9px 4px;text-align:center;direction:ltr;color:#102a4f;font-size:1.15rem;font-weight:650;font-variant-numeric:tabular-nums;}
     .training-toggle {display:flex;align-items:center;gap:9px;margin:14px 1px;color:#344b70;font-size:.76rem;}
     .training-toggle input {accent-color:#18bf95;width:19px;height:19px;}
@@ -1629,11 +1629,17 @@ header, .app-header, .top-bar, .dynamic-hero-header {
 
   <!-- TASK #806: UI CONTRAST, FAB OVERLAP, WESTERN DIGITS & LIVE BUTTON WIRING -->
   <style id="sovereignTask806UiFixes">
-    /* Fix 1: Ensure 'Local Data', 'Manual Backup', and 'Test Sound' pills are always visible in Light & Dark modes */
+    /* Fix 1: Ensure 'Local Data', 'Manual Backup', and 'Test Sound' pills are always visible in Light & Dark modes.
+       Scoped to buttons WITHOUT an authored inline colour: the blanket rule
+       used to override the white ink JS builders put on saturated buttons
+       (mind-map "+ Add Branch" on #2563eb, sync buttons on #059669, the
+       analytics re-run button), rendering dark-on-saturated at ~2.8:1.
+       Buttons that author their own colour keep it; uncoloured buttons
+       (the header pills this fix exists for) still get the dark ink. */
     button, .pill, .badge, [class*="badge"], [class*="pill"], [class*="chip"] {
       color: inherit;
     }
-    body:not(.dark):not([data-theme="dark"]) button,
+    body:not(.dark):not([data-theme="dark"]) button:not([style*="color"]),
     body:not(.dark):not([data-theme="dark"]) .badge,
     body:not(.dark):not([data-theme="dark"]) .pill {
       color: #1e293b !important;
@@ -2263,7 +2269,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
           <button class="seg-pill" onclick="filterNotesByTag('cornell', this)" data-i18n="tagCornell">Structured Notes 📋</button>
           <button class="seg-pill" onclick="filterNotesByTag('flash', this)" data-i18n="tagFlash">Recall 👁️</button>
           <button class="seg-pill" onclick="filterNotesByTag('quick', this)" data-i18n="tagQuick">Log 💡</button>
-          <button class="seg-pill" id="btnLaunchFeynmanPill" onclick="dfOpenFeynmanRecallStudio()" style="color:#db2777; font-weight:800;" data-i18n="tagFeynman">Feynman Recall 🧠</button>
+          <button class="seg-pill" id="btnLaunchFeynmanPill" onclick="dfOpenFeynmanRecallStudio()" style="color:#be185d; font-weight:800;" data-i18n="tagFeynman">Feynman Recall 🧠</button>
         </div>
         <div class="ns-count" id="nsVisibleCount" aria-live="polite"></div>
         <div id="dfPillar1StudioMount" aria-label="Tri-Zone Cornell Notes and Vector Mind-Map Studio"></div>

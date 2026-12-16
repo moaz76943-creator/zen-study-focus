@@ -109,6 +109,19 @@ body:not(.deep-lockdown) .bottom-nav-capsule:focus-within .bnav-btn.active > :is
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  /* Scroll affordance: the strip overflows on phones (4 tabs > 346px), so
+     fade the inline-end edge and snap tabs to it — otherwise tabs 3-4 look
+     permanently clipped with no hint they are one swipe away. */
+  scroll-snap-type: x proximity;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+}
+body.df-rtl-mode #dfPillar5SpatialMount .df-spatial-body > div:first-child {
+  -webkit-mask-image: linear-gradient(to left, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 88%, transparent 100%);
+}
+#dfPillar5SpatialMount .df-spatial-body > div:first-child > button {
+  scroll-snap-align: start;
 }
 #dfPillar5SpatialMount .df-spatial-body > div:first-child::-webkit-scrollbar { display: none; }
 #dfPillar5SpatialMount .df-spatial-body > div:first-child > button {
@@ -135,8 +148,15 @@ summary:focus-visible, [tabindex]:focus-visible {
 .studio-card { text-align: start; font: inherit; width: 100%; }
 /* The TASK #806 light-mode rule forces every <button> to dark ink with
    !important; drawer rows sit on near-black cards, so they must re-claim
-   white ink at the same importance or titles render navy-on-black. */
-#zenStudioDrawerSheet .studio-card { color: #ffffff !important; }
+   white ink at the same importance or titles render navy-on-black.
+   The dark surface must be re-claimed the same way: ui_touch_engine strips
+   inline button backgrounds at runtime (btn.style.background = ''), which
+   dropped the cards' inline #121212 and left the UA light-gray button face
+   under white text (~1.1:1 — studio titles invisible). */
+#zenStudioDrawerSheet .studio-card {
+  background: #121212 !important;
+  color: #ffffff !important;
+}
 #zenStudioDrawerSheet .studio-card > div { color: #ffffff; }
 .studio-card:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
 #zenCloseDrawerBtn { min-width: 44px; min-height: 44px; }

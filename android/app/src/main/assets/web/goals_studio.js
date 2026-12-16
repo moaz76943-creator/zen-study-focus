@@ -127,7 +127,7 @@ function renderDailyGoals(){
   const rail=gsNode('div','goal-progress');rail.setAttribute('role','progressbar');
   rail.setAttribute('aria-label',names[domain][0]);
   rail.setAttribute('aria-valuemin','0');rail.setAttribute('aria-valuemax','100');rail.setAttribute('aria-valuenow',String(percent));
-  const fill=gsNode('span','goal-fill');fill.style.width=percent+'%';rail.appendChild(fill);
+  const fill=gsNode('span','goal-fill');fill.style.transform='scaleX('+(percent/100)+')';rail.appendChild(fill);
   main.appendChild(title);main.appendChild(details);main.appendChild(rail);
   if(goal>0&&minutes>=goal)main.appendChild(gsNode('span','goal-complete',gsText('done')));
   const weekGoal=gsWeeklyGoal(domain),weekMinutes=gsWeeklyRecordedMinutes(domain);
