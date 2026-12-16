@@ -49,6 +49,12 @@
   // Optional DOM integration, intentionally never invoked automatically.
   function apply(root, code) {
     if (!root || typeof root.querySelectorAll !== 'function') return 0;
+    // Only the 20 premium tables may write labels. For any other language the
+    // catalog/DICT layers own the text — writing the English row here would
+    // clobber their translation with an English fallback. Dialect codes
+    // (e.g. pt-BR from integration_v22 via cfg.lang) resolve to the base table.
+    const base = String(code || '').toLowerCase().split(/[-_]/)[0];
+    if (!translations[base]) return 0;
     let updated = 0;
     for (const [attr, prop] of [
       ['data-df22-i18n','textContent'],
@@ -56,7 +62,7 @@
       ['data-df22-aria-label','aria-label']
     ]) {
       for (const element of root.querySelectorAll('[' + attr + ']')) {
-        const label = t(code, element.getAttribute(attr));
+        const label = t(base, element.getAttribute(attr));
         if (label === null) continue;
         if (prop === 'aria-label') element.setAttribute(prop, label);
         else element[prop] = label;

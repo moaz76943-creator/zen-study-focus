@@ -9,6 +9,11 @@ const official = new Set(reg.languages.map((l) => l.code));
 const outDir = path.join(repo, 'android/app/src/main/assets/web/locales/ui');
 const STATUSES = ['source', 'human-reviewed', 'native-speaker-reviewed', 'expert-reviewed', 'ai-pending-review', 'machine-unverified'];
 const ph = (s) => (s.match(/\{\d+\}/g) || []).sort().join(',');
+// Every Nd digit system used by the 100 official languages (same zero-points as
+// app.js toWest() / i18n_ui_catalog.js WEST_ZEROS). A pack value carrying any of
+// these is rejected at build time instead of slipping into the runtime bundle.
+const DIGIT_ZEROS = [0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10, 0xA9D0, 0x1BB0];
+const NONWEST_DIGITS = new RegExp('[' + DIGIT_ZEROS.map((z) => '\\u' + z.toString(16).padStart(4, '0') + '-\\u' + (z + 9).toString(16).padStart(4, '0')).join('') + ']');
 function validate(code, pack) {
   const errs = [];
   if (!official.has(code) && code !== 'en') errs.push('not an official non-English language');
@@ -20,7 +25,7 @@ function validate(code, pack) {
     else {
       if (ph(k) !== ph(v)) errs.push('placeholder mismatch: ' + k.slice(0, 60));
       if (/[֐-׿]/.test(v)) errs.push('Hebrew script: ' + k.slice(0, 60));
-      if (/[٠-٩۰-۹०-९০-৯૦-૯௦-௯౦-౯೦-೯൦-൯๐-๙໐-໙၀-၉០-៩༠-༩]/.test(v)) errs.push('non-Western digits: ' + k.slice(0, 60));
+      if (NONWEST_DIGITS.test(v)) errs.push('non-Western digits: ' + k.slice(0, 60));
     }
   }
   return errs;

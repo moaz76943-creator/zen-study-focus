@@ -24,9 +24,10 @@
 
   // Same zero-points as app.js toWest(): every Nd digit system used by the 100 languages
   // (Arabic-Indic, Persian, Nko, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil,
-  // Telugu, Kannada, Malayalam, Thai, Lao, Tibetan, Myanmar, Khmer, Mongolian, fullwidth).
+  // Telugu, Kannada, Malayalam, Thai, Lao, Tibetan, Myanmar, Khmer, Mongolian, fullwidth,
+  // Javanese, Sundanese).
   // The old list covered only ar/fa/hi/bn, so e.g. a Gujarati-digit pack value would slip through.
-  var WEST_ZEROS = [0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10];
+  var WEST_ZEROS = [0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10, 0xA9D0, 0x1BB0];
   function west(s) {
     return String(s).replace(/\p{Nd}/gu, function (d) {
       var cp = d.codePointAt(0);
