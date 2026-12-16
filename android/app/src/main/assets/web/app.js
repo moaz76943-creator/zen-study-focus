@@ -1085,7 +1085,7 @@ const PERSIAN_ZERO_OFFSET = 1776;
 const WESTERN_DIGIT_ZERO_POINTS = Object.freeze([
   ARABIC_ZERO_OFFSET, PERSIAN_ZERO_OFFSET, 0x07c0, 0x0966, 0x09e6, 0x0a66, 0x0ae6,
   0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0x0de6,
-  0x0e50, 0x0ed0, 0x0f20, 0x1040, 0x1090, 0x17e0, 0x1810, 0xff10
+  0x0e50, 0x0ed0, 0x0f20, 0x1040, 0x1090, 0x17e0, 0x1810, 0xff10, 0xa9d0, 0x1bb0
 ]);
 function toWest(val) {
   if (val === null || val === undefined) return '';
@@ -27835,11 +27835,6 @@ window.dfRegisterCoreNorwegianDictionary = function() {
   if (!window.df_i18n_locales) window.df_i18n_locales = {};
   window.df_i18n_locales.no = no;
   return { lang: "no", keysCount: Object.keys(no).length, verified: true };
-};
-
-window.dfValidateWesternNumeralsOnly = function(str) {
-  const nonWestern = /[\u0660-\u0669\u06F0-\u06F9]/;
-  return { hasNonWesternDigits: nonWestern.test(String(str || "")), standardAsciiStrict: true };
 };
 
 window.dfProtectAudioContextResume = function(ctx) {

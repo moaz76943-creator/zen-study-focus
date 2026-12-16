@@ -49,3 +49,16 @@ benchmarks.forEach(tok => {
 console.log("✔ Test 6: All Section 20 benchmark tokens verified.");
 
 console.log("--- All Mission #007 Numeral Tests PASSED (GREEN) ---");
+
+// Extended invariant: every Nd digit system used by the 100 official languages
+// (same zero-points as app.js toWest). Previously only Arabic-Indic, Persian,
+// Devanagari and Bengali were covered, so e.g. Gujarati digits were reported
+// as Western-only. Javanese (U+A9D0) and Sundanese (U+1BB0) are official
+// catalog languages (jv/su) and are covered explicitly.
+const extendedBlocks = ['૧૨૩', '੧੨੩', '\uA9D1\uA9D2\uA9D3', '᮱᮲᮳', '১২৩'];
+extendedBlocks.forEach((s) => {
+    assert.strictEqual(containsOnlyWesternDigits(s), false, `Non-Western digits must be detected: ${s}`);
+});
+assert.strictEqual(sanitizeToWesternDigits('\uA9D1\uA9D2 \u1BB1\u1BB2 ૧૨'), '12 12 12');
+console.log("✔ Test 7: Extended digit-system coverage (Gujarati/Gurmukhi/Javanese/Sundanese/Bengali) verified.");
+console.log("--- All extended numeral invariant tests PASSED ---");

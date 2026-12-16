@@ -4,10 +4,12 @@
  */
 (function (global) {
   'use strict';
-  // Digit blocks (all written as escapes so no text-normalising tool can collapse them):
-  // Arabic-Indic U+0660, Persian U+06F0, Devanagari U+0966, Bengali U+09E6.
-  const BLOCKS = [0x0660, 0x06F0, 0x0966, 0x09E6];
-  const NON_LATIN_CLASS = '\\u0660-\\u0669\\u06F0-\\u06F9\\u0966-\\u096F\\u09E6-\\u09EF';
+  // Digit blocks (all written as escapes so no text-normalising tool can collapse them).
+  // Covers every Nd digit system used by the 100 official languages — the same zero-points
+  // as app.js toWest() / i18n_ui_catalog.js WEST_ZEROS — so containsOnlyWesternDigits()
+  // never reports a Gujarati/Javanese/Sundanese-digit string as Western-only.
+  const BLOCKS = [0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10, 0xA9D0, 0x1BB0];
+  const NON_LATIN_CLASS = BLOCKS.map((z) => '\\u' + z.toString(16).padStart(4, '0') + '-\\u' + (z + 9).toString(16).padStart(4, '0')).join('');
   const REPLACE_DIGITS = new RegExp('[' + NON_LATIN_CLASS + ']', 'g');
   const HAS_NON_LATIN_DIGITS = new RegExp('[' + NON_LATIN_CLASS + ']'); // Never use a global regex with test().
   function toLatinDigit(char) {

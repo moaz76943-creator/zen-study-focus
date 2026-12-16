@@ -68,7 +68,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 // normalized to Western digits by the runtime (toWest), so pack/layer values
 // must already be Western. Built from codepoints to avoid encoding drift.
 const HEBREW = /[֐-׿]/;
-const NONWEST = new RegExp('[' + [0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10]
+const NONWEST = new RegExp('[' + [0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10, 0xA9D0, 0x1BB0]
   .map(z => '\\u' + z.toString(16).padStart(4, '0') + '-\\u' + (z + 9).toString(16).padStart(4, '0')).join('') + ']', 'u');
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const INJECT = /<script|javascript:|onerror\s*=|<img|<svg/i;
