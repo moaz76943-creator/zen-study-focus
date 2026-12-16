@@ -339,6 +339,28 @@ public class MainActivity extends AppCompatActivity {
                 }
             }, 100);
 
+            // FOURTH RELAYOUT PASS (XIAOMI HYPEROS ANDROID 15 EXTENDED): On Xiaomi 15
+            // HyperOS with large fonts/accessibility scaling, the rendering pipeline may
+            // require additional frame batches to fully propagate FrameLayout padding
+            // changes to the WebView's internal layout viewport. A 500ms delay ensures
+            // convergence even under heavy accessibility scaling (up to 800dp+ nav bars).
+            webView.postDelayed(() -> {
+                if (webView != null && !isDestroyed()) {
+                    webView.requestLayout();
+                    webView.invalidate();
+                    getWindow().getDecorView().requestLayout();
+                    insetFrame.requestLayout();
+                    // Force a measure pass on the WebView by temporarily toggling layout params
+                    // to ensure the WebView re-measures against the padded insetFrame bounds.
+                    android.view.ViewGroup.LayoutParams lp = webView.getLayoutParams();
+                    if (lp != null) {
+                        webView.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                    }
+                }
+            }, 500);
+
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
             // rawNavBottomDp = effective nav bar height for calibrator dock math (includes floors for
@@ -419,6 +441,14 @@ public class MainActivity extends AppCompatActivity {
             contentParent.setPadding(0, 0, 0, 0);
         }
 
+        // IMMEDIATE RELAYOUT: Force insetFrame to re-measure against contentParent's
+        // new zero padding BEFORE the insets re-dispatch. This ensures that when the
+        // insets listener runs during re-dispatch, the insetFrame already has the full
+        // window bounds, so the WebView layout viewport matches the padded FrameLayout.
+        insetFrame.requestLayout();
+        webView.requestLayout();
+        contentParent.requestLayout();
+
         // CRITICAL: The initial layout pass during setContentView() ran with the
         // content parent still consuming insets (fitsSystemWindows=true). This caused
         // the content parent to apply system-bar padding to ITSELF, and our insetFrame
@@ -458,6 +488,24 @@ public class MainActivity extends AppCompatActivity {
                 insetFrame.requestLayout();
             }
         }, 100);
+
+        // FOURTH RELAYOUT PASS (XIAOMI HYPEROS ANDROID 15 EXTENDED): Mirrors the insets
+        // listener's 500ms extended pass to handle delayed viewport convergence after the
+        // initial insets re-dispatch on HyperOS with accessibility scaling.
+        webView.postDelayed(() -> {
+            if (webView != null && !isDestroyed()) {
+                webView.requestLayout();
+                webView.invalidate();
+                getWindow().getDecorView().requestLayout();
+                insetFrame.requestLayout();
+                android.view.ViewGroup.LayoutParams lp = webView.getLayoutParams();
+                if (lp != null) {
+                    webView.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                }
+            }
+        }, 500);
 
         // Edge-to-edge system bar appearance: AMOLED black background behind bars
         // requires LIGHT (white) status-bar and navigation-bar icons. Use
