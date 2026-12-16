@@ -57533,6 +57533,9 @@ function() {
       }
       // v39: mount stays hidden until opened (v30 P8 pattern) — Notes no
       // longer permanently carries every studio panel.
+      // v40: one Notes studio at a time — opening Speed Reader closes the
+      // sibling studios instead of stacking full panels permanently.
+      ['dfPillar3StemMount', 'dfPillar4WhiteboardMount', 'dfPillar7FeynmanMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
       if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59675,6 +59678,8 @@ function() {
         mount = document.getElementById('dfPillar3StemMount');
       }
       // v39: mount stays hidden until opened (v30 P8 pattern).
+      // v40: one Notes studio at a time (see Speed Reader opener).
+      ['dfPillar2SpeedReaderMount', 'dfPillar4WhiteboardMount', 'dfPillar7FeynmanMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
       if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61713,6 +61718,8 @@ function() {
         mount = document.getElementById('dfPillar4WhiteboardMount');
       }
       // v39: mount stays hidden until opened (v30 P8 pattern).
+      // v40: one Notes studio at a time (see Speed Reader opener).
+      ['dfPillar2SpeedReaderMount', 'dfPillar3StemMount', 'dfPillar7FeynmanMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
       if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68613,6 +68620,8 @@ function() {
       host = document.getElementById('dfPillar7FeynmanMount');
     }
     // v39: mount stays hidden until opened (v30 P8 pattern).
+    // v40: one Notes studio at a time (see Speed Reader opener).
+    ['dfPillar2SpeedReaderMount', 'dfPillar3StemMount', 'dfPillar4WhiteboardMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
     if (host) host.classList.add('df-studio-open');
     if (host && typeof host.scrollIntoView === 'function') {
       const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72863,6 +72872,9 @@ window.dfOpenBotanicalZenGardenStudio = function(subTab) {
   }
   // The df22 live-host rule hides this mount until its opener marks it open
   // (df_polish_v29.css); without the class the studio rendered invisibly.
+  // v40: Botanical and High-Performance alternate — opening one closes the
+  // other instead of stacking two full studio panels on Analytics.
+  ['dfPillar10HighPerfMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
   if (host && host.classList) host.classList.add('df-studio-open');
   if (host && typeof host.scrollIntoView === 'function') {
     const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75146,6 +75158,8 @@ window.dfOpenHighPerformanceStudio = function(subTab) {
   }
   // The df22 live-host rule hides this mount until its opener marks it open
   // (df_polish_v29.css); without the class the studio rendered invisibly.
+  // v40: Botanical and High-Performance alternate (see Botanical opener).
+  ['dfPillar9BotanicalHeatmapMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
   if (host && host.classList) host.classList.add('df-studio-open');
   if (host && typeof host.scrollIntoView === 'function') {
     const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
