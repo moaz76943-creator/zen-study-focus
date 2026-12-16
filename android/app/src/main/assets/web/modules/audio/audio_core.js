@@ -73,6 +73,17 @@
   // a Stop landed during their delay, instead of resurrecting a loop the
   // user just silenced — a classic "hiss comes back after Stop" source.
   let stopGeneration = 0;
+  // Gesture/stop epochs: a *delayed* starter (setTimeout, async decode/fetch
+  // callback, timer-fired tone) that fires AFTER the user pressed Stop must
+  // stay silent until the next real user gesture. gestureEpoch increments on
+  // every unlock (pointer/touch/key); stopAllVoices stamps stopEpoch with the
+  // epoch current at stop time. New starts are refused while
+  // gestureEpoch === stopEpoch. This closes the post-Stop resurrection class:
+  // the Stop tap itself arms gestureReceived, so the armed check alone let
+  // any late createVoice()/start()/play()/speak() sound right after Stop
+  // (perceived as hiss coming back on its own).
+  let gestureEpoch = 0;
+  let stopEpoch = null;
   // HTMLAudioElements (.ogg loops / completion tones) that bypass the Web
   // Audio graph. Tracked on play() so stopAllVoices()/tab-hide can pause
   // them even though they never touch AudioCore's master chain.
@@ -87,6 +98,7 @@
     // listener made every sound after the first tab switch unreliable/silent.
     const unlock = () => {
       gestureReceived = true;
+      gestureEpoch++;
       // Lazily (re)install the bypass shields: HTMLAudioElement /
       // speechSynthesis may not have existed when this module first loaded
       // (script order varies), and a shield that silently never installed
@@ -217,6 +229,11 @@
     if (!src || src.__dfAudioGuarded || typeof src.start !== 'function') return src;
     try { src.__dfAudioGuarded = true; } catch (_) { return src; }
     const entry = { kind: kind, node: src };
+    // Birth generation: a source created BEFORE a Stop/tab-hide but started
+    // AFTER it (stored/prewarm graph, async builder) is stale — refuse it
+    // forever. Legitimate replay always creates a fresh source (createVoice,
+    // tile handlers, per-note chimes), whose birth generation is current.
+    const birthGen = stopGeneration;
     const origStart = src.start.bind(src);
     src.start = function () {
       try {
@@ -225,6 +242,8 @@
           const isNodeEnv = typeof navigator !== 'undefined' && navigator.userAgent && navigator.userAgent.indexOf('Node.js') !== -1;
           if (!isNodeEnv) return undefined;
         }
+        if (stopGeneration !== birthGen && !_isNodeEnv()) return undefined; // stale pre-Stop source: never resurrect
+        if (!_postStopArmed()) return undefined; // no fresh gesture since Stop: delayed starter stays silent
       } catch (_) {}
       if (kind === 'buffer' && src.loop && src.buffer && ownerCtx) {
         try { src.buffer = purifyBufferForLoop(ownerCtx, src.buffer); } catch (_) {}
@@ -296,6 +315,13 @@
       proto.play = function () {
         if (!_audioArmed()) return Promise.resolve();
         const el = this;
+        // Post-Stop epoch gate (all elements, not just stopped ones): the
+        // completion-tone fallback mints a FRESH Audio element per tone, so
+        // a per-element stamp alone let a timer completion sound right after
+        // the user pressed Stop. Until a fresh gesture advances
+        // gestureEpoch past stopEpoch, every play() is refused; explicit
+        // replay/preview taps advance the epoch before their click handler.
+        if (!_postStopArmed()) return Promise.resolve();
         htmlAudioElements.add(el);
         try {
           // Persistent (NOT once) untracking: a {once:true} 'pause' listener
@@ -372,6 +398,7 @@
         const origSpeak = ss.speak.bind(ss);
         const wrappedSpeak = function (u) {
           if (!_speechArmed()) return undefined;
+          if (!_postStopArmed()) return undefined; // timer-fired repeat after Stop: silent until next gesture
           return origSpeak(u);
         };
         try { ss.speak = wrappedSpeak; } catch (_) {}
@@ -384,6 +411,7 @@
             const origProtoSpeak = SPS.speak;
             SPS.speak = function (u) {
               if (!_speechArmed()) return undefined;
+              if (!_postStopArmed()) return undefined;
               return origProtoSpeak.apply(this, arguments);
             };
           }
@@ -452,6 +480,17 @@
     if (!gestureReceived && !_isNodeEnv()) return false;
     return true;
   }
+  // Epoch gate for NEW starts after a Stop: refused until a fresh gesture.
+  // Test environments (Node UA, or no navigator at all — the vm harnesses)
+  // keep the historical bypass like _speechArmed; real browsers always have
+  // a navigator and always take the gated path.
+  function _epochTestBypass() {
+    return _isNodeEnv() || typeof navigator === 'undefined';
+  }
+  function _postStopArmed() {
+    if (_epochTestBypass()) return true;
+    return stopEpoch === null || gestureEpoch !== stopEpoch;
+  }
 
   // Reconnect masterGain → limiter after a hidden-tab disconnect. Only ever
   // called from gesture-gated paths (resumeContext, unmuteMaster,
@@ -512,7 +551,11 @@
     // before any gesture) it must stay silent, otherwise a tab switch back
     // burst background loops to life at full master gain (constant hiss).
     const hiddenTab = typeof document !== 'undefined' && document.hidden;
-    if (!hiddenTab && (gestureReceived || typeof document === 'undefined')) {
+    // Post-Stop epoch gate: build-time wiring after Stop must not ramp the
+    // master back open until a fresh gesture (a delayed starter then has a
+    // closed master even if it slipped a gate). Explicit replay taps advance
+    // gestureEpoch first (pointerdown/keydown unlock), so they still open.
+    if (!hiddenTab && (gestureReceived || typeof document === 'undefined') && _postStopArmed()) {
       unmuteMaster(); // reconnects master chain + ramps open
     }
     return masterGain; // voices connect HERE, not to destination
@@ -785,6 +828,11 @@
     // (leaked, unstartable, and re-stopped on every later Stop). Fail silent
     // with null — every production caller already null-checks the voice.
     if (!_audioArmed()) return null;
+    // Post-Stop epoch gate: a delayed/async caller building a NEW voice after
+    // the user pressed Stop (no fresh gesture since) must fail silent. The
+    // explicit replay tap advances gestureEpoch (unlock) before its click
+    // handler runs, so intentional plays are unaffected.
+    if (!_postStopArmed()) return null;
     let ctx = null;
     try { ctx = getAudioContext(); } catch (_) { return null; }
     if (!ctx || !buffer) return null;
@@ -870,10 +918,16 @@
 
   function stopAllVoices() {
     stopGeneration++;
+    stopEpoch = gestureEpoch;
     // HTMLAudio .ogg loops/tones bypass the graph — pause them too, or
     // they keep sounding (constant background noise) after Stop/tab-hide.
+    // Stamp each with the stop epoch so a delayed same-element play() is
+    // refused until the next gesture (see installHtmlAudioGuard).
     try {
-      Array.from(htmlAudioElements).forEach((el) => { try { el.pause(); } catch (_) {} });
+      Array.from(htmlAudioElements).forEach((el) => {
+        try { el.__dfStoppedEpoch = gestureEpoch; } catch (_) {}
+        try { el.pause(); } catch (_) {}
+      });
     } catch (_) {}
     htmlAudioElements.clear();
     // SpeechSynthesis is audio that bypasses this graph entirely: without an
@@ -1081,6 +1135,11 @@
     getActiveVoices: () => [...activeVoices],
     // Monotonic stop counter for delayed starters (see stopGeneration)
     getStopGeneration: () => stopGeneration,
+    // Gesture/stop epochs: delayed starters must stay silent after Stop
+    // until a fresh gesture advances gestureEpoch past stopEpoch.
+    getGestureEpoch: () => gestureEpoch,
+    getStopEpoch: () => stopEpoch,
+    isPostStopArmed: _postStopArmed,
     getHtmlAudioCount: () => htmlAudioElements.size,
 
     // Master control

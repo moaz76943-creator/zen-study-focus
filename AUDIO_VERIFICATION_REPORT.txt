@@ -227,3 +227,24 @@ HTMLAudio + all engines; all 9 .ogg loops per-channel DC <= 3.4e-05,
 loop jump <= 3.1x mean step.
 Verification: node tools/run_tests.mjs -> tests: 547 passed: 547
 failed: 0 known-failing: 0.
+
+ADDENDUM 2026-12-16 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Residual post-Stop resurrection class eliminated in audio_core.js. The Stop
+tap itself arms gestureReceived (capture-phase unlock precedes the click
+handler), so armed-checks alone let DELAYED starters sound right after Stop:
+a BufferSource/Oscillator created before Stop but started after it, a
+setTimeout/async caller building a fresh createVoice, a fresh HTMLAudio
+element minted by the completion-tone fallback, and timer-fired TTS repeats.
+Fix: (1) every wrapped source captures a birth stopGeneration; start() is
+refused forever once a stopAllVoices() intervenes (legit replay always
+creates a fresh source). (2) gestureEpoch (incremented on every unlock) vs
+stopEpoch (stamped by stopAllVoices): createVoice, wrapped start(),
+getMasterOutput's unmute, HTMLAudio play() and speech speak() all refuse
+while gestureEpoch === stopEpoch, i.e. until the next real gesture. Fresh
+taps re-arm instantly, so reliable nature replay is unchanged.
+.ogg loops independently re-measured (ffmpeg decode, per channel): DC
+<= 2.5e-05, loop jump <= 2.6x mean step, peaks <= 0.60 — clean, no re-encode.
+Guarded permanently by test/audio_poststop_resurrection_guard.test.js.
+Verification: node tools/run_tests.mjs -> tests: 551 passed: 551 failed: 0
+known-failing: 0. Out-of-gate .cjs audio suites + test_audio_analysis_fixed
+PASS. node --check PASS.
