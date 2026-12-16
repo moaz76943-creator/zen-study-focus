@@ -1,0 +1,110 @@
+/* ============================================================================
+   DEEP FOCUS — DF Polish v40 (Lead Designer live audit, 412px + 320px)
+   Extends df_polish_v39.css (…→v38→v39→v40). Loaded after v39 and BEFORE
+   the Android-15 systemBars final guard in index.html, which stays last
+   in <head>. Live-audit findings repaired here (all 7 tabs + 10 Studios):
+
+   1. STUDIO STACKING (Notes P2/P3/P4/P7, Analytics P9/P10): the v39/v29
+      openers added .df-studio-open but nothing ever removed it, so opening
+      a second studio on the same tab permanently stacked full panels
+      (measured live: Speed Reader 1756px + STEM both visible on Notes;
+      Botanical + High-Performance both visible on Analytics). The six
+      openers in app.js now remove .df-studio-open from their same-tab
+      siblings before marking their own mount open (each opener keeps its
+      v39 add + reduced-motion scroll contract). One studio per tab at a
+      time; every studio keeps its existing launchers, so nothing is
+      stranded. Pillar 1 (Cornell, primary Notes content, no opener) and
+      System Health (render-is-the-open, v30 contract) are untouched.
+
+   2. TIMER TAB TAP FLOOR: #timerLinkedTask ("Plan • Execute • Achieve",
+      the ring's task shortcut) measured 36px tall live — the only
+      sub-44px primary control on the Timer tab. It is now a 44px flex
+      row (label geometry unchanged; it stays inside the ring stack).
+
+   3. 120Hz — DYNAMIC STUDIO BUTTONS: studio renderers stamp inline
+      `transition:all …` on generated buttons (14 sites in app.js), which
+      animates layout properties and forces style recalc on the main
+      thread at 120Hz. Inside opened studio mounts (and the always-in-DOM
+      3D Spatial mount) the transition property list is re-claimed to
+      compositor/paint-only properties. Inline `transition` shorthand is
+      a normal declaration, so an !important transition-property wins
+      without touching the renderers or their timing values. Sliders and
+      canvases are unaffected (no width-driven transitions existed there;
+      fills that snap instead of animating layout are the v35/v39 rule).
+
+   4. SOUNDS MIXER STATUS WRAP: #mixerStatusTxt names every playing
+      soundscape joined by " · " (app.js). With several long localized
+      names it could squeeze the Mix/Stop/Spatial buttons at 320px. The
+      status now wraps (min-width:0 + break-word) and the button cluster
+      keeps its natural width, so Nature Sounds (header → pills → grid,
+      verified live at top 186/302/388px) stays lead and the collapsed
+      3D Spatial strip below the mixer bar is never clipped.
+
+   120Hz budget unchanged: transform/opacity/paint motion only, no
+   blanket will-change, no perpetual animation, real reduced-motion
+   block. Security/SAF/test invariants untouched: no
+   env(safe-area-inset-*) in this file (the final guard owns insets),
+   no storage/audio/DOM-order changes, every older sheet left
+   byte-identical (monotonic chain: never edit old sheets).
+   ============================================================================ */
+
+/* ---------- 1. Timer ring task pill: 44px tap floor -----------------------
+   v37 pins this pill at min-height:36px !important scoped to #sec-timer,
+   so the 44px floor must re-claim at the same specificity + !important. */
+#sec-timer .ring-task-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 44px !important;
+  box-sizing: border-box;
+}
+#sec-timer .ring-task-pill:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 2px;
+}
+
+/* ---------- 2. One opened studio per tab: breathing room ------------------
+   A closed sibling leaves layout entirely (v39 display:none), so the
+   opened mount is the only panel in its tab — give every opened mount
+   the same destination spacing (mirrors v29/v39 scroll-margin pattern)
+   so the panel the opener scrolls to never kisses the tab edges. */
+#sec-notes .df-studio-open,
+#sec-analytics .df-studio-open,
+#sec-timer .df-studio-open,
+#sec-tasks .df-studio-open {
+  scroll-margin-top: 16px;
+  scroll-margin-bottom: 140px;
+}
+
+/* ---------- 3. 120Hz: studio buttons animate paint/compositor only -------- */
+#sec-notes .df-studio-open button,
+#sec-analytics .df-studio-open button,
+#sec-timer .df-studio-open button,
+#sec-tasks .df-studio-open button,
+#dfPillar5SpatialMount button {
+  transition-property: transform, opacity, background-color, color,
+                       border-color, box-shadow !important;
+}
+
+/* ---------- 4. Sounds: mixer status wraps, buttons keep their width ------ */
+#sec-sounds .mixer-status-bar > #mixerStatusTxt {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+#sec-sounds .mixer-status-bar > div {
+  flex: none;
+}
+
+/* ---------- Reduced motion: no studio/button glide ------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .ring-task-pill {
+    transition: none !important;
+  }
+  #sec-notes .df-studio-open button,
+  #sec-analytics .df-studio-open button,
+  #sec-timer .df-studio-open button,
+  #sec-tasks .df-studio-open button,
+  #dfPillar5SpatialMount button {
+    transition: none !important;
+  }
+}
