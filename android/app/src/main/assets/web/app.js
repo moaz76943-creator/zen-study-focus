@@ -3027,7 +3027,7 @@ const DF_REGIONAL_DIALECT_MATRIX = [
   ['lo', 'Lao', 'ລາວ', 'ltr', [
     ['LA','Laos','ລາວ']
   ]],
-  ['tl', 'Filipino (Tagalog)', 'Filipino', 'ltr', [
+  ['fil', 'Filipino', 'Filipino', 'ltr', [
     ['PH','Philippines','Pilipinas']
   ]],
   ['jv', 'Javanese', 'Basa Jawa', 'ltr', [
