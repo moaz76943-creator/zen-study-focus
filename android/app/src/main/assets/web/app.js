@@ -56308,7 +56308,7 @@ function() {
     headerTitle.textContent = 'Cornell Notes & Mind-Map Studio';
     const statusBadge = document.createElement('span');
     statusBadge.id = 'dfTriZoneSaveStatus';
-    statusBadge.style.cssText = 'font-size:11px;font-weight:700;color:#059669;background:#f8fafc;border:1px solid #cbd5e1;padding:4px 10px;border-radius:999px;';
+    statusBadge.style.cssText = 'font-size:11px;font-weight:700;color:#047857;background:#f8fafc;border:1px solid #cbd5e1;padding:4px 10px;border-radius:999px;';
     statusBadge.textContent = '✓ Instant Autosave Ready';
     headerRow.appendChild(headerTitle);
     headerRow.appendChild(statusBadge);
@@ -56336,7 +56336,7 @@ function() {
 
     const toCardsBtn = document.createElement('button');
     toCardsBtn.type = 'button';
-    toCardsBtn.style.cssText = 'padding:6px 12px;border-radius:8px;border:1px solid #059669;background:#059669;color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;';
+    toCardsBtn.style.cssText = 'padding:6px 12px;border-radius:8px;border:1px solid #047857;background:#047857;color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;';
     toCardsBtn.textContent = 'Sync Cues & [[WikiLinks]] → Flashcards';
 
     titleBar.appendChild(titleInput);
@@ -56390,7 +56390,7 @@ function() {
     const sumHeader = document.createElement('div');
     sumHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
     const sumLabel = document.createElement('label');
-    sumLabel.style.cssText = 'font-size:12px;font-weight:700;color:#059669;';
+    sumLabel.style.cssText = 'font-size:12px;font-weight:700;color:#047857;';
     sumLabel.textContent = 'Zone 3: Summary Synthesis (Bottom Cornell Bar)';
     const metricsSpan = document.createElement('span');
     metricsSpan.id = 'dfTriZoneMetrics';
@@ -56455,7 +56455,7 @@ function() {
 
     const mapToDeckBtn = document.createElement('button');
     mapToDeckBtn.type = 'button';
-    mapToDeckBtn.style.cssText = 'padding:6px 10px;border-radius:8px;border:1px solid #059669;background:#059669;color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;';
+    mapToDeckBtn.style.cssText = 'padding:6px 10px;border-radius:8px;border:1px solid #047857;background:#047857;color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;';
     mapToDeckBtn.textContent = 'Map → Flashcards';
 
     mmControls.appendChild(nodeInp);
@@ -79069,7 +79069,7 @@ try{window.dfSyncInfiniteLocaleRegistry();}catch (_) { if (typeof window !== "un
 
     const leftCol = document.createElement('div');
     const badgeTop = document.createElement('div');
-    badgeTop.style.cssText = 'font-size:10px;font-weight:900;letter-spacing:0.8px;color:#059669;text-transform:uppercase;margin-bottom:2px;';
+    badgeTop.style.cssText = 'font-size:10px;font-weight:900;letter-spacing:0.8px;color:#047857;text-transform:uppercase;margin-bottom:2px;';
     badgeTop.textContent = '✦ Sovereign Dogfooding & Stress Benchmark';
 
     const titleH2 = document.createElement('h2');

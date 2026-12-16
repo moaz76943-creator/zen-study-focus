@@ -39,7 +39,12 @@
                     --bg-surface-elevated: #141414 !important;
                     --text-primary: #ffffff !important;
                     --text-secondary: #e2e8f0 !important;
-                    --text-muted: #94a3b8 !important;
+                    /* --text-muted intentionally NOT set here: this block is
+                       injected unconditionally, so a #94a3b8 here forced
+                       slate-400 muted text onto the LIGHT theme (~2.45:1).
+                       The app tokens already pair correctly per mode:
+                       light #50617a/#64748b on white, body.dark #94a3b8
+                       on #0f172a (both AA). */
                     --accent-cyan: #06b6d4 !important;
                     --accent-blue: #3b82f6 !important;
                     --border-subtle: rgba(255, 255, 255, 0.16) !important;
