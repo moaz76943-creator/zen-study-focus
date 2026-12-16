@@ -211,6 +211,11 @@ public class MainActivity extends AppCompatActivity {
             reportedNavBarDp = effectiveNavBarDp;
             // Ensure rawNavBottom uses the effective nav bar height (not just systemBars.bottom)
             rawNavBottom = Math.max(rawNavBottom, effectiveNavBarBottom);
+            // PRESERVE truly raw reported nav bar height (NO floors, NO caps) for calibrator.
+            // The calibrator's floor detection logic (total failure: actualNavBottom===0,
+            // partial failure: actualNavBottom<80) depends on receiving the unmodified
+            // reported value. Native padding uses floored values; calibrator gets raw.
+            int trulyRawNavBottom = rawNavBottom;
 
             // Defensive floors apply ONLY on total detection failure (reported == 0).
             // UNCONDITIONAL floors (the previous 200dp status / 200dp Xiaomi nav /
@@ -287,6 +292,9 @@ public class MainActivity extends AppCompatActivity {
             // so floating stack positions match the native viewport padding. Capped for
             // over-reporting to prevent IME misdetection.
             int rawNavBottomDp = Math.round(rawNavBottom / density);
+            // trulyRawNavBottomDp = TRULY raw reported nav bar height (NO floors, NO caps).
+            // Sent to calibrator as param 2 (bottom) for floor detection logic.
+            int trulyRawNavBottomDp = Math.round(trulyRawNavBottom / density);
 
             // paddingBottomForCalibratorDp = capped value for calibrator (prevents IME misdetection on over-reporting).
             int paddingBottomForCalibratorDp = Math.round(paddingBottomForCalibrator / density);
@@ -336,6 +344,7 @@ public class MainActivity extends AppCompatActivity {
             // rawNavBottomDp = effective nav bar height for calibrator dock math (includes floors for
             // Xiaomi under-reporting, capped for over-reporting) so floating stack positions match
             // native viewport padding.
+            // trulyRawNavBottomDp = TRULY raw reported nav bar height (NO floors, NO caps) for calibrator floor detection.
             // paddingBottomDp = max(navBottom, IME) for keyboard handling (native padding).
             // paddingBottomForCalibratorDp = capped version for calibrator IME detection.
             int paddingTopDp = Math.round(paddingTop / density);
@@ -347,7 +356,7 @@ public class MainActivity extends AppCompatActivity {
             // Cache for re-send on page load (calibrator may not exist during initial dispatch).
                         cachedPaddingTopDp = paddingTopDp;
                         cachedNavBottomDp = navBottomDp; // Floored nav height for content clearance (body padding).
-                        cachedRawNavBottomDp = rawNavBottomDp; // Actual reported nav height for dock math.
+                        cachedRawNavBottomDp = trulyRawNavBottomDp; // TRULY raw reported nav height for calibrator floor detection.
                         cachedPaddingLeftDp = paddingLeftDp;
                         cachedPaddingRightDp = paddingRightDp;
                         cachedPaddingBottomDp = paddingBottomDp;
@@ -357,15 +366,16 @@ public class MainActivity extends AppCompatActivity {
             // Push insets (in dp) to JS calibrator. The WebView itself is now bounded
             // by the parent padding, so CSS dock formulas only need a fallback floor;
             // the values stay available to JS for any reserve math that wants them.
-            // Param 2 (bottom) = rawNavBottomDp (ACTUAL reported nav bar height, NO defensive floors)
-            // for capsule/dock math. The calibrator uses this to size the capsule and position
-            // the Studios pill/FAB relative to the real nav bar. Param 5 (paddingBottom) =
+            // Param 2 (bottom) = trulyRawNavBottomDp (TRULY raw reported nav bar height, NO defensive floors)
+            // for capsule/dock math. The calibrator uses this to detect Xiaomi floor conditions
+            // (total failure: 0, partial failure: <80dp) and size the capsule/position the
+            // Studios pill/FAB relative to the real nav bar. Param 5 (paddingBottom) =
             // paddingBottomForCalibratorDp (capped, includes IME) for keyboard handling.
             webView.post(() -> {
                 if (webView != null && !isDestroyed()) {
                     String js = "if(window.SovereignInsetsCalibrator) "
                             + "window.SovereignInsetsCalibrator.updateInsets("
-                            + paddingTopDp + "," + rawNavBottomDp + "," + paddingLeftDp + "," + paddingRightDp + ","
+                            + paddingTopDp + "," + trulyRawNavBottomDp + "," + paddingLeftDp + "," + paddingRightDp + ","
                             + paddingBottomForCalibratorDp + ");";
                     webView.evaluateJavascript(js, null);
                 }
