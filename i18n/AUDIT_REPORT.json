@@ -1,0 +1,702 @@
+{
+  "missingKeys": {},
+  "emptyValues": {},
+  "identicalToEnglish": {
+    "es": [
+      "Original",
+      "Total",
+      "min",
+      "subvocal",
+      "{0} WPM",
+      "📥 TXT"
+    ],
+    "zh": [
+      "{0} WPM"
+    ],
+    "hi": [
+      "{0} WPM"
+    ],
+    "fr": [
+      "Date",
+      "Description",
+      "Minutes ({0}-{1})",
+      "Nature",
+      "Notes",
+      "Original",
+      "Sport",
+      "Total",
+      "Type",
+      "fixation",
+      "lexical",
+      "min",
+      "minutes",
+      "subvocal",
+      "{0} WPM",
+      "✨ Studios",
+      "📥 TXT",
+      "🔉 Volume"
+    ],
+    "de": [
+      "Deep Work",
+      "November {0}",
+      "Original",
+      "Sport",
+      "Start",
+      "Status",
+      "Timer",
+      "{0} WPM",
+      "✨ Studios",
+      "📥 TXT"
+    ],
+    "ru": [
+      "{0} WPM",
+      "📥 TXT"
+    ],
+    "pt": [
+      "Original",
+      "Status",
+      "Total",
+      "lexical",
+      "min",
+      "subvocal",
+      "{0} WPM",
+      "📥 TXT",
+      "🔉 Volume"
+    ],
+    "ja": [
+      "{0} WPM"
+    ],
+    "id": [
+      "Edit",
+      "Filter",
+      "November {0}",
+      "Status",
+      "Tag",
+      "Timer",
+      "Total",
+      "{0} WPM",
+      "🎯 Target:",
+      "🔉 Volume"
+    ],
+    "tr": [
+      "{0} WPM"
+    ],
+    "ko": [
+      "{0} WPM"
+    ],
+    "vi": [
+      "{0} WPM",
+      "📥 TXT"
+    ],
+    "it": [
+      "Sport",
+      "Sport: {0} min",
+      "Timer",
+      "min",
+      "{0} WPM",
+      "✨ Mix",
+      "📥 TXT",
+      "🔉 Volume"
+    ],
+    "bn": [
+      "📥 TXT"
+    ],
+    "pl": [
+      "Reset",
+      "Sport",
+      "Sport: {0} min",
+      "Start",
+      "Status",
+      "Tag",
+      "Timer",
+      "min",
+      "{0} WPM",
+      "📥 TXT"
+    ],
+    "nl": [
+      "Checklist",
+      "Deep work {0}/{1}",
+      "Filters",
+      "Flashcards",
+      "Focus · min",
+      "Sets",
+      "Sport",
+      "Sport: {0} min",
+      "Start",
+      "Status",
+      "Timer",
+      "Type",
+      "Water {0}/{1}",
+      "min",
+      "{0} WPM",
+      "✏️ Pen",
+      "📥 TXT",
+      "🔉 Volume"
+    ],
+    "th": [
+      "{0} WPM"
+    ],
+    "sv": [
+      "Flashcards",
+      "Original",
+      "Period",
+      "Sport",
+      "Sport: {0} min",
+      "Status",
+      "Term → Definition",
+      "Timer",
+      "min",
+      "regression",
+      "📥 TXT"
+    ],
+    "el": [
+      "📥 TXT"
+    ],
+    "cs": [
+      "Sport",
+      "Sport: {0} min",
+      "min",
+      "📥 TXT"
+    ],
+    "ro": [
+      "Calendar",
+      "Original",
+      "Sport",
+      "Sport: {0} min",
+      "Start",
+      "Total",
+      "lexical",
+      "min",
+      "📥 TXT"
+    ],
+    "hu": [
+      "Sport",
+      "📥 TXT"
+    ],
+    "da": [
+      "Flashcards",
+      "Note #{0}",
+      "Original",
+      "Sport",
+      "Sport: {0} min",
+      "Start",
+      "Status",
+      "Stop",
+      "Term → Definition",
+      "Timer",
+      "Type",
+      "min",
+      "regression",
+      "⏹ Stop",
+      "✏️ Pen",
+      "✨ Mix",
+      "📥 TXT"
+    ],
+    "fi": [
+      "min",
+      "📥 TXT"
+    ],
+    "no": [
+      "Flashcards",
+      "Original",
+      "Sport",
+      "Sport: {0} min",
+      "Start",
+      "Status",
+      "Type",
+      "min",
+      "📥 TXT"
+    ],
+    "sk": [
+      "min",
+      "✨ Mix",
+      "📥 TXT"
+    ],
+    "uk": [
+      "📥 TXT"
+    ],
+    "bg": [
+      "📥 TXT"
+    ],
+    "hr": [
+      "Sport",
+      "Sport: {0} min",
+      "min",
+      "📥 TXT"
+    ],
+    "sr": [
+      "📥 TXT"
+    ],
+    "sl": [
+      "min",
+      "📥 TXT"
+    ],
+    "lt": [
+      "📥 TXT"
+    ],
+    "lv": [
+      "Progress",
+      "min",
+      "📥 TXT"
+    ],
+    "et": [
+      "Sport",
+      "Sport: {0} min",
+      "min",
+      "📥 TXT"
+    ],
+    "sw": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "fil": [
+      "Analytics",
+      "Checklist",
+      "Custom ⚡",
+      "Deck",
+      "Focus · min",
+      "Heading",
+      "Preview",
+      "Status",
+      "Tag",
+      "Timer",
+      "Zen Sanctuary",
+      "Zen Study Suite",
+      "min",
+      "peripheral",
+      "subvocal",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "🎯 Target:",
+      "📥 TXT",
+      "🔉 Volume",
+      "🔖 Bookmark",
+      "🖍️ Highlighter"
+    ],
+    "ta": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "te": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "mr": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "gu": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "kn": [
+      "Zen Study Suite",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ml": [
+      "Zen Study Suite",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "pa": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "am": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "az": [
+      "Status",
+      "Zen Study Suite",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "uz": [
+      "Import",
+      "Sport",
+      "Zen Study Suite",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "kk": [
+      "Zen Study Suite",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ka": [
+      "Zen Study Suite",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "hy": [
+      "{0} WPM",
+      "📥 TXT"
+    ],
+    "ne": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "si": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "my": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "km": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "lo": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "mn": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "af": [
+      "Filters",
+      "Medium",
+      "November {0}",
+      "Sport",
+      "Sport: {0} min",
+      "Status",
+      "Stop",
+      "Timer",
+      "Water {0}/{1}",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "⏹ Stop",
+      "✏️ Pen",
+      "📥 TXT",
+      "🔉 Volume"
+    ],
+    "sq": [
+      "Sport",
+      "Sport: {0} min",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "eu": [
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ca": [
+      "Intervals {0}/{1}",
+      "Notes",
+      "Original",
+      "Sessions",
+      "Total",
+      "min",
+      "subvocal",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "gl": [
+      "Total",
+      "min",
+      "subvocal",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT",
+      "🔉 Volume"
+    ],
+    "is": [
+      "Sun",
+      "Sun {0}-{1}-{2}",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ga": [
+      "Stop",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "⏹ Stop",
+      "📥 TXT"
+    ],
+    "mk": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "mt": [
+      "Flashcards",
+      "Progress",
+      "Sport",
+      "Sport: {0} min",
+      "Status",
+      "Studio Suite",
+      "Tag",
+      "Timer",
+      "Total",
+      "Zen Study Suite",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "✨ Mix",
+      "✨ Studios",
+      "📥 TXT",
+      "🔖 Bookmark",
+      "🖍️ Highlighter"
+    ],
+    "cy": [
+      "Tag",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "be": [
+      "{0} WPM",
+      "📥 TXT"
+    ],
+    "bs": [
+      "Filter",
+      "Original",
+      "Sport",
+      "Sport: {0} min",
+      "Status",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ky": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "tg": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "tk": [
+      "Sport",
+      "Sport: {0} min",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ps": [
+      "{0}Hz AMOLED"
+    ],
+    "ku": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "so": [
+      "Timer",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ha": [
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "✨ Studios",
+      "📥 TXT"
+    ],
+    "yo": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ig": [
+      "Timer",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "zu": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "xh": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "sn": [
+      "Timer",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "st": [
+      "Timer",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "tn": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "rw": [
+      "Timer",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "mg": [
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "ny": [
+      "Timer",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "eo": [
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "la": [
+      "Medium",
+      "Status",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "gd": [
+      "Tag",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "co": [
+      "Flashcards",
+      "Sport",
+      "Sport: {0} min",
+      "Timer",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "fy": [
+      "Sport",
+      "Sport: {0} min",
+      "Timer",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "haw": [
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "hmn": [
+      "Timer",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "sm": [
+      "Zen Study Suite",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "su": [
+      "Reset",
+      "Status",
+      "Tag",
+      "Timer",
+      "Total",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "🎯 Target:",
+      "📥 TXT",
+      "🔉 Volume"
+    ],
+    "ms": [
+      "Edit",
+      "Import",
+      "November {0}",
+      "Status",
+      "Tag",
+      "Zen Sanctuary",
+      "Zen Study Suite",
+      "min",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "✏️ Pen",
+      "📥 TXT"
+    ],
+    "om": [
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "📥 TXT"
+    ],
+    "jv": [
+      "Reset",
+      "Timer",
+      "{0} WPM",
+      "{0}Hz AMOLED",
+      "🎯 Target:",
+      "📥 TXT"
+    ]
+  },
+  "unknownKeys": {},
+  "placeholderMismatches": {},
+  "hebrewScript": {},
+  "nonWesternDigits": {},
+  "duplicateLabels": [
+    "en",
+    "fil",
+    "af",
+    "ha",
+    "ig",
+    "rw",
+    "mg",
+    "eo"
+  ]
+}
