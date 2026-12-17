@@ -243,7 +243,7 @@
                            //    This is NOT IME — it's a defensive floor for missing nav bar detection. Treat like
                            //    tall nav bar: native padding already constrains viewport, use baseClearance.
                            // 5. Xiaomi partial detection failure floor: actualNavBottom > 0 but implausibly small
-                           //    (< 80dp for 3-button nav) while paddingBottom >= 200dp (MainActivity's floor for
+                           //    (< 200dp for 3-button nav) while paddingBottom >= 200dp (MainActivity's floor for
                            //    implausibly small reported values). Treat same as total failure floor.
                            // 6. Xiaomi OVER-REPORTING (capped): actualNavBottom capped at ~200dp by MainActivity
                            //    BUT paddingBottom also capped at ~200dp (MainActivity caps both for calibrator).
@@ -253,7 +253,7 @@
                            var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
                            var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                            var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                           var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
+                           var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && paddingBottom >= 200;
                            var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                            var inflowClearance;
@@ -301,8 +301,8 @@
                           var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
                           var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                          // Match _computeBottomNavClearance: partial failure floor threshold is 80dp
-                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 80 && paddingBottom >= 200;
+                          // Match _computeBottomNavClearance: partial failure floor threshold is 200dp
+                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && paddingBottom >= 200;
                           var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
 
                           if (isImeOpen) {

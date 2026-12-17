@@ -213,9 +213,12 @@ public class MainActivity extends AppCompatActivity {
             rawNavBottom = Math.max(rawNavBottom, effectiveNavBarBottom);
             // PRESERVE truly raw reported nav bar height (NO floors, NO caps) for calibrator.
             // The calibrator's floor detection logic (total failure: actualNavBottom===0,
-            // partial failure: actualNavBottom<80) depends on receiving the unmodified
+            // partial failure: actualNavBottom<200) depends on receiving the unmodified
             // reported value. Native padding uses floored values; calibrator gets raw.
             int trulyRawNavBottom = rawNavBottom;
+            // Track whether a defensive floor was applied so we can send uncapped padding
+            // to the calibrator for accurate floor/accessibility detection.
+            boolean floorApplied = false;
 
             // Defensive floors apply ONLY on total detection failure (reported == 0).
             // UNCONDITIONAL floors (the previous 200dp status / 200dp Xiaomi nav /
@@ -253,6 +256,7 @@ public class MainActivity extends AppCompatActivity {
                     rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
                     // Also update calibrator paddingBottom to match native padding floor.
                     paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, absoluteMinNavPx);
+                    floorApplied = true;
                 }
                 // Partial detection failure: 3-button nav bar reported but implausibly small
                 // (< 200dp). On Xiaomi HyperOS with large fonts/accessibility, the real bar
@@ -265,15 +269,16 @@ public class MainActivity extends AppCompatActivity {
                     // Floor rawNavBottom and paddingBottomForCalibrator to match native floor.
                     rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
                     paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, absoluteMinNavPx);
+                    floorApplied = true;
                 }
                 // Over-reporting: Android may report implausibly large nav bar (600dp+)
                 // due to accessibility scaling. We MUST NOT cap the native padding (navBottom)
                 // because that would shrink the WebView viewport and cause content clipping
-                // under the real nav bar. Cap BOTH rawNavBottom (for calibrator dock math)
-                // AND the paddingBottom sent to calibrator (for IME detection/clearance math),
+                // under the real nav bar. Cap rawNavBottom (for calibrator dock math) and
+                // paddingBottomForCalibrator ONLY for genuine over-reporting (not floor cases),
                 // so the calibrator doesn't misdetect the tall nav bar as an open keyboard.
                 // The native parent padding (navBottom) remains uncapped for correct WebView viewport sizing.
-                else if (reportedNavBarDp > 200) {
+                else if (reportedNavBarDp > 200 && !floorApplied) {
                     int absoluteMaxNavDp = 200;
                     int absoluteMaxNavPx = Math.round(absoluteMaxNavDp * density);
                     // Cap rawNavBottom for calibrator dock math only
