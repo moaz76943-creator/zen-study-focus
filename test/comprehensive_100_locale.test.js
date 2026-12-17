@@ -34,7 +34,8 @@ function section(name, fn) {
   console.log(`ok ${sectionCount} - ${name}`);
 }
 
-const languages = readJson('i18n/languages.json').languages;
+const catalogRaw = readJson('i18n/languages.json');
+const languages = catalogRaw.languages;
 const source = readJson('i18n/source_en.json');
 const sourceKeys = Object.keys(source);
 const exemptions = readJson('test/i18n_cognate_exemptions.json');
@@ -93,6 +94,24 @@ section('duplicate-name languages are exactly the known identical-name set', () 
     .filter((l) => l.enName.trim().toLowerCase() === l.nativeName.trim().toLowerCase())
     .map((l) => l.code).sort();
   assert.deepStrictEqual(dup, [...EXPECTED_DUP_NAME_CODES].sort());
+});
+
+section('languages.json: documented note and regional variant mappings', () => {
+  assert.ok(catalogRaw.note && /Hebrew is permanently excluded/.test(catalogRaw.note),
+    'languages.json note must document the Hebrew exclusion');
+  const variants = catalogRaw.variants || {};
+  assert.deepStrictEqual(Object.keys(variants).sort(), ['jw', 'prs'], 'variant keys must be exactly jw, prs');
+  assert.deepStrictEqual(variants.jw, 'jv', 'jw must resolve to jv');
+  assert.deepStrictEqual(variants.prs, 'fa', 'prs must resolve to fa');
+  for (const [variant, base] of Object.entries(variants)) {
+    assert.ok(!languages.some((l) => l.code === variant),
+      `${variant} is a regional variant and must not be catalogued separately`);
+    assert.ok(languages.some((l) => l.code === base), `${variant} must resolve to a base language ${base}`);
+  }
+  // No pack may exist for a variant code.
+  for (const code of Object.keys(variants)) {
+    assert.ok(!packCodes.includes(code), `${code} is a variant, not a base language; no pack expected`);
+  }
 });
 
 // ------------------------------------------------------------------ 2. Pack parity

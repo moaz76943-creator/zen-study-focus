@@ -1,4 +1,9 @@
 {
+  "note": "Official 100-language list for DEEP FOCUS. Hebrew is permanently excluded. Regional variants (e.g. prs = Dari, ar-EG) resolve to their base language and are not counted.",
+  "variants": {
+    "prs": "fa",
+    "jw": "jv"
+  },
   "languages": [
     {
       "code": "ar",
@@ -1228,6 +1233,5 @@
       ],
       "status": "ai-pending-review"
     }
-  ],
-  "note": "100-language localization catalog (v21)"
+  ]
 }
