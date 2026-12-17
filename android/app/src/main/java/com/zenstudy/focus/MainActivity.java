@@ -424,56 +424,44 @@ public class MainActivity extends AppCompatActivity {
             return WindowInsetsCompat.CONSUMED;
         });
 
+        // CRITICAL FIX FOR XIAOMI ANDROID 15: Disable fitsSystemWindows on the
+        // content parent BEFORE setContentView() so the initial insets dispatch
+        // flows correctly to insetFrame. If we wait until after setContentView,
+        // the initial dispatch runs with contentParent.fitsSystemWindows=true (AppCompat
+        // default), causing it to consume insets and apply padding to itself. Our
+        // insetFrame then gets laid out within those already-reduced bounds, and the
+        // WebView viewport ends up too small (clipped bottom cards) or the insets
+        // listener never receives the correct values (floating pill overlap).
+        View contentParent = findViewById(android.R.id.content);
+        if (contentParent != null) {
+            contentParent.setFitsSystemWindows(false);
+            contentParent.setPadding(0, 0, 0, 0);
+        }
+
         insetFrame.addView(webView, new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(insetFrame);
 
-        // DEFENSE IN DEPTH: The content parent (android.R.id.content) may have
-        // fitsSystemWindows=true by default (AppCompat), which would consume insets
-        // before they reach our insetFrame. Disable fitsSystemWindows so insets
-        // propagate to our insetFrame listener. Do NOT install a CONSUMED listener
-        // here — that would block insets from reaching the insetFrame. With
-        // fitsSystemWindows=false and no listener, the content parent passes insets
-        // through to children (our insetFrame), which consumes them and applies padding.
-        View contentParent = findViewById(android.R.id.content);
-        if (contentParent != null) {
-            contentParent.setFitsSystemWindows(false);
-            // Clear any stale padding applied during the initial dispatch when
-            // fitsSystemWindows was still true. Otherwise the content parent's
-            // padding combines with insetFrame padding, causing double inset consumption
-            // and an incorrectly shrunken WebView viewport on Xiaomi Android 15.
-            contentParent.setPadding(0, 0, 0, 0);
-        }
+        // Ensure insetFrame fills the window (layout params set before setContentView
+        // are respected, but re-apply as defense against Xiaomi HyperOS quirks).
+        insetFrame.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // IMMEDIATE RELAYOUT: Force insetFrame to re-measure against contentParent's
-        // new zero padding BEFORE the insets re-dispatch. This ensures that when the
-        // insets listener runs during re-dispatch, the insetFrame already has the full
-        // window bounds, so the WebView layout viewport matches the padded FrameLayout.
+        // IMMEDIATE RELAYOUT: Force a layout pass now that contentParent has
+        // fitsSystemWindows=false and zero padding, so insetFrame gets full window bounds.
         insetFrame.requestLayout();
         webView.requestLayout();
         contentParent.requestLayout();
 
-        // CRITICAL: The initial layout pass during setContentView() ran with the
-        // content parent still consuming insets (fitsSystemWindows=true). This caused
-        // the content parent to apply system-bar padding to ITSELF, and our insetFrame
-        // was laid out within that already-reduced bounds. Now that we've disabled
-        // fitsSystemWindows on the content parent, we must force a FULL re-dispatch
-        // so insets flow correctly: decor (fitsSystemWindows=false via WindowCompat)
-        // -> contentParent (now false) -> insetFrame (our listener applies padding).
-        // Request on BOTH decor view AND content parent to ensure relayout on Xiaomi
-        // HyperOS Android 15 where decor-only dispatch may not propagate to children
-        // that were already laid out. Also request on insetFrame directly as a belt-and-suspenders.
+        // Force a full insets re-dispatch now that the view hierarchy is correct.
+        // This ensures insetFrame's listener receives the authoritative insets
+        // (WindowInsetsCompat.Type.systemBars() union) and applies native padding.
         ViewCompat.requestApplyInsets(getWindow().getDecorView());
-        ViewCompat.requestApplyInsets(contentParent);
         ViewCompat.requestApplyInsets(insetFrame);
-        // Force layout on insetFrame and WebView after insets re-dispatch to ensure
-        // the WebView bounds are correctly updated to the padded insetFrame content area.
         insetFrame.requestLayout();
         webView.requestLayout();
-        // Also request layout on contentParent to clear any stale padding from the initial
-        // dispatch when fitsSystemWindows was still true (critical on Xiaomi HyperOS Android 15).
-        contentParent.requestLayout();
         // Defense in depth: post an additional WebView relayout to ensure the layout
         // viewport is correctly sized after the insets re-dispatch completes.
         webView.post(() -> {
