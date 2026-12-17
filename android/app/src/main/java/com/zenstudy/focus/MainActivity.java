@@ -220,6 +220,13 @@ public class MainActivity extends AppCompatActivity {
             // to the calibrator for accurate floor/accessibility detection.
             boolean floorApplied = false;
 
+            // Xiaomi HyperOS large-font/accessibility detection: fontScale > 1.3 indicates
+            // enlarged UI where 3-button nav bar can exceed 300dp. Use this to raise the
+            // defensive floor so native padding matches the real nav bar height, preventing
+            // content clipping and floating pill overlap on real devices.
+            float fontScale = getResources().getConfiguration().fontScale;
+            boolean isXiaomiLargeFont = isXiaomi && fontScale > 1.3f;
+
             // Defensive floors apply ONLY on total detection failure (reported == 0).
             // UNCONDITIONAL floors (the previous 200dp status / 200dp Xiaomi nav /
             // 100dp nav applied on top of real reports) crushed the WebView layout
@@ -240,13 +247,18 @@ public class MainActivity extends AppCompatActivity {
             }
             // paddingBottom for native FrameLayout padding (uncapped, includes IME).
             int paddingBottom = Math.max(navBottom, ime.bottom);
-            // paddingBottom for calibrator (capped for over-reporting to prevent IME misdetection).
+            // paddingBottom for calibrator — NOW SENDS REAL NATIVE PADDING (uncapped)
+            // so calibrator can correctly detect tall nav bars (isTallNavBar = paddingBottom > 350).
+            // The previous cap at 200dp broke Xiaomi HyperOS tall nav bar detection.
             int paddingBottomForCalibrator = paddingBottom;
 
             if (isXiaomi && !isGestureNav) {
                 // Total detection failure: reported 0dp.
+                // Use larger floor (300dp) when large font scale detected, so native padding
+                // covers the real 3-button nav bar height on Xiaomi HyperOS with accessibility.
                 if (reportedNavBarDp == 0) {
                     int absoluteMinNavDp = 200;
+                    if (isXiaomiLargeFont) absoluteMinNavDp = 300;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
                     // Also floor rawNavBottom for calibrator dock math so floating stack
@@ -261,9 +273,10 @@ public class MainActivity extends AppCompatActivity {
                 // Partial detection failure: 3-button nav bar reported but implausibly small
                 // (< 200dp). On Xiaomi HyperOS with large fonts/accessibility, the real bar
                 // is often 100-200dp+ but Android may report only the glyph height.
-                // Treat as detection failure and apply the same absolute floor.
+                // Treat as detection failure and apply the same absolute floor (raised for large fonts).
                 else if (reportedNavBarDp < 200) {
                     int absoluteMinNavDp = 200;
+                    if (isXiaomiLargeFont) absoluteMinNavDp = 300;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
                     // Floor rawNavBottom and paddingBottomForCalibrator to match native floor.
@@ -274,22 +287,22 @@ public class MainActivity extends AppCompatActivity {
                 // Over-reporting: Android may report implausibly large nav bar (600dp+)
                 // due to accessibility scaling. We MUST NOT cap the native padding (navBottom)
                 // because that would shrink the WebView viewport and cause content clipping
-                // under the real nav bar. Cap rawNavBottom (for calibrator dock math) and
-                // paddingBottomForCalibrator ONLY for genuine over-reporting (not floor cases),
-                // so the calibrator doesn't misdetect the tall nav bar as an open keyboard.
-                // The native parent padding (navBottom) remains uncapped for correct WebView viewport sizing.
+                // under the real nav bar. DO NOT CAP paddingBottomForCalibrator either —
+                // the calibrator NEEDS the real native padding (paddingBottom) to detect
+                // tall nav bars via isTallNavBar = paddingBottom > 350. Capping it at 200dp
+                // broke this detection. Only cap rawNavBottom (for dock math) if needed.
                 else if (reportedNavBarDp > 200 && !floorApplied) {
                     int absoluteMaxNavDp = 200;
                     int absoluteMaxNavPx = Math.round(absoluteMaxNavDp * density);
-                    // Cap rawNavBottom for calibrator dock math only
+                    // Cap rawNavBottom for calibrator dock math only (trulyRawNavBottom preserved)
                     rawNavBottom = Math.min(rawNavBottom, absoluteMaxNavPx);
-                    // Also cap the paddingBottom value sent to calibrator to prevent IME misdetection
-                    // (calibrator sees paddingBottom >> actualNavBottom and thinks keyboard is open).
-                    // Native padding (navBottom) remains uncapped for correct WebView viewport sizing.
-                    paddingBottomForCalibrator = Math.min(paddingBottomForCalibrator, absoluteMaxNavPx);
+                    // DO NOT CAP paddingBottomForCalibrator — send real native padding to calibrator
+                    // paddingBottomForCalibrator = Math.min(paddingBottomForCalibrator, absoluteMaxNavPx); // REMOVED
                 }
                 // Recalculate paddingBottom for native padding after navBottom floors (uncapped).
                 paddingBottom = Math.max(navBottom, ime.bottom);
+                // Keep calibrator padding in sync with native padding (uncapped)
+                paddingBottomForCalibrator = paddingBottom;
             }
 
             // rawNavBottomDp = effective nav bar height for calibrator dock math.
@@ -372,8 +385,8 @@ public class MainActivity extends AppCompatActivity {
             // Xiaomi under-reporting, capped for over-reporting) so floating stack positions match
             // native viewport padding.
             // trulyRawNavBottomDp = TRULY raw reported nav bar height (NO floors, NO caps) for calibrator floor detection.
-            // paddingBottomDp = max(navBottom, IME) for keyboard handling (native padding).
-            // paddingBottomForCalibratorDp = capped version for calibrator IME detection.
+            // paddingBottomDp = max(navBottom, IME) for keyboard handling (native padding) — sent to calibrator
+            // for tall nav bar detection (isTallNavBar = paddingBottom > 350) and IME detection.
             int paddingTopDp = Math.round(paddingTop / density);
             int navBottomDp = Math.round(navBottom / density);
             int paddingLeftDp = Math.round(paddingLeft / density);
@@ -387,7 +400,6 @@ public class MainActivity extends AppCompatActivity {
                         cachedPaddingLeftDp = paddingLeftDp;
                         cachedPaddingRightDp = paddingRightDp;
                         cachedPaddingBottomDp = paddingBottomDp;
-                        cachedPaddingBottomForCalibratorDp = paddingBottomForCalibratorDp;
                         hasCachedInsets = true;
 
             // Push insets (in dp) to JS calibrator. The WebView itself is now bounded
@@ -397,13 +409,15 @@ public class MainActivity extends AppCompatActivity {
             // for capsule/dock math. The calibrator uses this to detect Xiaomi floor conditions
             // (total failure: 0, partial failure: <80dp) and size the capsule/position the
             // Studios pill/FAB relative to the real nav bar. Param 5 (paddingBottom) =
-            // paddingBottomForCalibratorDp (capped, includes IME) for keyboard handling.
+            // paddingBottomDp (UNCAPPED native parent padding-bottom, includes IME) so calibrator
+            // can correctly detect tall nav bars (isTallNavBar = paddingBottom > 350) and IME.
+            // The previous capped value broke Xiaomi HyperOS tall nav bar detection.
             webView.post(() -> {
                 if (webView != null && !isDestroyed()) {
                     String js = "if(window.SovereignInsetsCalibrator) "
                             + "window.SovereignInsetsCalibrator.updateInsets("
                             + paddingTopDp + "," + trulyRawNavBottomDp + "," + paddingLeftDp + "," + paddingRightDp + ","
-                            + paddingBottomForCalibratorDp + ");";
+                            + paddingBottomDp + ");";
                     webView.evaluateJavascript(js, null);
                 }
             });
@@ -554,7 +568,7 @@ public class MainActivity extends AppCompatActivity {
                     String js = "if(window.SovereignInsetsCalibrator) "
                             + "window.SovereignInsetsCalibrator.updateInsets("
                             + cachedPaddingTopDp + "," + cachedRawNavBottomDp + "," + cachedPaddingLeftDp + ","
-                            + cachedPaddingRightDp + "," + cachedPaddingBottomForCalibratorDp + ");";
+                            + cachedPaddingRightDp + "," + cachedPaddingBottomDp + ");";
                     view.evaluateJavascript(js, null);
                 }
             }
