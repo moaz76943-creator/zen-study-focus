@@ -402,7 +402,7 @@
        order intact for the DF09 tone-picker regression (tone-picker before
        grid in source) while elevating Nature Sounds to the very top. */
        #sec-sounds.active { display: flex; flex-direction: column; gap: 12px; }
-       #sec-sounds > #natureSoundsHeader { order: 0; }
+               #sec-sounds > #natureSoundsHeader { order: -1; }
        #sec-sounds > .segmented-pills-bar { order: 1; }
        #sec-sounds > #soundsGridBox { order: 2; }
        #sec-sounds > .mixer-status-bar { order: 3; }
@@ -2304,7 +2304,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
 
               <div class="mixer-status-bar">
                 <span id="mixerStatusTxt" data-i18n="mixerReady">🎵 Pure Nature Studio Ready</span>
-                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" class="mixer-status-actions">
                   <button type="button" class="task-mini-sel" id="btnLaunch3DSpatialStudio" onclick="dfOpenSpatialAudioStudio()" aria-label="Open 3D Spatial Audio Studio" aria-expanded="false" aria-controls="dfPillar5SpatialMount" style="cursor:pointer; color:#7c3aed; font-weight:800; background:#f5f3ff; border:1px solid #ddd6fe;" data-i18n="btn3DSpatial">🎧 3D Spatial &amp; 40Hz</button>
                   <button class="task-mini-sel" onclick="playPresetRelaxMix()" style="cursor:pointer; color:var(--primary);" data-i18n="btnMyMix">✨ Mix</button>
                   <button class="task-mini-sel" onclick="stopAllAudio()" style="cursor:pointer; color:var(--rose);" data-i18n="btnStopAll">⏹ Stop</button>

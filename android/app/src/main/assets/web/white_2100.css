@@ -297,6 +297,8 @@ body:not(.deep-lockdown) #sec-sounds .mixer-status-bar {
 body:not(.deep-lockdown) #sec-tasks .task-creator-bar {gap:7px;padding:10px;}
 body:not(.deep-lockdown) #sec-tasks .task-creator-inp {min-height:36px;font-weight:500;}
 body:not(.deep-lockdown) #sec-tasks .task-mini-sel {max-width:100%;min-width:0;}
+body:not(.deep-lockdown) #sec-sounds > .task-mini-sel {max-width:140px;min-width:0;}
+body:not(.deep-lockdown) #sec-sounds .mixer-status-actions { max-width: 100%; overflow-x: hidden; }
 body:not(.deep-lockdown) #sec-tasks .btn-task-plus,
 body:not(.deep-lockdown) #sec-notes .floating-plus-fab {
   background: var(--zen-rainbow);
@@ -356,24 +358,24 @@ body:not(.deep-lockdown) #sec-sounds .sound-Rich-tile {
 
 /* STA-1 · Nature Sounds header card — the anchor of the Sounds tab. */
 body:not(.deep-lockdown) #sec-sounds .ns-header-card {
-  background:linear-gradient(145deg,#f6f9ff,#eef4ff);
-  border:1px solid #dbe6fb;
-  border-radius:18px;
-  box-shadow:0 8px 20px -14px rgba(29,78,216,.35);
-  padding:14px 16px;
-  width:100%;
-}
+  background: var(--df22-primary);
+  color: var(--df22-on-primary);
+  border: 1px solid var(--df22-border);
+  border-radius: var(--df22-radius-lg);
+  box-shadow: var(--df22-shadow-card);
+  padding: var(--df22-space-4);
+  width: 100%;
 body:not(.deep-lockdown) #sec-sounds .ns-header-title {
   font-size:1.12rem;
   font-weight:800;
-  color:#14264a;
+  color:var(--df22-on-primary);
   margin:0;
   letter-spacing:-0.01em;
 }
 body:not(.deep-lockdown) #sec-sounds .ns-header-subtitle {
   font-size:0.85rem;
   font-weight:500;
-  color:#4a6382;
+  color:rgba(255,255,255,0.9);
   margin:0;
 }
 
@@ -581,10 +583,12 @@ body:not(.deep-lockdown) :where(.header-main-title,.header-sub-caption,.domain-t
   overflow-wrap: break-word;
   word-break: normal;
 }
-body:not(.deep-lockdown) :where(.segmented-pills-bar,.timer-settings-grid,.home-quick-options,.domain-pedestal-grid) {
+body:not(.deep-lockdown) :where(.segmented-pills-bar,.mixer-status-bar,.timer-settings-grid,.home-quick-options,.domain-pedestal-grid) {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+
+body:not(.deep-lockdown) #sec-sounds .mixer-status-bar { max-inline-size: 0; }
 body.timer-home:not(.deep-lockdown) .focus-hero-card .seg-pill,
 body:not(.deep-lockdown) .screen-section:not(#sec-timer) .seg-pill {
   white-space: normal !important;
