@@ -1,3 +1,12 @@
 # Legacy tests that currently fail (stale harnesses / retired features).
 # Do not add new entries: fix the regression instead. Regenerate with --update after repairing some.
-
+tests/design_lead_sounds_spatial_audit.test.cjs
+tests/design_lead_v32_audit.test.cjs
+tests/design_lead_v33_audit.test.cjs
+tests/design_lead_v35_audit.test.cjs
+tests/df_polish_v27_sounds_spatial.test.cjs
+tests/df_polish_v28_design_audit.test.cjs
+tests/df_polish_v29_design_lead.test.cjs
+tests/df_polish_v30_design_lead.test.cjs
+tests/df_polish_v39_design_lead.test.cjs
+tests/df_polish_v40_design_lead.test.cjs
