@@ -57522,7 +57522,7 @@ function() {
     if (elReg) elReg.textContent = String(state.regressionsCount || 0) + ' (' + hist.length + ' logs)';
   }
 
-  window.dfOpenSpeedReaderFromTimer = function() {
+  window.dfOpenSpeedReaderFromTimer = function dfOpenSpeedReaderFromTimer() {
     if (typeof switchTab === 'function' && typeof document !== 'undefined') {
       const navNotes = document.getElementById('navNotes');
       switchTab('sec-notes', navNotes);
@@ -64092,7 +64092,7 @@ function() {
     return coords;
   };
 
-  window.dfOpenSpatialAudioStudio = function() {
+  window.dfOpenSpatialAudioStudio = function dfOpenSpatialAudioStudio() {
     if (typeof switchTab === 'function' && typeof document !== 'undefined') {
       const navSounds = document.getElementById('navSounds');
       const soundsSection = document.getElementById('sec-sounds');
@@ -66585,7 +66585,7 @@ function() {
   // DOM STUDIO & INTERACTIVE SVG ROADMAP RENDERER (White Premium & Zero-XSS)
   // =========================================================================
 
-  window.dfOpenSyllabusStudio = function() {
+  window.dfOpenSyllabusStudio = function dfOpenSyllabusStudio() {
     if (typeof switchTab === 'function' && typeof document !== 'undefined') {
       const navTasks = document.getElementById('navTasks');
       switchTab('sec-tasks', navTasks);
@@ -68608,7 +68608,7 @@ function() {
   // DOM STUDIO: Master Pillar 7 UI Renderer (White Premium & Progressive Disclosure)
   // =========================================================================
 
-  window.dfOpenFeynmanRecallStudio = function() {
+  window.dfOpenFeynmanRecallStudio = function dfOpenFeynmanRecallStudio() {
     if (typeof document === 'undefined') return { opened: false };
     if (typeof switchTab === 'function') {
       const navNotes = document.getElementById('navNotes');
@@ -72856,7 +72856,7 @@ window.dfRecordAbandonedSessionToGarden = function() {
 // DOM STUDIO: Master Pillar 9 UI Renderer (White Premium & Zero-XSS Safe)
 // =========================================================================
 
-window.dfOpenBotanicalZenGardenStudio = function(subTab) {
+window.dfOpenBotanicalZenGardenStudio = function dfOpenBotanicalZenGardenStudio(subTab) {
   if (typeof document === 'undefined') return { opened: false };
   if (typeof switchTab === 'function') {
     const navAnalytics = document.getElementById('navAnalytics');
@@ -75142,7 +75142,7 @@ window.dfGetMilestoneM8607Pillar10MasterSeal = function() {
 // DOM STUDIO: Master Pillar 10 UI Renderer (White Premium & 120 FPS Ready)
 // =========================================================================
 
-window.dfOpenHighPerformanceStudio = function(subTab) {
+window.dfOpenHighPerformanceStudio = function dfOpenHighPerformanceStudio(subTab) {
   if (typeof document === 'undefined') return { opened: false };
   if (typeof switchTab === 'function') {
     const navAnalytics = document.getElementById('navAnalytics');
