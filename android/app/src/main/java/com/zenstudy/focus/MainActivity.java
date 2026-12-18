@@ -334,7 +334,9 @@ public class MainActivity extends AppCompatActivity {
             // Sent to calibrator as param 2 (bottom) for floor detection logic.
             int trulyRawNavBottomDp = Math.round(trulyRawNavBottom / density);
 
-            // paddingBottomForCalibratorDp = capped value for calibrator (prevents IME misdetection on over-reporting).
+            // paddingBottomForCalibratorDp = UNCAPPED value for calibrator (enables tall nav bar detection).
+            // Native padding uses capped navBottom (max 300dp) to prevent viewport destruction;
+            // calibrator receives uncapped paddingBottomForCalibrator so isTallNavBar = paddingBottom > 350 works.
             int paddingBottomForCalibratorDp = Math.round(paddingBottomForCalibrator / density);
 
             v.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
@@ -405,8 +407,9 @@ public class MainActivity extends AppCompatActivity {
             // Xiaomi under-reporting, capped for over-reporting) so floating stack positions match
             // native viewport padding.
             // trulyRawNavBottomDp = TRULY raw reported nav bar height (NO floors, NO caps) for calibrator floor detection.
-            // paddingBottomDp = max(navBottom, IME) for keyboard handling (native padding) — sent to calibrator
-            // for tall nav bar detection (isTallNavBar = paddingBottom > 350) and IME detection.
+            // paddingBottomForCalibratorDp = UNCAPPED native padding (max(navBottom, IME) with floors for
+            // under-reporting, NO cap for over-reporting) — sent to calibrator for tall nav bar detection
+            // (isTallNavBar = paddingBottom > 350) and IME detection.
             int paddingTopDp = Math.round(paddingTop / density);
             int navBottomDp = Math.round(navBottom / density);
             int paddingLeftDp = Math.round(paddingLeft / density);
@@ -419,7 +422,7 @@ public class MainActivity extends AppCompatActivity {
                         cachedRawNavBottomDp = trulyRawNavBottomDp; // TRULY raw reported nav height for calibrator floor detection.
                         cachedPaddingLeftDp = paddingLeftDp;
                         cachedPaddingRightDp = paddingRightDp;
-                        cachedPaddingBottomDp = paddingBottomDp;
+                        cachedPaddingBottomDp = paddingBottomForCalibratorDp; // UNCAPPED for calibrator tall nav bar detection.
                         hasCachedInsets = true;
 
             // Calculate expected WebView height after padding is applied.
@@ -435,7 +438,7 @@ public class MainActivity extends AppCompatActivity {
             // Verify layout convergence before sending insets to calibrator.
             // On Xiaomi HyperOS, FrameLayout padding changes may not immediately
             // propagate to WebView's layout viewport. We poll until convergence.
-            verifyLayoutConvergenceAndSendInsets(paddingTopDp, trulyRawNavBottomDp, paddingLeftDp, paddingRightDp, paddingBottomDp);
+            verifyLayoutConvergenceAndSendInsets(paddingTopDp, trulyRawNavBottomDp, paddingLeftDp, paddingRightDp, paddingBottomForCalibratorDp);
 
             // The parent FrameLayout padding (set above) is the single owner of system-bar
             // insets. To prevent the WebView from also receiving insets and applying
@@ -582,7 +585,10 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 if (hasCachedInsets && view != null && !isDestroyed()) {
-                    // Recalculate expected height for current padding
+                    // Recalculate expected height for current padding.
+                    // Use cachedNavBottomDp (capped native navBottom) for layout convergence
+                    // since native FrameLayout padding is capped at 300dp.
+                    // cachedPaddingBottomDp is uncapped for calibrator tall nav bar detection.
                     int windowHeightPx = getWindow().getDecorView().getHeight();
                     if (windowHeightPx == 0) {
                         windowHeightPx = getResources().getDisplayMetrics().heightPixels;
@@ -590,9 +596,11 @@ public class MainActivity extends AppCompatActivity {
                     // We need the current padding values. Use cached dp values converted back to px.
                     float density = getResources().getDisplayMetrics().density;
                     int paddingTopPx = Math.round(cachedPaddingTopDp * density);
-                    int paddingBottomPx = Math.round(cachedPaddingBottomDp * density);
+                    // Use capped navBottom for native padding height (IME typically 0 at initial load).
+                    int paddingBottomPx = Math.round(cachedNavBottomDp * density);
                     expectedWebViewHeightPx = windowHeightPx - paddingTopPx - paddingBottomPx;
                     layoutConvergenceAttempts = 0;
+                    // Pass uncapped cachedPaddingBottomDp to calibrator for tall nav bar detection.
                     verifyLayoutConvergenceAndSendInsets(cachedPaddingTopDp, cachedRawNavBottomDp,
                             cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                 }
