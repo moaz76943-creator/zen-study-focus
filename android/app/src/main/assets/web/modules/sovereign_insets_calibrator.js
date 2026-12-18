@@ -280,19 +280,19 @@
                            return Math.max(baseClearance, inflowClearance, 380);
                          },
 
-                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME and viewport compression.
-                         * The floating stack (Studios pill, FAB) shifts UP when:
-                         *   1. IME opens (keyboard taller than nav bar)
-                         *   2. Viewport is compressed so inflowClearance < baseClearance (extreme compression)
-                         *   3. Viewport is compressed so inflowClearance < comfortFloor (380px) but >= baseClearance
-                         *      (moderate compression - maintains visual relationship with content)
+                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME only.
+                         * The floating stack (Studios pill, FAB) shifts UP ONLY when IME opens (keyboard taller than nav bar).
+                         * Viewport compression is handled by reducing capsuleHeight in applyCSSVariables —
+                         * shifting the floating stack UP during viewport compression is geometrically wrong:
+                         * it moves Studios pill top FURTHER from the viewport bottom, INCREASING overlap
+                         * with content end (which is also measured from viewport bottom).
                          * @param {number} inflowClearance The computed in-flow clearance (capped, may be < baseClearance)
                          * @param {number} baseClearance The base clearance without IME (capsuleHeight + 142 = FAB top + 12px gap)
                          * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
                          * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
                          * @param {number} actualViewportHeight Current WebView layout viewport height in dp
                          * @param {number} capsuleHeight Current capsule height in dp (may be reduced for viewport)
-                         * @returns {number} Expansion in px (positive = up for IME or viewport compression, 0 otherwise)
+                         * @returns {number} Expansion in px (positive = up for IME only, 0 otherwise)
                          */
                         _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight, capsuleHeight) {
                           // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
@@ -311,46 +311,12 @@
                             return Math.max(0, inflowClearance - baseClearance);
                           }
 
-                          // Case 2: Viewport compression — inflowClearance < baseClearance.
+                          // Viewport compression (inflowClearance < baseClearance) does NOT expand the floating stack.
                           // The capsuleHeight has already been reduced to minimum (48px) in applyCSSVariables.
-                          // Shift the floating stack UP so the LOWEST floating element that overlays content
-                          // (Studios pill top) clears content end with 12px gap.
-                          // Stack geometry (from viewport bottom):
-                          //   Capsule bottom = 12 (dock gap), height = capsuleHeight, top = 12 + capsuleHeight
-                          //   Studios pill bottom = capsule top + 8 = capsuleHeight + 20, height = 48, top = capsuleHeight + 68
-                          //   FAB bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 130
-                          // Base clearance = capsuleHeight + 142 = FAB top + 12.
-                          // Studios pill top = capsuleHeight + 68. FAB top = capsuleHeight + 130.
-                          // Studios pill is 62px LOWER than FAB top, so it overlaps content FIRST.
-                          // Protect Studios pill top: need (capsuleHeight + 68 + expansion) - inflowClearance >= 12
-                          // => expansion >= inflowClearance - capsuleHeight - 56.
-                          if (inflowClearance < baseClearance) {
-                            var requiredExpansionForStudiosPill = inflowClearance - capsuleHeight - 56;
-                            if (requiredExpansionForStudiosPill > 0) {
-                              return Math.max(0, requiredExpansionForStudiosPill);
-                            }
-                            // Studios pill already clears content; check FAB top as well (defensive).
-                            var gapAtBaseFab = baseClearance - inflowClearance - 12;
-                            if (gapAtBaseFab < 12) {
-                              var expansionForFab = 12 - gapAtBaseFab; // = inflowClearance - baseClearance + 24
-                              return Math.max(0, expansionForFab);
-                            }
-                            return 0;
-                          }
-
-                          // Case 3: Moderate viewport compression — inflowClearance capped below comfort floor (380px)
-                          // but still >= baseClearance. The floating stack base positions are anchored to
-                          // baseClearance (capsuleHeight + 142). When inflowClearance >= baseClearance,
-                          // the FAB top (baseClearance - 12) is already at or above content end (inflowClearance)
-                          // with at least 12px gap. Studios pill top = baseClearance - 74, gap >= 74px.
-                          // NO shift needed — the comfort floor (380px) is for comfortable spacing only,
-                          // not overlap prevention. Overlap prevention floor is baseClearance.
-                          // Only shift if inflowClearance < baseClearance (handled in Case 2).
-                          var comfortFloor = 380;
-                          if (inflowClearance < comfortFloor && inflowClearance >= baseClearance) {
-                            return 0;
-                          }
-
+                          // Shifting UP during viewport compression is geometrically incorrect:
+                          // it increases Studios pill bottom (moves it higher), which increases Studios pill top
+                          // (further from viewport bottom), worsening overlap with content end.
+                          // The viewport protection via capsuleHeight reduction is the correct mechanism.
                           return 0;
                         },
 
