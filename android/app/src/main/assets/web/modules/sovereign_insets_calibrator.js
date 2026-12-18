@@ -291,9 +291,10 @@
                          * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
                          * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
                          * @param {number} actualViewportHeight Current WebView layout viewport height in dp
+                         * @param {number} capsuleHeight Current capsule height in dp (may be reduced for viewport)
                          * @returns {number} Expansion in px (positive = up for IME or viewport compression, 0 otherwise)
                          */
-                        _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight) {
+                        _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight, capsuleHeight) {
                           // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
                           // Case 6: Xiaomi OVER-REPORTING (capped) — both actualNavBottom and paddingBottom
                           // capped at ~200dp by MainActivity, so paddingBottom !> actualNavBottom + 100.
@@ -312,17 +313,27 @@
 
                           // Case 2: Viewport compression — inflowClearance < baseClearance.
                           // The capsuleHeight has already been reduced to minimum (48px) in applyCSSVariables.
-                          // Shift the floating stack UP so FAB top clears content end with 12px gap.
-                          // At base position: FAB top = baseClearance - 12. Content end = inflowClearance.
-                          // Gap = (baseClearance - 12) - inflowClearance = baseClearance - inflowClearance - 12.
-                          // We need gap >= 12 => baseClearance - inflowClearance >= 24.
-                          // If baseClearance - inflowClearance < 24, shift up by (24 - (baseClearance - inflowClearance))
-                          // = inflowClearance - baseClearance + 24.
+                          // Shift the floating stack UP so the LOWEST floating element that overlays content
+                          // (Studios pill top) clears content end with 12px gap.
+                          // Stack geometry (from viewport bottom):
+                          //   Capsule bottom = 12 (dock gap), height = capsuleHeight, top = 12 + capsuleHeight
+                          //   Studios pill bottom = capsule top + 8 = capsuleHeight + 20, height = 48, top = capsuleHeight + 68
+                          //   FAB bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 130
+                          // Base clearance = capsuleHeight + 142 = FAB top + 12.
+                          // Studios pill top = capsuleHeight + 68. FAB top = capsuleHeight + 130.
+                          // Studios pill is 62px LOWER than FAB top, so it overlaps content FIRST.
+                          // Protect Studios pill top: need (capsuleHeight + 68 + expansion) - inflowClearance >= 12
+                          // => expansion >= inflowClearance - capsuleHeight - 56.
                           if (inflowClearance < baseClearance) {
-                            var gapAtBase = baseClearance - inflowClearance - 12;
-                            if (gapAtBase < 12) {
-                              var expansion = 12 - gapAtBase; // = inflowClearance - baseClearance + 24
-                              return Math.max(0, expansion);
+                            var requiredExpansionForStudiosPill = inflowClearance - capsuleHeight - 56;
+                            if (requiredExpansionForStudiosPill > 0) {
+                              return Math.max(0, requiredExpansionForStudiosPill);
+                            }
+                            // Studios pill already clears content; check FAB top as well (defensive).
+                            var gapAtBaseFab = baseClearance - inflowClearance - 12;
+                            if (gapAtBaseFab < 12) {
+                              var expansionForFab = 12 - gapAtBaseFab; // = inflowClearance - baseClearance + 24
+                              return Math.max(0, expansionForFab);
                             }
                             return 0;
                           }
@@ -331,13 +342,12 @@
                           // but still >= baseClearance. The floating stack base positions are anchored to
                           // baseClearance (capsuleHeight + 142). When inflowClearance >= baseClearance,
                           // the FAB top (baseClearance - 12) is already at or above content end (inflowClearance)
-                          // with at least 12px gap. NO shift needed — the comfort floor (380px) is for
-                          // comfortable spacing only, not overlap prevention. Overlap prevention floor is baseClearance.
+                          // with at least 12px gap. Studios pill top = baseClearance - 74, gap >= 74px.
+                          // NO shift needed — the comfort floor (380px) is for comfortable spacing only,
+                          // not overlap prevention. Overlap prevention floor is baseClearance.
                           // Only shift if inflowClearance < baseClearance (handled in Case 2).
                           var comfortFloor = 380;
                           if (inflowClearance < comfortFloor && inflowClearance >= baseClearance) {
-                            // No shift needed: baseClearance floor already guarantees FAB top clears content.
-                            // The comfort floor is aesthetic; overlap prevention is satisfied by baseClearance.
                             return 0;
                           }
 
@@ -459,7 +469,7 @@
               // Floating stack expansion: for IME (keyboard) AND viewport compression.
               // The floating stack (Studios pill, FAB) shifts up when IME opens OR when the
               // viewport is so compressed that inflowClearance must drop below baseClearance.
-              var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom, actualViewportHeight);
+              var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom, actualViewportHeight, capsuleHeight);
               var totalFloatingStackShift = floatingStackExpansion;
 
               // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
