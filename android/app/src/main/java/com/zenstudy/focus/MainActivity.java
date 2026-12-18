@@ -294,12 +294,12 @@ public class MainActivity extends AppCompatActivity {
                     floorApplied = true;
                 }
                 // Over-reporting: Android may report implausibly large nav bar (600dp+)
-                // due to accessibility scaling. We MUST NOT cap the native padding (navBottom)
-                // because that would shrink the WebView viewport and cause content clipping
-                // under the real nav bar. DO NOT CAP paddingBottomForCalibrator either —
-                // the calibrator NEEDS the real native padding (paddingBottom) to detect
-                // tall nav bars via isTallNavBar = paddingBottom > 350. Capping it at 200dp
-                // broke this detection. Only cap rawNavBottom (for dock math) if needed.
+                // due to accessibility scaling. On Xiaomi HyperOS, the system can report
+                // inflated dp values (e.g., 800dp) that don't reflect the physical nav bar
+                // height. Capping native padding at a reasonable maximum (300dp) prevents
+                // WebView viewport destruction while the calibrator still receives the
+                // true reported value for tall nav bar detection (isTallNavBar).
+                // The physical nav bar on Android is typically 72-96dp; 300dp is a safe ceiling.
                 else if (reportedNavBarDp > 200 && !floorApplied) {
                     int absoluteMaxNavDp = 200;
                     int absoluteMaxNavPx = Math.round(absoluteMaxNavDp * density);
@@ -308,10 +308,21 @@ public class MainActivity extends AppCompatActivity {
                     // DO NOT CAP paddingBottomForCalibrator — send real native padding to calibrator
                     // paddingBottomForCalibrator = Math.min(paddingBottomForCalibrator, absoluteMaxNavPx); // REMOVED
                 }
-                // Recalculate paddingBottom for native padding after navBottom floors (uncapped).
+
+                // HARD CEILING FOR NATIVE PADDING (Xiaomi HyperOS Android 15 fix):
+                // If the reported nav bar exceeds a plausible physical maximum (300dp),
+                // cap the native FrameLayout padding to prevent WebView viewport destruction.
+                // The calibrator still receives the true uncapped value via paddingBottomForCalibrator
+                // for accurate isTallNavBar detection. Physical nav bars are typically 72-96dp;
+                // 300dp ceiling handles extreme accessibility scaling without clipping content.
+                int maxNativeNavBottomPx = Math.round(300 * density);
+                if (navBottom > maxNativeNavBottomPx) {
+                    navBottom = maxNativeNavBottomPx;
+                }
+                // Recalculate paddingBottom for native padding after navBottom ceiling.
                 paddingBottom = Math.max(navBottom, ime.bottom);
                 // Keep calibrator padding in sync with native padding (uncapped)
-                paddingBottomForCalibrator = paddingBottom;
+                paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, paddingBottom);
             }
 
             // rawNavBottomDp = effective nav bar height for calibrator dock math.

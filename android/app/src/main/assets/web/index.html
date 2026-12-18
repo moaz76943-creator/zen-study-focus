@@ -1884,15 +1884,19 @@ header, .app-header, .top-bar, .dynamic-hero-header {
      union) already ends the WebView viewport above the status bar and the
      3-button nav bar, so every fixed dock layer below is anchored to that safe
      content edge via the calibrator variables ONLY -- never env(safe-area-inset-*),
-     which would re-add the bars the native side just removed. */
-  html {
+     which would re-add the bars the native side just removed.
+     SPECIFICITY FIX: Use #htmlRoot (html[id="htmlRoot"]) to increase specificity
+     so these !important rules win over earlier !important rules from external
+     stylesheets (CSS cascade: for !important author styles, earlier source wins;
+     higher specificity overrides source order). */
+  #htmlRoot {
     scroll-padding-top: calc(12px + var(--df-safe-top, 0px));
     scroll-padding-bottom: var(--df-inflow-bottom, 380px);
   }
-  .bottom-nav-capsule {
+  #htmlRoot .bottom-nav-capsule {
     bottom: var(--df-dock-bottom, 12px) !important;
   }
-  #zenStudioTriggerPill {
+  #htmlRoot #zenStudioTriggerPill {
     bottom: var(--df-studios-pill-bottom, 76px) !important;
     /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap = 90px) or
        the Scratchpad trigger zone (left:90px, max-width: min(280px, calc(50vw - 48px)))
@@ -1913,20 +1917,25 @@ header, .app-header, .top-bar, .dynamic-hero-header {
     align-items: center !important;
     justify-content: center !important;
   }
-  .floating-plus-fab {
+  #htmlRoot .floating-plus-fab {
     bottom: var(--df-fab-bottom, 132px) !important;
   }
   /* Nested sections each carrying the full inflow reserve stacked empty bands
      and pushed the last card's scroll target under the dock; the reserve belongs
      to <main>/body exactly once. */
-  .app-shell, main, main .tab-content, main .tab-panel, main .view-section, main section[id*="view"] {
+  #htmlRoot .app-shell,
+  #htmlRoot main,
+  #htmlRoot main .tab-content,
+  #htmlRoot main .tab-panel,
+  #htmlRoot main .view-section,
+  #htmlRoot main section[id*="view"] {
     padding-bottom: 0 !important;
   }
   /* Ensure body always reserves enough clearance for the floating stack (capsule +
      Studios pill + FAB + 12px gap) so the last in-flow card is never clipped
      under the dock. The calibrator computes --df-inflow-bottom; fallback 380px
      covers the worst case (tall 3-button nav + large fonts). */
-  body {
+  #htmlRoot body {
     padding-bottom: var(--df-inflow-bottom, 380px) !important;
   }
 </style>
