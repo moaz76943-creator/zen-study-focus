@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.io.File;
 import java.io.FileOutputStream;
 import android.util.AtomicFile;
+import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -35,6 +37,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
+    private android.widget.FrameLayout insetFrame;
     private FocusAppWebChromeClient appDialogs;
     private static final int REQUEST_BACKUP_EXPORT = 7410;
     private static final int REQUEST_ANALYTICS_EXPORT = 7413;
@@ -59,6 +62,12 @@ public class MainActivity extends AppCompatActivity {
     private int cachedPaddingBottomDp = 0;
     private int cachedPaddingBottomForCalibratorDp = 0; // Capped value for calibrator (prevents IME misdetection).
     private boolean hasCachedInsets = false;
+    // Layout convergence tracking for Xiaomi HyperOS: verify WebView layout viewport
+    // matches the padded insetFrame bounds before sending insets to calibrator.
+    private int expectedWebViewHeightPx = 0;
+    private int layoutConvergenceAttempts = 0;
+    private static final int MAX_LAYOUT_CONVERGENCE_ATTEMPTS = 8;
+    private static final long LAYOUT_CONVERGENCE_DELAY_MS = 50;
     // Native text-to-speech for Flashcards (created lazily on the first ttsInit call).
     private NativeTts nativeTts = null;
 
@@ -102,7 +111,7 @@ public class MainActivity extends AppCompatActivity {
         // edge-to-edge (LinearLayout can mis-measure on Xiaomi HyperOS). The WebView's layout
         // viewport then equals the visible area (window minus system insets), fixing
         // position:fixed layers (capsule, Studios pill, FAB) anchoring to the safe content edge.
-        android.widget.FrameLayout insetFrame = new android.widget.FrameLayout(this);
+        insetFrame = new android.widget.FrameLayout(this);
         insetFrame.setBackgroundColor(0xFF000000);
         insetFrame.setClipToPadding(true);
         // Register insets listener BEFORE setContentView so the initial dispatch is caught.
@@ -402,25 +411,21 @@ public class MainActivity extends AppCompatActivity {
                         cachedPaddingBottomDp = paddingBottomDp;
                         hasCachedInsets = true;
 
-            // Push insets (in dp) to JS calibrator. The WebView itself is now bounded
-            // by the parent padding, so CSS dock formulas only need a fallback floor;
-            // the values stay available to JS for any reserve math that wants them.
-            // Param 2 (bottom) = trulyRawNavBottomDp (TRULY raw reported nav bar height, NO defensive floors)
-            // for capsule/dock math. The calibrator uses this to detect Xiaomi floor conditions
-            // (total failure: 0, partial failure: <80dp) and size the capsule/position the
-            // Studios pill/FAB relative to the real nav bar. Param 5 (paddingBottom) =
-            // paddingBottomDp (UNCAPPED native parent padding-bottom, includes IME) so calibrator
-            // can correctly detect tall nav bars (isTallNavBar = paddingBottom > 350) and IME.
-            // The previous capped value broke Xiaomi HyperOS tall nav bar detection.
-            webView.post(() -> {
-                if (webView != null && !isDestroyed()) {
-                    String js = "if(window.SovereignInsetsCalibrator) "
-                            + "window.SovereignInsetsCalibrator.updateInsets("
-                            + paddingTopDp + "," + trulyRawNavBottomDp + "," + paddingLeftDp + "," + paddingRightDp + ","
-                            + paddingBottomDp + ");";
-                    webView.evaluateJavascript(js, null);
-                }
-            });
+            // Calculate expected WebView height after padding is applied.
+            // insetFrame height = window height - status bar - nav bar (system bars).
+            // WebView should match insetFrame's padded bounds exactly.
+            int windowHeightPx = getWindow().getDecorView().getHeight();
+            if (windowHeightPx == 0) {
+                windowHeightPx = getResources().getDisplayMetrics().heightPixels;
+            }
+            expectedWebViewHeightPx = windowHeightPx - paddingTop - paddingBottom;
+            layoutConvergenceAttempts = 0;
+
+            // Verify layout convergence before sending insets to calibrator.
+            // On Xiaomi HyperOS, FrameLayout padding changes may not immediately
+            // propagate to WebView's layout viewport. We poll until convergence.
+            verifyLayoutConvergenceAndSendInsets(paddingTopDp, trulyRawNavBottomDp, paddingLeftDp, paddingRightDp, paddingBottomDp);
+
             // The parent FrameLayout padding (set above) is the single owner of system-bar
             // insets. To prevent the WebView from also receiving insets and applying
             // safe-area-inset-* (which causes double padding and content overlap on
@@ -561,15 +566,24 @@ public class MainActivity extends AppCompatActivity {
             // Re-send cached insets to calibrator after page load.
             // The initial insets dispatch fires before loadUrl completes; the calibrator
             // may not exist yet. This ensures the calibrator always receives real insets.
+            // Use layout convergence verification to ensure WebView viewport is stable.
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 if (hasCachedInsets && view != null && !isDestroyed()) {
-                    String js = "if(window.SovereignInsetsCalibrator) "
-                            + "window.SovereignInsetsCalibrator.updateInsets("
-                            + cachedPaddingTopDp + "," + cachedRawNavBottomDp + "," + cachedPaddingLeftDp + ","
-                            + cachedPaddingRightDp + "," + cachedPaddingBottomDp + ");";
-                    view.evaluateJavascript(js, null);
+                    // Recalculate expected height for current padding
+                    int windowHeightPx = getWindow().getDecorView().getHeight();
+                    if (windowHeightPx == 0) {
+                        windowHeightPx = getResources().getDisplayMetrics().heightPixels;
+                    }
+                    // We need the current padding values. Use cached dp values converted back to px.
+                    float density = getResources().getDisplayMetrics().density;
+                    int paddingTopPx = Math.round(cachedPaddingTopDp * density);
+                    int paddingBottomPx = Math.round(cachedPaddingBottomDp * density);
+                    expectedWebViewHeightPx = windowHeightPx - paddingTopPx - paddingBottomPx;
+                    layoutConvergenceAttempts = 0;
+                    verifyLayoutConvergenceAndSendInsets(cachedPaddingTopDp, cachedRawNavBottomDp,
+                            cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                 }
             }
 
@@ -626,6 +640,84 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    /**
+     * Verifies that the WebView layout viewport has converged to match the padded
+     * insetFrame bounds before sending insets to the calibrator. On Xiaomi HyperOS,
+     * FrameLayout padding changes may not immediately propagate to WebView's internal
+     * layout viewport. This method polls the WebView's measured height until it matches
+     * the expected height (within a small tolerance) or max attempts are reached.
+     */
+    private void verifyLayoutConvergenceAndSendInsets(final int paddingTopDp,
+            final int trulyRawNavBottomDp, final int paddingLeftDp,
+            final int paddingRightDp, final int paddingBottomDp) {
+        if (webView == null || isDestroyed()) return;
+
+        // Use ViewTreeObserver to wait for layout pass completion
+        ViewTreeObserver observer = webView.getViewTreeObserver();
+        if (observer.isAlive()) {
+            observer.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    if (webView == null || isDestroyed()) return;
+                    checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
+                            paddingLeftDp, paddingRightDp, paddingBottomDp);
+                }
+            });
+        } else {
+            // Fallback: start polling immediately
+            checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
+                    paddingLeftDp, paddingRightDp, paddingBottomDp);
+        }
+    }
+
+    private void checkLayoutConvergenceAndSend(int paddingTopDp, int trulyRawNavBottomDp,
+            int paddingLeftDp, int paddingRightDp, int paddingBottomDp) {
+        if (webView == null || isDestroyed()) return;
+
+        int measuredHeight = webView.getMeasuredHeight();
+        int tolerancePx = (int) (getResources().getDisplayMetrics().density * 4); // 4dp tolerance
+
+        if (expectedWebViewHeightPx > 0 &&
+                Math.abs(measuredHeight - expectedWebViewHeightPx) <= tolerancePx) {
+            // Layout converged! Send insets to calibrator.
+            sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
+                    paddingLeftDp, paddingRightDp, paddingBottomDp);
+            layoutConvergenceAttempts = 0;
+            return;
+        }
+
+        layoutConvergenceAttempts++;
+        if (layoutConvergenceAttempts < MAX_LAYOUT_CONVERGENCE_ATTEMPTS) {
+            // Not converged yet, schedule another check
+            webView.postDelayed(() -> {
+                if (webView != null && !isDestroyed()) {
+                    // Force another layout pass
+                    webView.requestLayout();
+                    insetFrame.requestLayout();
+                    getWindow().getDecorView().requestLayout();
+                    checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
+                            paddingLeftDp, paddingRightDp, paddingBottomDp);
+                }
+            }, LAYOUT_CONVERGENCE_DELAY_MS);
+        } else {
+            // Max attempts reached, send insets anyway with current values
+            // (better than never sending)
+            sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
+                    paddingLeftDp, paddingRightDp, paddingBottomDp);
+            layoutConvergenceAttempts = 0;
+        }
+    }
+
+    private void sendInsetsToCalibrator(int paddingTopDp, int trulyRawNavBottomDp,
+            int paddingLeftDp, int paddingRightDp, int paddingBottomDp) {
+        if (webView == null || isDestroyed()) return;
+        String js = "if(window.SovereignInsetsCalibrator) "
+                + "window.SovereignInsetsCalibrator.updateInsets("
+                + paddingTopDp + "," + trulyRawNavBottomDp + "," + paddingLeftDp + ","
+                + paddingRightDp + "," + paddingBottomDp + ");";
+        webView.evaluateJavascript(js, null);
     }
 
     private void requestNotificationPermissionForTimer() {
