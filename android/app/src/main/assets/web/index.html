@@ -1888,7 +1888,10 @@ header, .app-header, .top-bar, .dynamic-hero-header {
      SPECIFICITY FIX: Use #htmlRoot (html[id="htmlRoot"]) to increase specificity
      so these !important rules win over earlier !important rules from external
      stylesheets (CSS cascade: for !important author styles, earlier source wins;
-     higher specificity overrides source order). */
+     higher specificity overrides source order).
+     XIAOMI ANDROID 15 HARDENING: Additional geometry locks prevent floating pill
+     overlap ('Studios (10)') and clipped bottom cards under extreme viewport
+     compression (large fonts, split-screen, landscape 3-button nav). */
   #htmlRoot {
     scroll-padding-top: calc(12px + var(--df-safe-top, 0px));
     scroll-padding-bottom: var(--df-inflow-bottom, 380px);
@@ -1916,6 +1919,10 @@ header, .app-header, .top-bar, .dynamic-hero-header {
     text-overflow: ellipsis !important;
     align-items: center !important;
     justify-content: center !important;
+    /* XIAOMI HARDENING: Prevent pill from shifting below capsule (min bottom) or
+       above content end (max bottom). Calibrator enforces these at runtime; these
+       are the CSS safety net for edge cases where calibrator hasn't run yet.
+       CSS has no min-bottom/max-bottom; use media query fallback below. */
   }
   #htmlRoot .floating-plus-fab {
     bottom: var(--df-fab-bottom, 132px) !important;
@@ -1937,6 +1944,21 @@ header, .app-header, .top-bar, .dynamic-hero-header {
      covers the worst case (tall 3-button nav + large fonts). */
   #htmlRoot body {
     padding-bottom: var(--df-inflow-bottom, 380px) !important;
+  }
+  /* XIAOMI ANDROID 15: Extra safety for extreme viewport compression.
+     If the calibrator's viewport protection hasn't run yet, these media queries
+     provide a hard floor for floating layers (prevent overlap with capsule/nav bar).
+     Use max() to ensure minimum bottom distance from viewport edge. */
+  @media (max-height: 500px) {
+    #htmlRoot #zenStudioTriggerPill {
+      bottom: max(68px, var(--df-studios-pill-bottom, 76px)) !important;
+    }
+    #htmlRoot .floating-plus-fab {
+      bottom: max(124px, var(--df-fab-bottom, 132px)) !important;
+    }
+    #htmlRoot .bottom-nav-capsule {
+      bottom: var(--df-dock-bottom, 12px) !important;
+    }
   }
 </style>
 </head>

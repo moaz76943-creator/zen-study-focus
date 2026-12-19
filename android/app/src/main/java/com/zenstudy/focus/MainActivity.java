@@ -64,9 +64,11 @@ public class MainActivity extends AppCompatActivity {
     private boolean hasCachedInsets = false;
     // Layout convergence tracking for Xiaomi HyperOS: verify WebView layout viewport
     // matches the padded insetFrame bounds before sending insets to calibrator.
+    // Increased to 12 attempts (600ms) to cover the 500ms extended relayout pass
+    // on Xiaomi HyperOS with large fonts/accessibility scaling.
     private int expectedWebViewHeightPx = 0;
     private int layoutConvergenceAttempts = 0;
-    private static final int MAX_LAYOUT_CONVERGENCE_ATTEMPTS = 8;
+    private static final int MAX_LAYOUT_CONVERGENCE_ATTEMPTS = 12;
     private static final long LAYOUT_CONVERGENCE_DELAY_MS = 50;
     // Native text-to-speech for Flashcards (created lazily on the first ttsInit call).
     private NativeTts nativeTts = null;
@@ -379,19 +381,17 @@ public class MainActivity extends AppCompatActivity {
                 }
             }, 100);
 
-            // FOURTH RELAYOUT PASS (XIAOMI HYPEROS ANDROID 15 EXTENDED): On Xiaomi 15
-            // HyperOS with large fonts/accessibility scaling, the rendering pipeline may
-            // require additional frame batches to fully propagate FrameLayout padding
-            // changes to the WebView's internal layout viewport. A 500ms delay ensures
-            // convergence even under heavy accessibility scaling (up to 800dp+ nav bars).
+            // FIFTH RELAYOUT PASS (XIAOMI HYPEROS ANDROID 15 EXTREME): On Xiaomi 15
+            // HyperOS with extreme accessibility scaling (fontScale > 2.0), the rendering
+            // pipeline may require additional frame batches beyond 500ms to fully propagate
+            // FrameLayout padding changes to the WebView's internal layout viewport.
+            // A 1000ms delay ensures convergence even under extreme scaling.
             webView.postDelayed(() -> {
                 if (webView != null && !isDestroyed()) {
                     webView.requestLayout();
                     webView.invalidate();
                     getWindow().getDecorView().requestLayout();
                     insetFrame.requestLayout();
-                    // Force a measure pass on the WebView by temporarily toggling layout params
-                    // to ensure the WebView re-measures against the padded insetFrame bounds.
                     android.view.ViewGroup.LayoutParams lp = webView.getLayoutParams();
                     if (lp != null) {
                         webView.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
@@ -399,7 +399,7 @@ public class MainActivity extends AppCompatActivity {
                                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
                     }
                 }
-            }, 500);
+            }, 1000);
 
             // Convert physical pixels to dp for JS calibrator (CSS px == Android dp in WebView).
             // navBottomDp = floored value (includes all defensive floors) for content clearance (body padding).
@@ -532,6 +532,23 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         }, 500);
+
+        // FIFTH RELAYOUT PASS (XIAOMI HYPEROS ANDROID 15 EXTREME): Mirrors the insets
+        // listener's 1000ms extreme pass for convergence under extreme accessibility scaling.
+        webView.postDelayed(() -> {
+            if (webView != null && !isDestroyed()) {
+                webView.requestLayout();
+                webView.invalidate();
+                getWindow().getDecorView().requestLayout();
+                insetFrame.requestLayout();
+                android.view.ViewGroup.LayoutParams lp = webView.getLayoutParams();
+                if (lp != null) {
+                    webView.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                }
+            }
+        }, 1000);
 
         // Edge-to-edge system bar appearance: AMOLED black background behind bars
         // requires LIGHT (white) status-bar and navigation-bar icons. Use
