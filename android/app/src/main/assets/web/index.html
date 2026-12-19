@@ -1924,6 +1924,20 @@ header, .app-header, .top-bar, .dynamic-hero-header {
        are the CSS safety net for edge cases where calibrator hasn't run yet.
        CSS has no min-bottom/max-bottom; use media query fallback below. */
   }
+  /* XIAOMI ANDROID 15: Force Studios pill label to stay visible and not overlap FAB.
+     The pill's right edge must stay left of the FAB zone (90px from left) on all screens. */
+  #htmlRoot #zenStudioTriggerPill #zenStudioTriggerLabel {
+    min-width: 0 !important;
+    max-width: calc(100% - 12px) !important; /* Reserve 12px for right gap + count badge */
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  /* XIAOMI ANDROID 15: Ensure the (10) badge doesn't force pill expansion over FAB. */
+  #htmlRoot #zenStudioTriggerPill span[style*="opacity: 0.5"] {
+    flex-shrink: 0 !important;
+    min-width: 28px !important; /* Fixed space for "(10)" */
+  }
   #htmlRoot .floating-plus-fab {
     bottom: var(--df-fab-bottom, 132px) !important;
   }
@@ -1944,6 +1958,11 @@ header, .app-header, .top-bar, .dynamic-hero-header {
      covers the worst case (tall 3-button nav + large fonts). */
   #htmlRoot body {
     padding-bottom: var(--df-inflow-bottom, 380px) !important;
+  }
+  /* XIAOMI ANDROID 15: Hard floor for body padding-bottom to prevent clipped cards
+     when calibrator hasn't run or viewport is compressed. */
+  #htmlRoot body {
+    padding-bottom: max(var(--df-inflow-bottom, 380px), 380px) !important;
   }
   /* XIAOMI ANDROID 15: Extra safety for extreme viewport compression.
      If the calibrator's viewport protection hasn't run yet, these media queries

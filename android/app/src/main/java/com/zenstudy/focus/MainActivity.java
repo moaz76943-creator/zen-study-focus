@@ -123,6 +123,9 @@ public class MainActivity extends AppCompatActivity {
         insetFrame.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        // CRITICAL: Disable fitsSystemWindows on insetFrame so it doesn't consume insets itself.
+        // The listener will handle insets by applying padding to insetFrame.
+        insetFrame.setFitsSystemWindows(false);
         ViewCompat.setOnApplyWindowInsetsListener(insetFrame, (v, windowInsets) -> {
             // Android 15 (API 35) edge-to-edge, enforced for targetSdk 35: on real
             // devices (incl. Xiaomi/HyperOS) the ONLY authoritative inset source is
@@ -472,6 +475,10 @@ public class MainActivity extends AppCompatActivity {
             contentParent.setFitsSystemWindows(false);
             contentParent.setPadding(0, 0, 0, 0);
         }
+        
+        // Also disable fitsSystemWindows on the decor view to ensure insets
+        // flow to our insetFrame listener.
+        getWindow().getDecorView().setFitsSystemWindows(false);
 
         insetFrame.addView(webView, new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -507,6 +514,17 @@ public class MainActivity extends AppCompatActivity {
         ViewCompat.requestApplyInsets(insetFrame);
         insetFrame.requestLayout();
         webView.requestLayout();
+        // ADDITIONAL XIAOMI ANDROID 15 FIX: Force a second insets dispatch after
+        // a short delay to handle cases where the first dispatch doesn't fully
+        // propagate due to HyperOS rendering pipeline quirks.
+        webView.postDelayed(() -> {
+            if (webView != null && !isDestroyed()) {
+                ViewCompat.requestApplyInsets(getWindow().getDecorView());
+                ViewCompat.requestApplyInsets(insetFrame);
+                insetFrame.requestLayout();
+                webView.requestLayout();
+            }
+        }, 16);
         // Defense in depth: post an additional WebView relayout to ensure the layout
         // viewport is correctly sized after the insets re-dispatch completes.
         webView.post(() -> {
