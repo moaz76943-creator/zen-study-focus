@@ -64111,8 +64111,10 @@ function() {
         return { opened: true, expanded: false };
       }
       // Explicit user request to open 3D Spatial: expand so content is visible.
-      if (mount && window.__dfSpatialCollapsed) {
-        window.__dfSpatialSetCollapsed(false);
+      // Toggle regardless of current state so the launcher button always
+      // faithfully reflects the panel's collapsed/expanded state.
+      if (mount) {
+        window.__dfSpatialSetCollapsed(!window.__dfSpatialCollapsed);
       }
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
