@@ -1959,11 +1959,6 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   #htmlRoot body {
     padding-bottom: var(--df-inflow-bottom, 380px) !important;
   }
-  /* XIAOMI ANDROID 15: Hard floor for body padding-bottom to prevent clipped cards
-     when calibrator hasn't run or viewport is compressed. */
-  #htmlRoot body {
-    padding-bottom: max(var(--df-inflow-bottom, 380px), 380px) !important;
-  }
   /* XIAOMI ANDROID 15: Extra safety for extreme viewport compression.
      If the calibrator's viewport protection hasn't run yet, these media queries
      provide a hard floor for floating layers (prevent overlap with capsule/nav bar).

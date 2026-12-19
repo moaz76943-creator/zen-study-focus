@@ -286,35 +286,14 @@ public class MainActivity extends AppCompatActivity {
                     paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, absoluteMinNavPx);
                     floorApplied = true;
                 }
-                // Partial detection failure: 3-button nav bar reported but implausibly small
-                // (< 200dp). On Xiaomi HyperOS with large fonts/accessibility, the real bar
-                // is often 100-200dp+ but Android may report only the glyph height.
-                // Treat as detection failure and apply the same absolute floor (raised for large fonts).
-                else if (reportedNavBarDp < 200) {
-                    int absoluteMinNavDp = 200;
-                    if (isXiaomiLargeFont) absoluteMinNavDp = 300;
-                    int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
-                    if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
-                    // Floor rawNavBottom and paddingBottomForCalibrator to match native floor.
-                    rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
-                    paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, absoluteMinNavPx);
-                    floorApplied = true;
-                }
-                // Over-reporting: Android may report implausibly large nav bar (600dp+)
-                // due to accessibility scaling. On Xiaomi HyperOS, the system can report
-                // inflated dp values (e.g., 800dp) that don't reflect the physical nav bar
-                // height. Capping native padding at a reasonable maximum (300dp) prevents
-                // WebView viewport destruction while the calibrator still receives the
-                // true reported value for tall nav bar detection (isTallNavBar).
-                // The physical nav bar on Android is typically 72-96dp; 300dp is a safe ceiling.
-                else if (reportedNavBarDp > 200 && !floorApplied) {
-                    int absoluteMaxNavDp = 200;
-                    int absoluteMaxNavPx = Math.round(absoluteMaxNavDp * density);
-                    // Cap rawNavBottom for calibrator dock math only (trulyRawNavBottom preserved)
-                    rawNavBottom = Math.min(rawNavBottom, absoluteMaxNavPx);
-                    // DO NOT CAP paddingBottomForCalibrator — send real native padding to calibrator
-                    // paddingBottomForCalibrator = Math.min(paddingBottomForCalibrator, absoluteMaxNavPx); // REMOVED
-                }
+                // Real reported 3-button nav bar heights (typically 48-126dp on Xiaomi
+                // Android 15) are honoured as-is: the 200dp partial-failure floor that
+                // used to run here inflated native padding by up to ~150dp on every
+                // launch, crushing the WebView viewport into a black band above the
+                // nav bar (bottom cards looked clipped) and pushing the Studios pill /
+                // FAB geometry out of sync on compressed viewports. The absolute floor
+                // above exists solely for total detection failure (reported 0dp);
+                // the 300dp HARD CEILING below still guards over-reporting.
 
                 // HARD CEILING FOR NATIVE PADDING (Xiaomi HyperOS Android 15 fix):
                 // If the reported nav bar exceeds a plausible physical maximum (300dp),
