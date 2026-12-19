@@ -70,6 +70,8 @@ public class MainActivity extends AppCompatActivity {
     private int layoutConvergenceAttempts = 0;
     private static final int MAX_LAYOUT_CONVERGENCE_ATTEMPTS = 12;
     private static final long LAYOUT_CONVERGENCE_DELAY_MS = 50;
+    // Track whether JS-based viewport convergence check is pending
+    private boolean jsConvergenceCheckPending = false;
     // Native text-to-speech for Flashcards (created lazily on the first ttsInit call).
     private NativeTts nativeTts = null;
 
@@ -476,6 +478,16 @@ public class MainActivity extends AppCompatActivity {
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(insetFrame);
 
+        // CRITICAL: Re-apply fitsSystemWindows=false and zero padding on contentParent
+        // AFTER setContentView as well, because the view hierarchy may have been
+        // restructured. This ensures the contentParent never consumes insets on
+        // Xiaomi HyperOS where the initial dispatch timing can vary.
+        View contentParentAfter = findViewById(android.R.id.content);
+        if (contentParentAfter != null) {
+            contentParentAfter.setFitsSystemWindows(false);
+            contentParentAfter.setPadding(0, 0, 0, 0);
+        }
+
         // Ensure insetFrame fills the window (layout params set before setContentView
         // are respected, but re-apply as defense against Xiaomi HyperOS quirks).
         insetFrame.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
@@ -678,13 +690,12 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /**
-     * Verifies that the WebView layout viewport has converged to match the padded
+    /** Verifies that the WebView layout viewport has converged to match the padded
      * insetFrame bounds before sending insets to the calibrator. On Xiaomi HyperOS,
      * FrameLayout padding changes may not immediately propagate to WebView's internal
-     * layout viewport. This method polls the WebView's measured height until it matches
-     * the expected height (within a small tolerance) or max attempts are reached.
-     */
+     * layout viewport. This method polls both the Android View measured height AND
+     * the web content's document.documentElement.clientHeight until both match
+     * the expected height (within a small tolerance) or max attempts are reached. */
     private void verifyLayoutConvergenceAndSendInsets(final int paddingTopDp,
             final int trulyRawNavBottomDp, final int paddingLeftDp,
             final int paddingRightDp, final int paddingBottomDp) {
@@ -717,10 +728,13 @@ public class MainActivity extends AppCompatActivity {
 
         if (expectedWebViewHeightPx > 0 &&
                 Math.abs(measuredHeight - expectedWebViewHeightPx) <= tolerancePx) {
-            // Layout converged! Send insets to calibrator.
-            sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
-                    paddingLeftDp, paddingRightDp, paddingBottomDp);
-            layoutConvergenceAttempts = 0;
+            // Android View height converged. Now verify web content layout viewport (clientHeight)
+            // via JavaScript to ensure the calibrator receives correct viewport dimensions.
+            if (!jsConvergenceCheckPending) {
+                jsConvergenceCheckPending = true;
+                verifyJsViewportConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
+                        paddingLeftDp, paddingRightDp, paddingBottomDp);
+            }
             return;
         }
 
@@ -740,10 +754,73 @@ public class MainActivity extends AppCompatActivity {
         } else {
             // Max attempts reached, send insets anyway with current values
             // (better than never sending)
+            jsConvergenceCheckPending = false;
             sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
                     paddingLeftDp, paddingRightDp, paddingBottomDp);
             layoutConvergenceAttempts = 0;
         }
+    }
+
+    private void verifyJsViewportConvergenceAndSend(final int paddingTopDp,
+            final int trulyRawNavBottomDp, final int paddingLeftDp,
+            final int paddingRightDp, final int paddingBottomDp) {
+        if (webView == null || isDestroyed()) {
+            jsConvergenceCheckPending = false;
+            return;
+        }
+        // Expected viewport height in CSS px (same as dp for WebView)
+        float density = getResources().getDisplayMetrics().density;
+        final int expectedViewportHeightDp = Math.round(expectedWebViewHeightPx / density);
+        final int jsToleranceDp = 8; // 8dp tolerance for web content layout viewport
+
+        webView.evaluateJavascript(
+            "(function() { try { return document.documentElement.clientHeight; } catch(e) { return 0; } })()",
+            value -> {
+                if (webView == null || isDestroyed()) {
+                    jsConvergenceCheckPending = false;
+                    return;
+                }
+                int clientHeightDp = 0;
+                try {
+                    // value is a JSON string like "1234" or "null"
+                    String trimmed = value != null ? value.trim() : "0";
+                    if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+                        trimmed = trimmed.substring(1, trimmed.length() - 1);
+                    }
+                    clientHeightDp = Integer.parseInt(trimmed);
+                } catch (Exception e) {
+                    clientHeightDp = 0;
+                }
+
+                if (clientHeightDp > 0 &&
+                        Math.abs(clientHeightDp - expectedViewportHeightDp) <= jsToleranceDp) {
+                    // Web content layout viewport converged! Send insets to calibrator.
+                    sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
+                            paddingLeftDp, paddingRightDp, paddingBottomDp);
+                    layoutConvergenceAttempts = 0;
+                    jsConvergenceCheckPending = false;
+                } else {
+                    // Not converged yet, schedule another JS check
+                    jsConvergenceCheckPending = false;
+                    layoutConvergenceAttempts++;
+                    if (layoutConvergenceAttempts < MAX_LAYOUT_CONVERGENCE_ATTEMPTS) {
+                        webView.postDelayed(() -> {
+                            if (webView != null && !isDestroyed()) {
+                                webView.requestLayout();
+                                insetFrame.requestLayout();
+                                getWindow().getDecorView().requestLayout();
+                                checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
+                                        paddingLeftDp, paddingRightDp, paddingBottomDp);
+                            }
+                        }, LAYOUT_CONVERGENCE_DELAY_MS);
+                    } else {
+                        // Max attempts reached, send anyway
+                        sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
+                                paddingLeftDp, paddingRightDp, paddingBottomDp);
+                        layoutConvergenceAttempts = 0;
+                    }
+                }
+            });
     }
 
     private void sendInsetsToCalibrator(int paddingTopDp, int trulyRawNavBottomDp,

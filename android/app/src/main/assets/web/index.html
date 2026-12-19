@@ -1960,6 +1960,33 @@ header, .app-header, .top-bar, .dynamic-hero-header {
       bottom: var(--df-dock-bottom, 12px) !important;
     }
   }
+  /* EXTREME COMPRESSION GUARD: For viewports < 400px (split-screen, large fonts,
+     landscape 3-button nav on Xiaomi), enforce absolute minimum dock positions
+     that clear the capsule (min 48px) + 12px dock gap = 60px for capsule top,
+     Studios pill at capsule top + 8px = 68px, FAB at Studios pill top + 8px + 48px = 124px. */
+  @media (max-height: 400px) {
+    #htmlRoot #zenStudioTriggerPill {
+      bottom: max(76px, var(--df-studios-pill-bottom, 76px)) !important;
+    }
+    #htmlRoot .floating-plus-fab {
+      bottom: max(132px, var(--df-fab-bottom, 132px)) !important;
+    }
+    #htmlRoot .bottom-nav-capsule {
+      bottom: var(--df-dock-bottom, 12px) !important;
+      height: var(--df-capsule-height, 48px) !important;
+    }
+    #htmlRoot body {
+      padding-bottom: max(380px, var(--df-inflow-bottom, 380px)) !important;
+    }
+  }
+  /* LANDSCAPE 3-BUTTON NAV GUARD: On landscape, the 3-button nav bar may be on
+     the left/right edge. The calibrator handles this via --df-safe-left/right,
+     but add a defensive max-width constraint for the Studios pill. */
+  @media (orientation: landscape) and (max-height: 450px) {
+    #htmlRoot #zenStudioTriggerPill {
+      max-width: min(280px, calc(50vw - 80px)) !important;
+    }
+  }
 </style>
 </head>
 <body>

@@ -232,7 +232,7 @@
                            // 1. IME open: paddingBottom >> actualNavBottom (keyboard taller than nav bar).
                            //    Typical IME: 200-450dp. Non-Xiaomi floor: 100dp (3-button) or 32dp (gesture).
                            // 2. Genuinely tall 3-button nav bar (Xiaomi HyperOS large fonts/accessibility):
-                           //    paddingBottom is large (> 350) AND actualNavBottom is also large (>= 200).
+                           //    actualNavBottom is large (> 350dp) — the truly raw reported nav bar height.
                            //    The native parent padding ALREADY constrains the WebView viewport above the nav bar.
                            //    In-flow clearance only needs to clear the floating stack (baseClearance), floored at 380px.
                            // 3. Xiaomi HyperOS accessibility floor: paddingBottom >= 500dp BUT actualNavBottom <= 200dp.
@@ -250,7 +250,10 @@
                            //    This case now falls through to normal logic since both are capped together.
                            // 7. NORMAL CASE: Gesture nav or standard 3-button nav with accurate reporting.
                            //    Use actual nav height (capped at 100dp) + small gap, floored at 380px.
-                           var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
+                           // FIX: Use actualNavBottom (truly raw) for tall nav bar detection, not paddingBottom
+                           // (native padding capped at 300dp). This ensures genuinely tall nav bars (>350dp)
+                           // are detected correctly even when native padding is capped.
+                           var isTallNavBar = actualNavBottom > 350;
                            var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                            var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
                            var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && paddingBottom >= 200;
@@ -299,7 +302,9 @@
                           // Case 6: Xiaomi OVER-REPORTING (capped) — both actualNavBottom and paddingBottom
                           // capped at ~200dp by MainActivity, so paddingBottom !> actualNavBottom + 100.
                           // Falls through to normal logic (no expansion).
-                          var isTallNavBar = paddingBottom > 350 && actualNavBottom >= 200;
+                          // FIX: Use actualNavBottom (truly raw) for tall nav bar detection, not paddingBottom
+                          // (native padding capped at 300dp). Matches _computeBottomNavClearance.
+                          var isTallNavBar = actualNavBottom > 350;
                           var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
                           // Match _computeBottomNavClearance: partial failure floor threshold is 200dp
