@@ -128,40 +128,40 @@ public class MainActivity extends AppCompatActivity {
         insetFrame.setFitsSystemWindows(false);
         ViewCompat.setOnApplyWindowInsetsListener(insetFrame, (v, windowInsets) -> {
             // Android 15 (API 35) edge-to-edge, enforced for targetSdk 35: on real
-            // devices (incl. Xiaomi/HyperOS) the ONLY authoritative inset source is
-            // WindowInsetsCompat.Type.systemBars() (= statusBars | navigationBars).
-            // Union it per-edge with the individual masks and the display cutout so
-            // nothing is missed in any rotation: in landscape the 3-button nav bar
-            // reports on the left/right edge (systemBars.left/right), the punch-hole
-            // cutout reports on whichever edge it sits, and a gesture handle reports
-            // only via mandatorySystemGestures().bottom. We read systemBars() but
-            // never zero it via setInsets() (that would re-advertise insets to the
-            // WebView and double-count in CSS); this listener returns CONSUMED below.
+            // devices (incl. Xiaomi/HyperOS) WindowInsetsCompat.Type.systemBars()
+            // (= statusBars | navigationBars) is the authoritative source for every
+            // system-bar edge. We read systemBars() first, then union each edge with
+            // the individual masks (statusBars, navigationBars, displayCutout) so a
+            // device that misreports navigationBars.bottom through only systemBars(),
+            // or only through navigationBars(), still gets full bottom clearance.
+            // mandatorySystemGestures.left/.right are back-gesture zones, NOT bar
+            // widths, so they stay excluded from side padding. Display cutout is
+            // unioned per-edge so punch-hole / dynamic island edges are covered.
+            // We never zero systemBars via setInsets() (that would re-advertise
+            // insets to the WebView and double-count in CSS); CONSUMED is returned.
+            if (windowInsets == null) return WindowInsetsCompat.CONSUMED;
             Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
             Insets statusBars = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars());
             Insets displayCutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
             Insets navigationBars = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars());
             Insets mandatorySystemGestures = windowInsets.getInsets(WindowInsetsCompat.Type.mandatorySystemGestures());
             Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-
             float density = getResources().getDisplayMetrics().density;
-
-            // Top: status bar (systemBars.top == statusBars.top on Android 15), widened
-            // by a taller punch-hole/dynamic cutout when present.
-            int paddingTop = Math.max(Math.max(systemBars.top, statusBars.top), displayCutout.top);
-            // Bottom: 3-button nav bar (systemBars.bottom == navigationBars.bottom),
-            // widened by the gesture handle or a bottom cutout. mandatorySystemGestures
-            // .left/.right are back-gesture zones, NOT bar widths, so they stay excluded.
-            int rawNavBottom = Math.max(
-                    Math.max(systemBars.bottom, navigationBars.bottom),
-                    Math.max(mandatorySystemGestures.bottom, displayCutout.bottom));
-            // Sides: landscape 3-button nav bar and side cutouts (previously only the
-            // cutout was honoured, so a side nav bar could underlap content).
-            int paddingLeft = Math.max(systemBars.left, displayCutout.left);
-            int paddingRight = Math.max(systemBars.right, displayCutout.right);
-            // XIAOMI ANDROID 15 FIX: On HyperOS, landscape 3-button nav bar may report
-            // on navigationBars.left/right instead of (or in addition to) systemBars.left/right.
-            // Union both to ensure the side padding covers the nav bar in all cases.
+            // Top: status bar height from systemBars.top (== statusBars.top on
+            // Android 15), widened by a taller punch-hole/dynamic cutout when present.
+            // Null-safety: getInsets() never returns null, but clamp negatives anyway.
+            int paddingTop = Math.max(0,
+                    Math.max(Math.max(systemBars.top, statusBars.top), displayCutout.top));
+            // Bottom: 3-button nav bar (systemBars.bottom), unioned with
+            // navigationBars.bottom and the bottom cutout for Xiaomi HyperOS builds
+            // where the nav bar reports through only one of the two types.
+            int rawNavBottom = Math.max(0,
+                    Math.max(Math.max(systemBars.bottom, navigationBars.bottom),
+                            Math.max(mandatorySystemGestures.bottom, displayCutout.bottom)));
+            // Sides: landscape 3-button nav bar and side cutouts. Union both systemBars
+            // and navigationBars so HyperOS side-edge reports are covered.
+            int paddingLeft = Math.max(0, Math.max(systemBars.left, displayCutout.left));
+            int paddingRight = Math.max(0, Math.max(systemBars.right, displayCutout.right));
             paddingLeft = Math.max(paddingLeft, navigationBars.left);
             paddingRight = Math.max(paddingRight, navigationBars.right);
 
