@@ -51467,7 +51467,7 @@ window.dfScratchpadModal = {
       // Use calibrator variable for horizontal dock position: --df-scratchpad-left-dock (24px default).
       btn.style.bottom = "var(--df-scratchpad-bottom, 104px)";
       btn.style.left = "var(--df-scratchpad-left-dock, 24px)";
-      btn.style.maxWidth = 'min(280px, calc(50vw - 48px))';
+      btn.style.maxWidth = 'min(320px, calc(50vw - 66px))';
       btn.style.minHeight = '48px';
       btn.style.padding = '0 16px';
       btn.style.borderRadius = '24px';

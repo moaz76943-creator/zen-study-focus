@@ -584,7 +584,7 @@
             // so Studios pill never overlaps the FAB or Scratchpad on narrow screens
             // or devices with right-edge cutouts.
             // Allow Studios pill to use up to available width minus FAB zone (90px), scratchpad zone
-            // (left: 90px, max-width: min(280px, calc(50vw - 48px))), and right gap (12px).
+            // (left: 90px, max-width: min(320px, calc(50vw - 66px))), and right gap (12px).
             // On narrow screens (<656px): scratchpad width = 50vw - 48px.
             // Studios pill left edge = 100vw - 12px - pillWidth >= 90px + scratchpadWidth + 12px
             // => pillWidth <= 100vw - 114px - scratchpadWidth = 50vw - 66px.

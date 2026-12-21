@@ -1903,7 +1903,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   #htmlRoot #zenStudioTriggerPill {
     bottom: var(--df-studios-pill-bottom, 76px) !important;
     /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap = 90px) or
-       the Scratchpad trigger zone (left:90px, max-width: min(280px, calc(50vw - 48px)))
+       the Scratchpad trigger zone (left:90px, max-width: min(320px, calc(50vw - 66px)))
        on narrow screens: the inline 220px min-width forced the pill over the FAB /
        scratchpad trigger on 320-360px devices.
        Unified formula: min(320px, calc(50vw - 66px)) reserves space for FAB (90px) +
@@ -1998,9 +1998,9 @@ header, .app-header, .top-bar, .dynamic-hero-header {
      the left/right edge. The calibrator handles this via --df-safe-left/right,
      but add a defensive max-width constraint for the Studios pill. */
   @media (orientation: landscape) and (max-height: 450px) {
-    #htmlRoot #zenStudioTriggerPill {
-      max-width: min(280px, calc(50vw - 80px)) !important;
-    }
+  #htmlRoot #zenStudioTriggerPill {
+    max-width: min(320px, calc(50vw - 66px)) !important;
+  }
   }
 </style>
 </head>
