@@ -270,14 +270,12 @@ public class MainActivity extends AppCompatActivity {
 
             if (isXiaomi && !isGestureNav) {
                 // Total detection failure: reported 0dp, OR reported value is
-                // implausibly small (< 80dp) on Xiaomi Android 15. On some HyperOS
-                // builds, systemBars.bottom may report a small value (e.g. 32dp
-                // gesture handle) instead of the full 3-button nav bar height. In
-                // these cases, treat as total detection failure and apply the
-                // absolute floor so content never overlaps the nav bar and floating
-                // stack positions stay in sync with native padding.
+                // implausibly small (< 48dp) on Xiaomi Android 15. Real 3-button
+                // nav bar heights (typically 48-126dp) are honoured as-is; only a
+                // gesture-handle-sized report (< 48dp, e.g. the ~32dp phantom
+                // handle on HyperOS) or a total 0dp report triggers the floor.
                 boolean navBarReportingImplausiblySmall = reportedNavBarDp > 0
-                        && reportedNavBarDp < 80;
+                        && reportedNavBarDp < 48;
                 if (reportedNavBarDp == 0 || navBarReportingImplausiblySmall) {
                     int absoluteMinNavDp = 200;
                     if (isXiaomiLargeFont) absoluteMinNavDp = 300;
