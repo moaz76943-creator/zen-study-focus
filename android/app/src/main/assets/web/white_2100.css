@@ -365,6 +365,7 @@ body:not(.deep-lockdown) #sec-sounds .ns-header-card {
   box-shadow: var(--df22-shadow-card);
   padding: var(--df22-space-4);
   width: 100%;
+}
 body:not(.deep-lockdown) #sec-sounds .ns-header-title {
   font-size:1.12rem;
   font-weight:800;
