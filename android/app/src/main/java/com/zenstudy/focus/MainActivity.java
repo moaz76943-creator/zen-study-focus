@@ -269,10 +269,16 @@ public class MainActivity extends AppCompatActivity {
             int paddingBottomForCalibrator = paddingBottom;
 
             if (isXiaomi && !isGestureNav) {
-                // Total detection failure: reported 0dp.
-                // Use larger floor (300dp) when large font scale detected, so native padding
-                // covers the real 3-button nav bar height on Xiaomi HyperOS with accessibility.
-                if (reportedNavBarDp == 0) {
+                // Total detection failure: reported 0dp, OR reported value is
+                // implausibly small (< 80dp) on Xiaomi Android 15. On some HyperOS
+                // builds, systemBars.bottom may report a small value (e.g. 32dp
+                // gesture handle) instead of the full 3-button nav bar height. In
+                // these cases, treat as total detection failure and apply the
+                // absolute floor so content never overlaps the nav bar and floating
+                // stack positions stay in sync with native padding.
+                boolean navBarReportingImplausiblySmall = reportedNavBarDp > 0
+                        && reportedNavBarDp < 80;
+                if (reportedNavBarDp == 0 || navBarReportingImplausiblySmall) {
                     int absoluteMinNavDp = 200;
                     if (isXiaomiLargeFont) absoluteMinNavDp = 300;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
