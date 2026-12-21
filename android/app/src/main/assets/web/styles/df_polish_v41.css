@@ -158,6 +158,12 @@ button, .btn, .nav-btn, .action-btn, .tab-btn, .seg-pill, .task-mini-sel {
   min-width: var(--df22-touch);
 }
 
+/* ---------- 9. 120Hz: zero-latency taps, no double-tap-zoom delay ---------- */
+button, .btn, .nav-btn, .action-btn, .tab-btn, .seg-pill, .task-mini-sel {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* ---------- 9. Ensure no layout thrash on scroll (GPU-friendly) ---------- */
 .df-spatial-body {
   -webkit-overflow-scrolling: touch;
