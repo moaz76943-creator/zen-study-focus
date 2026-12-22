@@ -64,11 +64,11 @@ public class MainActivity extends AppCompatActivity {
     private boolean hasCachedInsets = false;
     // Layout convergence tracking for Xiaomi HyperOS: verify WebView layout viewport
     // matches the padded insetFrame bounds before sending insets to calibrator.
-    // Increased to 12 attempts (600ms) to cover the 500ms extended relayout pass
-    // on Xiaomi HyperOS with large fonts/accessibility scaling.
+    // Increased to 25 attempts (1250ms) to cover the 1000ms extreme relayout pass
+    // on Xiaomi HyperOS with extreme accessibility scaling (fontScale > 2.0).
     private int expectedWebViewHeightPx = 0;
     private int layoutConvergenceAttempts = 0;
-    private static final int MAX_LAYOUT_CONVERGENCE_ATTEMPTS = 12;
+    private static final int MAX_LAYOUT_CONVERGENCE_ATTEMPTS = 25;
     private static final long LAYOUT_CONVERGENCE_DELAY_MS = 50;
     // Track whether JS-based viewport convergence check is pending
     private boolean jsConvergenceCheckPending = false;
@@ -386,6 +386,13 @@ public class MainActivity extends AppCompatActivity {
                                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
                     }
+                    // CRITICAL: After the final extreme relayout pass, verify convergence
+                    // and re-send insets to calibrator with the now-stable viewport.
+                    // Reset convergence state to ensure a fresh check with the final viewport.
+                    layoutConvergenceAttempts = 0;
+                    jsConvergenceCheckPending = false;
+                    verifyLayoutConvergenceAndSendInsets(cachedPaddingTopDp, cachedRawNavBottomDp,
+                            cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                 }
             }, 1000);
 
@@ -559,6 +566,15 @@ public class MainActivity extends AppCompatActivity {
                     webView.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                }
+                // CRITICAL: After the final extreme relayout pass, verify convergence
+                // and re-send insets to calibrator with the now-stable viewport.
+                if (hasCachedInsets) {
+                    // Reset convergence state to ensure a fresh check with the final viewport.
+                    layoutConvergenceAttempts = 0;
+                    jsConvergenceCheckPending = false;
+                    verifyLayoutConvergenceAndSendInsets(cachedPaddingTopDp, cachedRawNavBottomDp,
+                            cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                 }
             }
         }, 1000);

@@ -1973,6 +1973,10 @@ header, .app-header, .top-bar, .dynamic-hero-header {
     }
     #htmlRoot .bottom-nav-capsule {
       bottom: var(--df-dock-bottom, 12px) !important;
+      height: var(--df-capsule-height, 48px) !important;
+    }
+    #htmlRoot body {
+      padding-bottom: max(380px, var(--df-inflow-bottom, 380px)) !important;
     }
   }
   /* EXTREME COMPRESSION GUARD: For viewports < 400px (split-screen, large fonts,
@@ -1992,6 +1996,24 @@ header, .app-header, .top-bar, .dynamic-hero-header {
     }
     #htmlRoot body {
       padding-bottom: max(380px, var(--df-inflow-bottom, 380px)) !important;
+    }
+  }
+  /* ULTRA-EXTREME COMPRESSION GUARD: For viewports < 350px (extreme split-screen,
+     massive accessibility scaling on Xiaomi Android 15). Force minimum capsule
+     height (48px) and ensure floating stack clears capsule with 8px gap.
+     Capsule top = 12px + 48px = 60px. Studios pill = 68px. FAB = 124px. */
+  @media (max-height: 350px) {
+    #htmlRoot .bottom-nav-capsule {
+      height: 48px !important;
+    }
+    #htmlRoot #zenStudioTriggerPill {
+      bottom: 68px !important;
+    }
+    #htmlRoot .floating-plus-fab {
+      bottom: 124px !important;
+    }
+    #htmlRoot body {
+      padding-bottom: 380px !important;
     }
   }
   /* LANDSCAPE 3-BUTTON NAV GUARD: On landscape, the 3-button nav bar may be on
