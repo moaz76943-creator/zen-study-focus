@@ -302,8 +302,9 @@ public class MainActivity extends AppCompatActivity {
                 // HARD CEILING FOR NATIVE PADDING (Xiaomi HyperOS Android 15 fix):
                 // If the reported nav bar exceeds a plausible physical maximum (300dp),
                 // cap the native FrameLayout padding to prevent WebView viewport destruction.
-                // The calibrator still receives the true uncapped value via paddingBottomForCalibrator
-                // for accurate isTallNavBar detection. Physical nav bars are typically 72-96dp;
+                // The calibrator receives the true UNCAPPED value via paddingBottomForCalibrator
+                // (NOT synced with native padding) for accurate isTallNavBar detection
+                // (paddingBottom > 350) and IME handling. Physical nav bars are typically 72-96dp;
                 // 300dp ceiling handles extreme accessibility scaling without clipping content.
                 int maxNativeNavBottomPx = Math.round(300 * density);
                 if (navBottom > maxNativeNavBottomPx) {
@@ -311,8 +312,10 @@ public class MainActivity extends AppCompatActivity {
                 }
                 // Recalculate paddingBottom for native padding after navBottom ceiling.
                 paddingBottom = Math.max(navBottom, ime.bottom);
-                // Keep calibrator padding in sync with native padding (uncapped)
-                paddingBottomForCalibrator = Math.max(paddingBottomForCalibrator, paddingBottom);
+                // DO NOT sync calibrator padding with capped native padding.
+                // paddingBottomForCalibrator must remain uncapped so calibrator can detect
+                // genuinely tall nav bars (paddingBottom > 350) and Xiaomi HyperOS floors
+                // (paddingBottom >= 500 with actualNavBottom <= 200) correctly.
             }
 
             // rawNavBottomDp = effective nav bar height for calibrator dock math.
