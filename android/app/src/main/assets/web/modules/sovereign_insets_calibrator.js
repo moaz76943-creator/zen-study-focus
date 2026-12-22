@@ -267,7 +267,13 @@
                              // Genuinely tall nav bar OR total/partial detection failure floor:
                              // native parent padding already shrinks WebView viewport.
                              // In-flow clearance only needs to clear floating stack (baseClearance), floored at 380px.
-                             inflowClearance = baseClearance;
+                             // BUT if physical nav bar (actualNavBottom) is taller than native padding (paddingBottom),
+                             // the viewport extends under the nav bar. Add the difference to push content up.
+                             var extraClearance = 0;
+                             if (actualNavBottom > paddingBottom) {
+                                 extraClearance = actualNavBottom - paddingBottom;
+                             }
+                             inflowClearance = baseClearance + extraClearance;
                            } else if (isXiaomiHyperOsFloor) {
                              // Xiaomi HyperOS accessibility floor: paddingBottom is huge but actual nav bar is normal.
                              // Use comfort floor (380px) to avoid excessive gap, but don't exceed paddingBottom.
