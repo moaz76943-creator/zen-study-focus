@@ -132,11 +132,13 @@ public class MainActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(insetFrame, (v, windowInsets) -> {
             // Android 15 (API 35) edge-to-edge, enforced for targetSdk 35: on real
             // devices (incl. Xiaomi/HyperOS) WindowInsetsCompat.Type.systemBars()
-            // (= statusBars | navigationBars) is the authoritative source for every
-            // system-bar edge. We read systemBars() first, then union each edge with
-            // the individual masks (statusBars, navigationBars, displayCutout) so a
-            // device that misreports navigationBars.bottom through only systemBars(),
-            // or only through navigationBars(), still gets full bottom clearance.
+            // (= statusBars | navigationBars | captionBar | systemOverlays) is the
+            // authoritative source for every system-bar edge. We read systemBars()
+            // first, then union each edge with the individual masks (statusBars,
+            // navigationBars, displayCutout) so a device that misreports
+            // navigationBars.bottom through only systemBars(), or only through
+            // navigationBars(), still gets full bottom clearance. captionBar is
+            // included in systemBars() for desktop windowing; on phones it is 0.
             // mandatorySystemGestures.left/.right are back-gesture zones, NOT bar
             // widths, so they stay excluded from side padding. Display cutout is
             // unioned per-edge so punch-hole / dynamic island edges are covered.
@@ -150,18 +152,20 @@ public class MainActivity extends AppCompatActivity {
             Insets mandatorySystemGestures = windowInsets.getInsets(WindowInsetsCompat.Type.mandatorySystemGestures());
             Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             float density = getResources().getDisplayMetrics().density;
-            // Top: status bar height from systemBars.top (== statusBars.top on
-            // Android 15), widened by a taller punch-hole/dynamic cutout when present.
-            // Null-safety: getInsets() never returns null, but clamp negatives anyway.
+            // Top: status bar height from systemBars.top (includes captionBar on
+            // Android 15 desktop windowing), widened by a taller punch-hole/dynamic
+            // cutout when present. Null-safety: getInsets() never returns null, but
+            // clamp negatives anyway.
             int paddingTop = Math.max(0,
                     Math.max(Math.max(systemBars.top, statusBars.top), displayCutout.top));
-            // Bottom: 3-button nav bar (systemBars.bottom), unioned with
-            // navigationBars.bottom and the bottom cutout for Xiaomi HyperOS builds
-            // where the nav bar reports through only one of the two types.
-            // CRITICAL FIX: Exclude mandatorySystemGestures.bottom (gesture handle, NOT nav bar)
-            // from rawNavBottom. Including the phantom ~32dp handle on Xiaomi 3-button nav
-            // would inflate native padding and cause calibrator/geometry mismatch:
-            // floating pill overlap ('Studios (10)') and clipped bottom cards.
+            // Bottom: 3-button nav bar (systemBars.bottom includes navigationBars.bottom
+            // on Android 15), unioned with navigationBars.bottom and the bottom cutout
+            // for Xiaomi HyperOS builds where the nav bar reports through only one of
+            // the two types. CRITICAL FIX: Exclude mandatorySystemGestures.bottom
+            // (gesture handle, NOT nav bar) from rawNavBottom. Including the phantom
+            // ~32dp handle on Xiaomi 3-button nav would inflate native padding and
+            // cause calibrator/geometry mismatch: floating pill overlap
+            // ('Studios (10)') and clipped bottom cards.
             int rawNavBottom = Math.max(0,
                     Math.max(Math.max(systemBars.bottom, navigationBars.bottom),
                             displayCutout.bottom));

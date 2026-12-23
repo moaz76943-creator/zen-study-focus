@@ -477,20 +477,25 @@
               // The Studios pill (measured from WebView viewport bottom) must stay above the
               // real nav bar top: studiosPillBottom <= actualNavBottom - nativePaddingBottom - 122.
               // Combine with existing viewport cap.
+              // FIX: Apply content-based cap ALWAYS (not just when inflowClearance >= baseClearance)
+              // to prevent floating pill overlap during extreme viewport compression. The cap
+              // ensures Studios pill bottom <= inflowClearance - 110 (FAB top clearance) so FAB
+              // never renders over in-flow content. Clamp to at least base position (capsuleHeight + 20).
               if (actualViewportHeight > 0) {
                 var maxStudiosPillBottomByViewport = Math.max(capsuleHeight + 20, actualViewportHeight - 122);
                 var maxStudiosPillBottom = maxStudiosPillBottomByViewport;
-                // Content-based cap only when floating stack is at base position (no upward shift)
-                if (inflowClearance >= baseClearance) {
-                  var maxStudiosPillBottomByContent = inflowClearance - 122;
-                  maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByContent);
-                }
+                // Content-based cap: Studios pill must leave room for FAB (56px) + FAB height (54px) + 12px gap
+                // = 122px above content end. Content end = inflowClearance from viewport bottom.
+                // So max Studios pill bottom = inflowClearance - 122.
+                var maxStudiosPillBottomByContent = inflowClearance - 122;
+                // Ensure cap is at least base position (capsuleHeight + 20) to avoid capsule overlap
+                maxStudiosPillBottomByContent = Math.max(maxStudiosPillBottomByContent, capsuleHeight + 20);
+                maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByContent);
                 // Tall nav bar cap: when actualNavBottom > nativePaddingBottom, the real nav bar
                 // extends beyond native padding. Cap Studios pill to stay above real nav bar top.
                 var navBarExcess = Math.max(0, insets.bottom - nativePaddingBottom);
                 if (navBarExcess > 0) {
                   var maxStudiosPillBottomByNavBar = insets.bottom - nativePaddingBottom - 122;
-                  // Ensure minimum base position (capsuleHeight + 20) is respected
                   maxStudiosPillBottomByNavBar = Math.max(maxStudiosPillBottomByNavBar, capsuleHeight + 20);
                   maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByNavBar);
                 }

@@ -1927,6 +1927,10 @@ header, .app-header, .top-bar, .dynamic-hero-header {
        above content end (max bottom). Calibrator enforces these at runtime; these
        are the CSS safety net for edge cases where calibrator hasn't run yet.
        CSS has no min-bottom/max-bottom; use media query fallback below. */
+    /* Horizontal lock: anchor to right edge via calibrator variable (12px default).
+       This prevents the pill from drifting left into the FAB/scratchpad zones. */
+    right: var(--df-studios-pill-right-dock, 12px) !important;
+    left: auto !important;
   }
   /* XIAOMI ANDROID 15: Force Studios pill label to stay visible and not overlap FAB.
      The pill's right edge must stay left of the FAB zone (90px from left) on all screens. */
@@ -1944,6 +1948,18 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   }
   #htmlRoot .floating-plus-fab {
     bottom: var(--df-fab-bottom, 132px) !important;
+    /* Horizontal lock: anchor to left edge via calibrator variable (24px default).
+       This prevents the FAB from drifting right into the Studios pill/scratchpad zones. */
+    left: var(--df-scratchpad-left-dock, 24px) !important;
+    right: auto !important;
+  }
+  /* Scratchpad trigger: created dynamically in app.js. Ensure it docks via calibrator
+     variables and stays below modals (z-index 150). */
+  #htmlRoot #df-float-scratch-btn {
+    bottom: var(--df-scratchpad-bottom, 104px) !important;
+    left: var(--df-scratchpad-left-dock, 90px) !important;
+    right: auto !important;
+    z-index: 150 !important;
   }
   /* Nested sections each carrying the full inflow reserve stacked empty bands
      and pushed the last card's scroll target under the dock; the reserve belongs
