@@ -468,6 +468,18 @@ public class MainActivity extends AppCompatActivity {
         // flow to our insetFrame listener.
         getWindow().getDecorView().setFitsSystemWindows(false);
 
+        // ADDITIONAL XIAOMI HYPEROS FIX: Disable fitsSystemWindows on the content
+        // parent's parent (the internal AppCompat content frame) as well, since
+        // the initial insets dispatch may target that intermediate view before
+        // reaching our insetFrame. This prevents double-consumption of insets
+        // on HyperOS where the view hierarchy can have multiple fitsSystemWindows
+        // layers between the decor view and our insetFrame.
+        View contentParentParent = contentParent != null ? (View) contentParent.getParent() : null;
+        if (contentParentParent != null) {
+            contentParentParent.setFitsSystemWindows(false);
+            contentParentParent.setPadding(0, 0, 0, 0);
+        }
+
         insetFrame.addView(webView, new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
@@ -481,6 +493,13 @@ public class MainActivity extends AppCompatActivity {
         if (contentParentAfter != null) {
             contentParentAfter.setFitsSystemWindows(false);
             contentParentAfter.setPadding(0, 0, 0, 0);
+        }
+        // Also re-disable fitsSystemWindows on the content parent's parent after
+        // setContentView, as the view hierarchy restructuring may have recreated it.
+        View contentParentParentAfter = contentParentAfter != null ? (View) contentParentAfter.getParent() : null;
+        if (contentParentParentAfter != null) {
+            contentParentParentAfter.setFitsSystemWindows(false);
+            contentParentParentAfter.setPadding(0, 0, 0, 0);
         }
 
         // Ensure insetFrame fills the window (layout params set before setContentView
