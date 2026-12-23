@@ -33,24 +33,44 @@
         return this.auditResults;
       }
 
-      const buttonRegex = /<button[^>]*id=["']([^"']+)["'][^>]*>(.*?)<\/button>/gis;
+      const buttonRegex = /<button([^>]*)id=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/button>/gis;
       let match;
       const buttons = [];
 
       while ((match = buttonRegex.exec(htmlContent)) !== null) {
-        const id = match[1];
-        const rawText = (function (t) { var p; do { p = t; t = t.replace(/<[^<>]*>/g, ''); } while (t !== p); return t; })(match[2]).trim();
-        buttons.push({ id, text: rawText });
+        const beforeId = match[1];
+        const id = match[2];
+        const afterId = match[3];
+        const inner = match[4];
+        const rawText = (function (t) { var p; do { p = t; t = t.replace(/<[^<>]*>/g, ''); } while (t !== p); return t; })(inner).trim();
+        const fullTag = match[0].slice(0, match[0].indexOf('>') + 1);
+        const attrs = {};
+        const attrRegex = /(\w+(?:-\w+)*)=["']([^"']*)["']/g;
+        let attrMatch;
+        while ((attrMatch = attrRegex.exec(fullTag)) !== null) {
+          attrs[attrMatch[1]] = attrMatch[2];
+        }
+        buttons.push({ id, text: rawText, attrs });
       }
 
       this.auditResults.totalButtonsFound = buttons.length;
       const dead = [];
 
+      // Pre-extract attribute selectors used in JS for delegation (e.g., [data-suite-tool], [data-fc-open])
+      const attrSelectors = [];
+      const attrSelectorRegex = /\[(\w+(?:-\w+)*)\]/g;
+      let selMatch;
+      while ((selMatch = attrSelectorRegex.exec(allJsContent)) !== null) {
+        attrSelectors.push(selMatch[1]);
+      }
+
       buttons.forEach(btn => {
         const isReferenced = allJsContent.includes(btn.id) || 
                              allJsContent.includes(`"${btn.id}"`) || 
-                             allJsContent.includes(`'${btn.id}'`) ||
-                             allJsContent.includes(`#${btn.id}`);
+                             allJsContent.includes(`'${btn.id}'`) || 
+                             allJsContent.includes(`#${btn.id}`) ||
+                             // Attribute-based delegation: if button has an attr and JS uses that attr selector
+                             Object.keys(btn.attrs).some(attr => attrSelectors.includes(attr));
         if (!isReferenced) {
           dead.push(btn);
         }
