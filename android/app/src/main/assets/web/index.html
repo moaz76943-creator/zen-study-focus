@@ -341,12 +341,14 @@
     .cal-month-title { font-size: 1rem; font-weight: 900; color: var(--text-main); }
     .cal-weekdays-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; text-align: center; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; }
     .cal-weekdays-grid > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.5rem, 2.6vw, 0.68rem); }
-    .cal-days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
     .cal-day-cell {
       aspect-ratio: 1; border-radius: 12px; background: #f8fafc; border: 1px solid #f1f5f9;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-size: 0.78rem; font-weight: 800; color: var(--text-main); cursor: pointer; position: relative; transition: 0.15s;
+      min-width: 0;
     }
+    .cal-day-cell > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .cal-day-cell.today { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
     .cal-day-cell.selected { background: var(--primary); color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35); }
     .cal-dots-row { display: flex; gap: 3px; position: absolute; bottom: 4px; }
