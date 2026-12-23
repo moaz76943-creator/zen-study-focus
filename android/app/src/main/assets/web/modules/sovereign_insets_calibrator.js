@@ -275,24 +275,25 @@
                return Math.max(baseClearance, inflowClearance, 380);
              },
 
-                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME AND viewport compression.
+                        /** Computes the floating stack expansion (Studios pill, FAB shift) for IME, viewport compression, AND tall nav bars.
                          * The floating stack (Studios pill, FAB) shifts UP when:
                          * 1. IME opens (keyboard taller than nav bar) - existing behavior
-                         * 2. Viewport is compressed so inflowClearance < baseClearance - NEW behavior
-                         *    This prevents Studios pill/FAB from overlapping in-flow content when the
-                         *    viewport is too short to accommodate both the floating stack base position
-                         *    and the minimum content area.
+                         * 2. Viewport is compressed so inflowClearance < baseClearance - existing behavior
+                         * 3. Real nav bar extends beyond native padding (tall nav bar or Xiaomi floor with tall real nav bar) - NEW behavior
+                         *    This prevents Studios pill/FAB from rendering inside the physical nav bar area
+                         *    when the native parent padding is capped (max 300dp) but the real nav bar is taller.
                          * Viewport compression is handled by reducing capsuleHeight in applyCSSVariables.
                          * Shifting the floating stack UP during viewport compression is geometrically
                          * CORRECT: it moves Studios pill bottom toward the content end (inflowClearance),
                          * eliminating the overlap zone where Studios pill extends into content area.
+                         * For tall nav bars, the shift aligns the floating stack with the real nav bar top.
                          * @param {number} inflowClearance The computed in-flow clearance (capped, may be < baseClearance)
                          * @param {number} baseClearance The base clearance without IME (capsuleHeight + 142 = FAB top + 12px gap)
                          * @param {number} nativePaddingBottom CAPPED native parent padding-bottom in dp (max 300dp) — matches FrameLayout padding.
                          * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
                          * @param {number} actualViewportHeight Current WebView layout viewport height in dp
                          * @param {number} capsuleHeight Current capsule height in dp (may be reduced for viewport)
-                         * @returns {number} Expansion in px (positive = up for IME or viewport compression, 0 otherwise)
+                         * @returns {number} Expansion in px (positive = up for IME, viewport compression, or tall nav bar, 0 otherwise)
                          */
                         _computeFloatingStackExpansion: function (inflowClearance, baseClearance, nativePaddingBottom, actualNavBottom, actualViewportHeight, capsuleHeight) {
                           // Case 1: IME open — keyboard taller than nav bar, not tall nav bar or Xiaomi floor.
@@ -319,7 +320,25 @@
                             return baseClearance - inflowClearance;
                           }
 
-                          // No IME, no viewport compression: floating stack stays at base position.
+                          // Case 3: Tall nav bar extending beyond native padding.
+                          // When actualNavBottom > nativePaddingBottom, the physical nav bar is taller
+                          // than the native parent padding (capped at 300dp). The WebView viewport
+                          // extends under the real nav bar by (actualNavBottom - nativePaddingBottom).
+                          // The floating stack at base position (measured from WebView viewport bottom)
+                          // would render inside the physical nav bar. Shift it up by the excess.
+                          // This applies to both genuinely tall nav bars (actualNavBottom > 350) AND
+                          // Xiaomi floor cases where the real nav bar may exceed the floor.
+                          // For Xiaomi floors, actualNavBottom may be 0 (total) or small (partial),
+                          // but we know nativePaddingBottom >= 200 (the floor). If the real nav bar
+                          // exceeds the floor, we can't detect it from reported insets. However,
+                          // the calibrator receives nativePaddingBottom (the floor) and can assume
+                          // the real nav bar is AT LEAST nativePaddingBottom. The extra shift is
+                          // only needed when actualNavBottom > nativePaddingBottom (detected tall bar).
+                          if (actualNavBottom > nativePaddingBottom) {
+                            return actualNavBottom - nativePaddingBottom;
+                          }
+
+                          // No IME, no viewport compression, no tall nav bar excess: floating stack stays at base position.
                           return 0;
                         },
 
@@ -439,7 +458,7 @@
               var totalFloatingStackShift = floatingStackExpansion;
 
               // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
-              // shifts up when IME opens OR when viewport compression requires it.
+              // shifts up when IME opens OR when viewport compression requires it OR tall nav bar excess.
               var studiosPillBottom = capsuleHeight + 20 + totalFloatingStackShift;
               // Hard cap: the floating stack must never leave the (already native-padded)
               // viewport or float over the topmost card on short/landscape/split-screen
@@ -452,6 +471,12 @@
               // the floating stack shifts UP and the content cap would incorrectly push it down;
               // in that case the viewport cap and base position are the only limits.
               // ALSO cap by viewport: actualViewportHeight - 122 (existing guard).
+              // CRITICAL FIX FOR TALL NAV BARS: When the real nav bar (actualNavBottom) extends
+              // beyond the native parent padding (nativePaddingBottom), the WebView viewport
+              // extends under the physical nav bar by (actualNavBottom - nativePaddingBottom).
+              // The Studios pill (measured from WebView viewport bottom) must stay above the
+              // real nav bar top: studiosPillBottom <= actualNavBottom - nativePaddingBottom - 122.
+              // Combine with existing viewport cap.
               if (actualViewportHeight > 0) {
                 var maxStudiosPillBottomByViewport = Math.max(capsuleHeight + 20, actualViewportHeight - 122);
                 var maxStudiosPillBottom = maxStudiosPillBottomByViewport;
@@ -459,6 +484,15 @@
                 if (inflowClearance >= baseClearance) {
                   var maxStudiosPillBottomByContent = inflowClearance - 122;
                   maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByContent);
+                }
+                // Tall nav bar cap: when actualNavBottom > nativePaddingBottom, the real nav bar
+                // extends beyond native padding. Cap Studios pill to stay above real nav bar top.
+                var navBarExcess = Math.max(0, insets.bottom - nativePaddingBottom);
+                if (navBarExcess > 0) {
+                  var maxStudiosPillBottomByNavBar = insets.bottom - nativePaddingBottom - 122;
+                  // Ensure minimum base position (capsuleHeight + 20) is respected
+                  maxStudiosPillBottomByNavBar = Math.max(maxStudiosPillBottomByNavBar, capsuleHeight + 20);
+                  maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByNavBar);
                 }
                 if (studiosPillBottom > maxStudiosPillBottom) studiosPillBottom = maxStudiosPillBottom;
               }

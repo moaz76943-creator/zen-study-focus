@@ -234,7 +234,14 @@ public class MainActivity extends AppCompatActivity {
             // The calibrator's floor detection logic (total failure: actualNavBottom===0,
             // partial failure: actualNavBottom<200) depends on receiving the unmodified
             // reported value. Native padding uses floored values; calibrator gets raw.
-            int trulyRawNavBottom = rawNavBottom;
+            // CRITICAL FIX: Use effectiveNavBarBottom (union of systemBars + navigationBars)
+            // instead of rawNavBottom (which includes mandatorySystemGestures phantom handle).
+            // On Xiaomi Android 15 with 3-button nav, systemBars/navigationBars may report 0
+            // while mandatorySystemGestures reports a phantom ~32dp handle. Including the
+            // phantom handle in trulyRawNavBottom causes the calibrator to detect a
+            // "partial failure floor" (actualNavBottom=32) instead of "total failure floor"
+            // (actualNavBottom=0), breaking floating stack shift logic for tall nav bars.
+            int trulyRawNavBottom = effectiveNavBarBottom;
             // Track whether a defensive floor was applied so we can send uncapped padding
             // to the calibrator for accurate floor/accessibility detection.
             boolean floorApplied = false;
