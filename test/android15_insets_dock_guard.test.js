@@ -74,11 +74,12 @@ for (const v of ['--df-safe-top', '--df-safe-bottom', '--df-safe-left', '--df-sa
 assert.ok(calibrator.includes("--df-bottom-nav-clearance"),
   'calibrator must publish the bottom-nav clearance reserve');
 // Calibrator must enforce 380px minimum clearance (HTML fallback) and updated Xiaomi floor detection
-assert.ok(calibrator.includes('minSafeClearance = 380') || calibrator.includes('Math.max(floatingLayerClearance, imeClearance, 380)'),
+assert.ok(calibrator.includes('minSafeClearance = 380') || calibrator.includes('Math.max(baseClearance, inflowClearance, 380)'),
   'calibrator must enforce 380px minimum clearance floor');
-// Xiaomi floor detection now covers paddingBottom >= 500dp with no upper bound (covers up to 800dp+ for extreme accessibility)
-assert.ok(calibrator.includes('paddingBottom >= 500 && actualNavBottom <= 200'),
-  'calibrator Xiaomi floor detection must cover paddingBottom >= 500dp with no upper bound');
+// Xiaomi floor detection now uses CAPPED native padding (max 300dp) for positioning;
+// total/partial failure floor detected via actualNavBottom === 0 or < 200 with nativePaddingBottom >= 200
+assert.ok(calibrator.includes('actualNavBottom === 0 && nativePaddingBottom >= 200') && calibrator.includes('actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 200'),
+  'calibrator Xiaomi floor detection must use CAPPED native padding for positioning');
 console.log('✔ Calibrator pins safe-area variables to 0px and publishes the dock clearance reserve.');
 
 // ---- index.html dock formulas ----

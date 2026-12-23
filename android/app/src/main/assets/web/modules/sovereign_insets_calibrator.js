@@ -210,84 +210,70 @@
              },
 
             /** Computes the bottom nav clearance for in-flow content (body padding-bottom).
-                         * Must clear the highest floating layer (FAB top) + content gap(12px).
-                         * Stack from viewport bottom:
-                         *   Capsule: bottom = dockGap(12), height = capsuleHeight, top = 12 + capsuleHeight
-                         *   Studios pill: bottom = capsule top + 8 = capsuleHeight + 20, height = 48, top = capsuleHeight + 68
-                         *   FAB: bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 130
-                         *   Highest floating element top = FAB top = capsuleHeight + 130
-                         *   Base clearance = FAB top + 12 = capsuleHeight + 142.
-                         * When IME opens, clearance expands to keyboard height; floating stack shifts up.
-                         * @param {number} capsuleHeight Computed capsule height
-                         * @param {number} actualNavBottom ACTUAL reported nav bar height (NO defensive floors)
-                         * @param {number} paddingBottom Floored padding bottom (max of floored navBottom and IME) — this IS the native parent padding-bottom in dp.
-                         * @returns {number} Bottom nav clearance in px for in-flow content
-                         */
-                        _computeBottomNavClearance: function (capsuleHeight, actualNavBottom, paddingBottom) {
-                           // Base clearance = capsuleHeight + 142 (covers FAB top + 12px gap).
-                           // The 380px comfort floor is enforced via Math.max below.
-                           var baseClearance = capsuleHeight + 142;
+             * Must clear the highest floating layer (FAB top) + content gap(12px).
+             * Stack from viewport bottom:
+             *   Capsule: bottom = dockGap(12), height = capsuleHeight, top = 12 + capsuleHeight
+             *   Studios pill: bottom = capsule top + 8 = capsuleHeight + 20, height = 48, top = capsuleHeight + 68
+             *   FAB: bottom = Studios pill top + 8 = capsuleHeight + 76, height = 54, top = capsuleHeight + 130
+             *   Highest floating element top = FAB top = capsuleHeight + 130
+             *   Base clearance = FAB top + 12 = capsuleHeight + 142.
+             * When IME opens, clearance expands to keyboard height; floating stack shifts up.
+             * @param {number} capsuleHeight Computed capsule height
+             * @param {number} actualNavBottom ACTUAL reported nav bar height (NO defensive floors)
+             * @param {number} nativePaddingBottom CAPPED native parent padding-bottom in dp (max 300dp) — matches FrameLayout padding.
+             * @returns {number} Bottom nav clearance in px for in-flow content
+             */
+            _computeBottomNavClearance: function (capsuleHeight, actualNavBottom, nativePaddingBottom) {
+               // Base clearance = capsuleHeight + 142 (covers FAB top + 12px gap).
+               // The 380px comfort floor is enforced via Math.max below.
+               var baseClearance = capsuleHeight + 142;
 
-                           // Four distinct cases for paddingBottom (native parent padding-bottom in dp):
-                           // 1. IME open: paddingBottom >> actualNavBottom (keyboard taller than nav bar).
-                           //    Typical IME: 200-450dp. Non-Xiaomi floor: 100dp (3-button) or 32dp (gesture).
-                           // 2. Genuinely tall 3-button nav bar (Xiaomi HyperOS large fonts/accessibility):
-                           //    actualNavBottom is large (> 350dp) — the truly raw reported nav bar height.
-                           //    The native parent padding ALREADY constrains the WebView viewport above the nav bar.
-                           //    In-flow clearance only needs to clear the floating stack (baseClearance), floored at 380px.
-                           // 3. Xiaomi HyperOS accessibility floor: paddingBottom >= 500dp BUT actualNavBottom <= 200dp.
-                           //    The native padding over-reports; use 380px minimum clearance to avoid gap.
-                           //    No upper bound on paddingBottom to cover extreme accessibility scaling (up to 800dp+).
-                           // 4. Xiaomi total detection failure floor: actualNavBottom == 0 (system completely misses
-                           //    the 3-button nav bar) AND paddingBottom >= 200dp (MainActivity's 200dp absolute floor).
-                           //    This is NOT IME — it's a defensive floor for missing nav bar detection. Treat like
-                           //    tall nav bar: native padding already constrains viewport, use baseClearance.
-                           // 5. Xiaomi partial detection failure floor: actualNavBottom > 0 but implausibly small
-                           //    (< 200dp for 3-button nav) while paddingBottom >= 200dp (MainActivity's floor for
-                           //    implausibly small reported values). Treat same as total failure floor.
-                           // 6. Xiaomi OVER-REPORTING (capped): actualNavBottom capped at ~200dp by MainActivity
-                           //    BUT paddingBottom also capped at ~200dp (MainActivity caps both for calibrator).
-                           //    This case now falls through to normal logic since both are capped together.
-                           // 7. NORMAL CASE: Gesture nav or standard 3-button nav with accurate reporting.
-                           //    Use actual nav height (capped at 100dp) + small gap, floored at 380px.
-                           // FIX: Use actualNavBottom (truly raw) for tall nav bar detection, not paddingBottom
-                           // (native padding capped at 300dp). This ensures genuinely tall nav bars (>350dp)
-                           // are detected correctly even when native padding is capped.
-                           var isTallNavBar = actualNavBottom > 350;
-                           var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
-                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                           var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && paddingBottom >= 200;
-                           var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+               // Cases for nativePaddingBottom (CAPPED native parent padding-bottom in dp, max 300dp):
+               // 1. IME open: nativePaddingBottom >> actualNavBottom (keyboard taller than nav bar).
+               //    Typical IME: 200-450dp. Native padding = max(cappedNavBottom, IME).
+               // 2. Genuinely tall 3-button nav bar (Xiaomi HyperOS large fonts/accessibility):
+               //    actualNavBottom > 350dp (truly raw). Native padding capped at 300dp.
+               //    Viewport extends under nav bar by (actualNavBottom - nativePaddingBottom).
+               //    Add this difference to inflow clearance so content clears the real nav bar.
+               // 3. Xiaomi total detection failure floor: actualNavBottom == 0 AND nativePaddingBottom >= 200dp
+               //    (MainActivity's 200dp absolute floor). Native padding constrains viewport.
+               // 4. Xiaomi partial detection failure floor: actualNavBottom > 0 but < 200dp (implausibly small)
+               //    while nativePaddingBottom >= 200dp (MainActivity's floor). Treat same as total failure.
+               // 5. NORMAL CASE: Gesture nav or standard 3-button nav with accurate reporting.
+               //    Use actual nav height (capped at 100dp) + small gap, floored at 380px.
+               // FIX: Use actualNavBottom (truly raw) for tall nav bar detection. Native padding is capped at 300dp.
+               var isTallNavBar = actualNavBottom > 350;
+               var isXiaomiTotalFailureFloor = actualNavBottom === 0 && nativePaddingBottom >= 200;
+               var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 200;
+               // IME open: nativePaddingBottom exceeds actualNavBottom by > 100dp (keyboard taller than nav bar).
+               // Exclude tall nav bar and Xiaomi floor cases where nativePaddingBottom is capped/floored.
+               var isImeOpen = !isTallNavBar && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && nativePaddingBottom > actualNavBottom + 100;
 
-                           var inflowClearance;
-                           if (isImeOpen) {
-                             // Keyboard open: clearance expands to keyboard height (capped at 450dp).
-                             inflowClearance = Math.min(paddingBottom, 450);
-                           } else if (isTallNavBar || isXiaomiTotalFailureFloor || isXiaomiPartialFailureFloor) {
-                             // Genuinely tall nav bar OR total/partial detection failure floor:
-                             // native parent padding already shrinks WebView viewport.
-                             // In-flow clearance only needs to clear floating stack (baseClearance), floored at 380px.
-                             // BUT if physical nav bar (actualNavBottom) is taller than native padding (paddingBottom),
-                             // the viewport extends under the nav bar. Add the difference to push content up.
-                             var extraClearance = 0;
-                             if (actualNavBottom > paddingBottom) {
-                                 extraClearance = actualNavBottom - paddingBottom;
-                             }
-                             inflowClearance = baseClearance + extraClearance;
-                           } else if (isXiaomiHyperOsFloor) {
-                             // Xiaomi HyperOS accessibility floor: paddingBottom is huge but actual nav bar is normal.
-                             // Use comfort floor (380px) to avoid excessive gap, but don't exceed paddingBottom.
-                             inflowClearance = Math.min(Math.max(baseClearance, 380), paddingBottom);
-                           } else {
-                             // Normal case (gesture nav or standard 3-button): use actual nav height (capped at 100dp) + small gap.
-                             inflowClearance = Math.min(actualNavBottom, 100) + 12;
-                           }
+               var inflowClearance;
+               if (isImeOpen) {
+                 // Keyboard open: clearance expands to keyboard height (capped at 450dp).
+                 inflowClearance = Math.min(nativePaddingBottom, 450);
+               } else if (isTallNavBar || isXiaomiTotalFailureFloor || isXiaomiPartialFailureFloor) {
+                 // Genuinely tall nav bar OR total/partial detection failure floor:
+                 // native parent padding already shrinks WebView viewport.
+                 // In-flow clearance only needs to clear floating stack (baseClearance), floored at 380px.
+                 // BUT if physical nav bar (actualNavBottom) is taller than native padding (nativePaddingBottom),
+                 // the viewport extends under the nav bar. Add the difference to push content up.
+                 var extraClearance = 0;
+                 if (actualNavBottom > nativePaddingBottom) {
+                     extraClearance = actualNavBottom - nativePaddingBottom;
+                 }
+                 inflowClearance = baseClearance + extraClearance;
+               } else {
+                 // Normal case (gesture nav or standard 3-button): use actual nav height (capped at 100dp) + small gap.
+                 inflowClearance = Math.min(actualNavBottom, 100) + 12;
+               }
 
-                           // Minimum clearance: HTML fallback for --df-inflow-bottom is 380px; enforce as absolute floor.
-                           // This is the IDEAL clearance for comfortable content spacing. Viewport protection in
-                           // applyCSSVariables will cap it if the viewport is compressed (e.g. by large native padding).
-                           return Math.max(baseClearance, inflowClearance, 380);
-                         },
+               // Minimum clearance: HTML fallback for --df-inflow-bottom is 380px; enforce as absolute floor.
+               // This is the IDEAL clearance for comfortable content spacing. Viewport protection in
+               // applyCSSVariables will cap it if the viewport is compressed (e.g. by large native padding).
+               return Math.max(baseClearance, inflowClearance, 380);
+             },
 
                         /** Computes the floating stack expansion (Studios pill, FAB shift) for IME AND viewport compression.
                          * The floating stack (Studios pill, FAB) shifts UP when:
@@ -302,25 +288,18 @@
                          * eliminating the overlap zone where Studios pill extends into content area.
                          * @param {number} inflowClearance The computed in-flow clearance (capped, may be < baseClearance)
                          * @param {number} baseClearance The base clearance without IME (capsuleHeight + 142 = FAB top + 12px gap)
-                         * @param {number} paddingBottom Native parent padding-bottom in dp (floored, includes IME)
+                         * @param {number} nativePaddingBottom CAPPED native parent padding-bottom in dp (max 300dp) — matches FrameLayout padding.
                          * @param {number} actualNavBottom Actual reported nav bar height in dp (NO floors)
                          * @param {number} actualViewportHeight Current WebView layout viewport height in dp
                          * @param {number} capsuleHeight Current capsule height in dp (may be reduced for viewport)
                          * @returns {number} Expansion in px (positive = up for IME or viewport compression, 0 otherwise)
                          */
-                        _computeFloatingStackExpansion: function (inflowClearance, baseClearance, paddingBottom, actualNavBottom, actualViewportHeight, capsuleHeight) {
-                          // Case 1: IME open — keyboard taller than nav bar, not Xiaomi floor/tall nav bar.
-                          // Case 6: Xiaomi OVER-REPORTING (capped) — both actualNavBottom and paddingBottom
-                          // capped at ~200dp by MainActivity, so paddingBottom !> actualNavBottom + 100.
-                          // Falls through to normal logic (no expansion).
-                          // FIX: Use actualNavBottom (truly raw) for tall nav bar detection, not paddingBottom
-                          // (native padding capped at 300dp). Matches _computeBottomNavClearance.
+                        _computeFloatingStackExpansion: function (inflowClearance, baseClearance, nativePaddingBottom, actualNavBottom, actualViewportHeight, capsuleHeight) {
+                          // Case 1: IME open — keyboard taller than nav bar, not tall nav bar or Xiaomi floor.
                           var isTallNavBar = actualNavBottom > 350;
-                          var isXiaomiHyperOsFloor = paddingBottom >= 500 && actualNavBottom <= 200;
-                          var isXiaomiTotalFailureFloor = actualNavBottom === 0 && paddingBottom >= 200;
-                          // Match _computeBottomNavClearance: partial failure floor threshold is 200dp
-                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && paddingBottom >= 200;
-                          var isImeOpen = !isXiaomiHyperOsFloor && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && !isTallNavBar && paddingBottom > actualNavBottom + 100;
+                          var isXiaomiTotalFailureFloor = actualNavBottom === 0 && nativePaddingBottom >= 200;
+                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 200;
+                          var isImeOpen = !isTallNavBar && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && nativePaddingBottom > actualNavBottom + 100;
 
                           if (isImeOpen) {
                             // Keyboard open: floating stack shifts up by the clearance expansion amount.
@@ -385,17 +364,14 @@
 
               // Bottom nav clearance for in-flow content: must clear the highest floating layer
               // (FAB top) + gap(12).
-              // Also handle IME: insets.paddingBottom = max(flooredNavBottom, IME height).
-              // When keyboard opens, content must clear the keyboard.
-              // Xiaomi 3-button nav floor is 200dp; typical IME is 200-500dp.
-              // If paddingBottom > 500dp, treat as nav bar floor (not IME) and use fixed minimum.
+              // Also handle IME: insets.paddingBottom = CAPPED native padding bottom (max 300dp) — matches FrameLayout padding.
+              // When keyboard opens, native padding = max(cappedNavBottom, IME height), so insets.paddingBottom > actualNavBottom + 100.
               // The clearance is additional body padding INSIDE the WebView viewport (which is
               // already reduced by native parent padding). It must always be at least
               // baseClearance to clear the FAB.
-              // Pass actual nav height (insets.bottom, NO floors) for non-IME clearance to avoid
-              // double-counting the Xiaomi 3-button floor already applied in native parent padding.
-              var paddingBottom = insets.paddingBottom || insets.bottom || 120;
-              var inflowClearance = this._computeBottomNavClearance(capsuleHeight, insets.bottom, paddingBottom);
+              // Pass actual nav height (insets.bottom, NO floors) and CAPPED native padding for positioning.
+              var nativePaddingBottom = insets.paddingBottom || insets.bottom || 120;
+              var inflowClearance = this._computeBottomNavClearance(capsuleHeight, insets.bottom, nativePaddingBottom);
 
               // VIEWPORT PROTECTION: Ensure inflow clearance fits within the layout viewport.
               // The WebView layout viewport height = document.documentElement.clientHeight (after native
@@ -459,7 +435,7 @@
               // Floating stack expansion: for IME (keyboard) AND viewport compression.
               // The floating stack (Studios pill, FAB) shifts up when IME opens OR when the
               // viewport is so compressed that inflowClearance must drop below baseClearance.
-              var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, paddingBottom, insets.bottom, actualViewportHeight, capsuleHeight);
+              var floatingStackExpansion = this._computeFloatingStackExpansion(inflowClearance, baseClearance, nativePaddingBottom, insets.bottom, actualViewportHeight, capsuleHeight);
               var totalFloatingStackShift = floatingStackExpansion;
 
               // Studios pill position: docked above capsule at base position (capsuleHeight + 20),
