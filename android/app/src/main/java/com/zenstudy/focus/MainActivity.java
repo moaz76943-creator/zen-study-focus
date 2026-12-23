@@ -158,9 +158,13 @@ public class MainActivity extends AppCompatActivity {
             // Bottom: 3-button nav bar (systemBars.bottom), unioned with
             // navigationBars.bottom and the bottom cutout for Xiaomi HyperOS builds
             // where the nav bar reports through only one of the two types.
+            // CRITICAL FIX: Exclude mandatorySystemGestures.bottom (gesture handle, NOT nav bar)
+            // from rawNavBottom. Including the phantom ~32dp handle on Xiaomi 3-button nav
+            // would inflate native padding and cause calibrator/geometry mismatch:
+            // floating pill overlap ('Studios (10)') and clipped bottom cards.
             int rawNavBottom = Math.max(0,
                     Math.max(Math.max(systemBars.bottom, navigationBars.bottom),
-                            Math.max(mandatorySystemGestures.bottom, displayCutout.bottom)));
+                            displayCutout.bottom));
             // Sides: landscape 3-button nav bar and side cutouts. Union both systemBars
             // and navigationBars so HyperOS side-edge reports are covered.
             int paddingLeft = Math.max(0, Math.max(systemBars.left, displayCutout.left));
@@ -234,13 +238,9 @@ public class MainActivity extends AppCompatActivity {
             // The calibrator's floor detection logic (total failure: actualNavBottom===0,
             // partial failure: actualNavBottom<200) depends on receiving the unmodified
             // reported value. Native padding uses floored values; calibrator gets raw.
-            // CRITICAL FIX: Use effectiveNavBarBottom (union of systemBars + navigationBars)
-            // instead of rawNavBottom (which includes mandatorySystemGestures phantom handle).
-            // On Xiaomi Android 15 with 3-button nav, systemBars/navigationBars may report 0
-            // while mandatorySystemGestures reports a phantom ~32dp handle. Including the
-            // phantom handle in trulyRawNavBottom causes the calibrator to detect a
-            // "partial failure floor" (actualNavBottom=32) instead of "total failure floor"
-            // (actualNavBottom=0), breaking floating stack shift logic for tall nav bars.
+            // FIXED: rawNavBottom now excludes mandatorySystemGestures.bottom at the source
+            // (see rawNavBottom calculation above), so effectiveNavBarBottom == rawNavBottom
+            // for the nav bar. trulyRawNavBottom uses effectiveNavBarBottom for calibrator.
             int trulyRawNavBottom = effectiveNavBarBottom;
             // Track whether a defensive floor was applied so we can send uncapped padding
             // to the calibrator for accurate floor/accessibility detection.
