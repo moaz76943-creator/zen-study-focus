@@ -72,6 +72,9 @@ public class MainActivity extends AppCompatActivity {
     private static final long LAYOUT_CONVERGENCE_DELAY_MS = 50;
     // Track whether JS-based viewport convergence check is pending
     private boolean jsConvergenceCheckPending = false;
+    // Single global layout listener for convergence checking (prevents duplicate listeners
+    // from multiple insets dispatches and onPageFinished calls).
+    private ViewTreeObserver.OnGlobalLayoutListener layoutConvergenceListener = null;
     // Native text-to-speech for Flashcards (created lazily on the first ttsInit call).
     private NativeTts nativeTts = null;
 
@@ -721,19 +724,28 @@ public class MainActivity extends AppCompatActivity {
             final int paddingRightDp, final int paddingBottomDp) {
         if (webView == null || isDestroyed()) return;
 
-        // Use ViewTreeObserver to wait for layout pass completion
-        ViewTreeObserver observer = webView.getViewTreeObserver();
-        if (observer.isAlive()) {
-            observer.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+        // Install a single persistent global layout listener if not already installed.
+        // This prevents duplicate listeners from multiple insets dispatches and
+        // onPageFinished calls, which would cause conflicting calibrator updates.
+        if (layoutConvergenceListener == null) {
+            layoutConvergenceListener = new ViewTreeObserver.OnGlobalLayoutListener() {
                 @Override
                 public void onGlobalLayout() {
                     if (webView == null || isDestroyed()) return;
                     checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
                             paddingLeftDp, paddingRightDp, paddingBottomDp);
                 }
-            });
+            };
+            ViewTreeObserver observer = webView.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.addOnGlobalLayoutListener(layoutConvergenceListener);
+            } else {
+                // Observer not alive yet, fall back to immediate check
+                checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
+                        paddingLeftDp, paddingRightDp, paddingBottomDp);
+            }
         } else {
-            // Fallback: start polling immediately
+            // Listener already installed; trigger an immediate check with current values.
             checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
                     paddingLeftDp, paddingRightDp, paddingBottomDp);
         }
@@ -1380,6 +1392,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         if (nativeTts != null) { nativeTts.shutdown(); nativeTts = null; }
         if (appDialogs != null) appDialogs.cancelPending();
+        // Remove the global layout listener to prevent leaks.
+        if (layoutConvergenceListener != null && webView != null) {
+            ViewTreeObserver observer = webView.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnGlobalLayoutListener(layoutConvergenceListener);
+            }
+            layoutConvergenceListener = null;
+        }
         WebView old = webView;
         webView = null;
         if (old != null) {
