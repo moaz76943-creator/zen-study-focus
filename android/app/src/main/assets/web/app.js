@@ -4355,7 +4355,7 @@ const TAB_GRADS = {
 
 document.addEventListener('click', function (e) {
   const t = e.target && e.target.closest ? e.target.closest('[data-fc-open]') : null;
-  if (t && t.id !== 'flashcardsEntry') switchTab('sec-flashcards', document.getElementById('navNotes'));
+  if (t) switchTab('sec-flashcards', t);
 });
 
 function openQuickTrainingFromNav(btn) {
@@ -4384,7 +4384,7 @@ function switchTab(secId, btn) {
   document.body.classList.toggle('timer-home', secId === 'sec-timer');
   document.querySelectorAll('.screen-section').forEach(s => s.classList.remove('active'));
   targetSection.classList.add('active');
-  const navBySection = { 'sec-timer': 'navTimer', 'sec-tasks': 'navTasks', 'sec-calendar': 'navCalendar', 'sec-notes': 'navNotes', 'sec-sounds': 'navSounds', 'sec-analytics': 'navAnalytics', 'sec-flashcards': 'navNotes' };
+  const navBySection = { 'sec-timer': 'navTimer', 'sec-tasks': 'navTasks', 'sec-calendar': 'navCalendar', 'sec-notes': 'navNotes', 'sec-sounds': 'navSounds', 'sec-analytics': 'navAnalytics', 'sec-flashcards': 'flashcardsEntry' };
   const activeBtn = btn || document.getElementById(navBySection[secId] || '');
   document.querySelectorAll('.bnav-btn').forEach(b => {
     const isActive = b === activeBtn;
@@ -4395,6 +4395,14 @@ function switchTab(secId, btn) {
     b.style.background = ''; b.style.color = ''; b.style.outline = '';
     if (isActive) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  // Flashcards entry button (id=flashcardsEntry) is the entry point for the
+  // sec-flashcards section; mark it active exactly like the bnav-btn set.
+  const fcEntry = document.getElementById('flashcardsEntry');
+  if (fcEntry) {
+    const fcIsActive = secId === 'sec-flashcards';
+    fcEntry.classList.toggle('active', fcIsActive);
+    if (fcIsActive) fcEntry.setAttribute('aria-current', 'page'); else fcEntry.removeAttribute('aria-current');
+  }
   if (TAB_GRADS[secId] && document.getElementById('heroHeader')) document.getElementById('heroHeader').style.setProperty('--page-ambient', TAB_GRADS[secId]);
   const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
