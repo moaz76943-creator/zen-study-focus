@@ -367,7 +367,11 @@ input[type="number"], input[type="search"], select, textarea {
 [dir="rtl"] .ns-header-badge { margin-inline-start: 0; margin-inline-end: 4px; }
 [dir="rtl"] #dfPillar5SpatialMount [role="tablist"] { direction: rtl; }
 
-/* ---------- 8. Per-tab polish (7 tabs) ---------- */
+/* ---------- Fix: white_2100.css collapsed mixer-status-bar in Sounds tab,
+     killing the 3D Spatial launcher button. Ensure the bar has auto width
+     so all buttons are accessible and the collapse/expand toggle works via UI. ---------- */
+body:not(.deep-lockdown) #sec-sounds .mixer-status-bar { max-inline-size: auto !important; }
+
 /* Timer */
 #sec-timer .focus-hero-card {
   padding: var(--df22-space-4) var(--df22-space-4) var(--df22-space-5);
