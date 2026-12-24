@@ -75,6 +75,9 @@ public class MainActivity extends AppCompatActivity {
     // Single global layout listener for convergence checking (prevents duplicate listeners
     // from multiple insets dispatches and onPageFinished calls).
     private ViewTreeObserver.OnGlobalLayoutListener layoutConvergenceListener = null;
+    // Observer the convergence listener was registered on. Removed after a successful
+    // send (the next insets dispatch re-installs it) and in onDestroy.
+    private ViewTreeObserver layoutConvergenceObserver = null;
     // Native text-to-speech for Flashcards (created lazily on the first ttsInit call).
     private NativeTts nativeTts = null;
 
@@ -431,6 +434,7 @@ public class MainActivity extends AppCompatActivity {
             }
             expectedWebViewHeightPx = windowHeightPx - paddingTop - paddingBottom;
             layoutConvergenceAttempts = 0;
+            jsConvergenceCheckPending = false;
 
             // Verify layout convergence before sending insets to calibrator.
             // On Xiaomi HyperOS, FrameLayout padding changes may not immediately
@@ -739,20 +743,27 @@ public class MainActivity extends AppCompatActivity {
             final int paddingRightDp, final int paddingBottomDp) {
         if (webView == null || isDestroyed()) return;
 
-        // Install a single persistent global layout listener if not already installed.
-        // This prevents duplicate listeners from multiple insets dispatches and
-        // onPageFinished calls, which would cause conflicting calibrator updates.
+        // Install a single global layout listener if not already installed. Once
+        // installed it stays until a successful send removes it (the next insets
+        // dispatch re-installs it), so there are never duplicate listeners
+        // issuing conflicting calibrator updates. CRITICAL XIAOMI FIX: the listener
+        // must read the CURRENT cached insets (updated on every insets dispatch),
+        // never the closure-captured parameters. A closure capturing the first
+        // dispatch's values re-sent STALE geometry on every later layout pass,
+        // reproducing the floating Studios-pill overlap and clipped bottom cards
+        // on Xiaomi Android 15.
         if (layoutConvergenceListener == null) {
             layoutConvergenceListener = new ViewTreeObserver.OnGlobalLayoutListener() {
                 @Override
                 public void onGlobalLayout() {
                     if (webView == null || isDestroyed()) return;
-                    checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
-                            paddingLeftDp, paddingRightDp, paddingBottomDp);
+                    checkLayoutConvergenceAndSend(cachedPaddingTopDp, cachedRawNavBottomDp,
+                            cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                 }
             };
             ViewTreeObserver observer = webView.getViewTreeObserver();
             if (observer.isAlive()) {
+                layoutConvergenceObserver = observer;
                 observer.addOnGlobalLayoutListener(layoutConvergenceListener);
             } else {
                 // Observer not alive yet, fall back to immediate check
@@ -763,6 +774,23 @@ public class MainActivity extends AppCompatActivity {
             // Listener already installed; trigger an immediate check with current values.
             checkLayoutConvergenceAndSend(paddingTopDp, trulyRawNavBottomDp,
                     paddingLeftDp, paddingRightDp, paddingBottomDp);
+        }
+    }
+
+    /** Removes the global layout convergence listener. Called after the calibrator
+     * has received the insets (converged or max attempts), so the listener cannot
+     * re-send geometry on every subsequent layout pass for the app's lifetime.
+     * The next insets dispatch re-installs it. */
+    private void removeLayoutConvergenceListener() {
+        if (layoutConvergenceListener != null) {
+            ViewTreeObserver observer = layoutConvergenceObserver != null
+                    ? layoutConvergenceObserver
+                    : (webView != null ? webView.getViewTreeObserver() : null);
+            if (observer != null && observer.isAlive()) {
+                observer.removeOnGlobalLayoutListener(layoutConvergenceListener);
+            }
+            layoutConvergenceListener = null;
+            layoutConvergenceObserver = null;
         }
     }
 
@@ -799,12 +827,12 @@ public class MainActivity extends AppCompatActivity {
                 }
             }, LAYOUT_CONVERGENCE_DELAY_MS);
         } else {
-            // Max attempts reached, send insets anyway with current values
-            // (better than never sending)
-            jsConvergenceCheckPending = false;
-            sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
-                    paddingLeftDp, paddingRightDp, paddingBottomDp);
+            // Send insets to calibrator using cached values (prevents stale callback issues)
+            sendInsetsToCalibrator(cachedPaddingTopDp, cachedRawNavBottomDp,
+                    cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
             layoutConvergenceAttempts = 0;
+            jsConvergenceCheckPending = false;
+            removeLayoutConvergenceListener();
         }
     }
 
@@ -842,10 +870,11 @@ public class MainActivity extends AppCompatActivity {
                 if (clientHeightDp > 0 &&
                         Math.abs(clientHeightDp - expectedViewportHeightDp) <= jsToleranceDp) {
                     // Web content layout viewport converged! Send insets to calibrator.
-                    sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
-                            paddingLeftDp, paddingRightDp, paddingBottomDp);
+                    sendInsetsToCalibrator(cachedPaddingTopDp, cachedRawNavBottomDp,
+                            cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                     layoutConvergenceAttempts = 0;
                     jsConvergenceCheckPending = false;
+                    removeLayoutConvergenceListener();
                 } else {
                     // Not converged yet, schedule another JS check
                     jsConvergenceCheckPending = false;
@@ -862,9 +891,10 @@ public class MainActivity extends AppCompatActivity {
                         }, LAYOUT_CONVERGENCE_DELAY_MS);
                     } else {
                         // Max attempts reached, send anyway
-                        sendInsetsToCalibrator(paddingTopDp, trulyRawNavBottomDp,
-                                paddingLeftDp, paddingRightDp, paddingBottomDp);
+                        sendInsetsToCalibrator(cachedPaddingTopDp, cachedRawNavBottomDp,
+                                cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                         layoutConvergenceAttempts = 0;
+                        removeLayoutConvergenceListener();
                     }
                 }
             });
@@ -1408,13 +1438,7 @@ public class MainActivity extends AppCompatActivity {
         if (nativeTts != null) { nativeTts.shutdown(); nativeTts = null; }
         if (appDialogs != null) appDialogs.cancelPending();
         // Remove the global layout listener to prevent leaks.
-        if (layoutConvergenceListener != null && webView != null) {
-            ViewTreeObserver observer = webView.getViewTreeObserver();
-            if (observer.isAlive()) {
-                observer.removeOnGlobalLayoutListener(layoutConvergenceListener);
-            }
-            layoutConvergenceListener = null;
-        }
+        removeLayoutConvergenceListener();
         WebView old = webView;
         webView = null;
         if (old != null) {
