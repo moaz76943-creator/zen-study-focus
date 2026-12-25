@@ -1948,9 +1948,10 @@ header, .app-header, .top-bar, .dynamic-hero-header {
   }
   #htmlRoot .floating-plus-fab {
     bottom: var(--df-fab-bottom, 132px) !important;
-    /* Horizontal lock: anchor to left edge via calibrator variable (24px default).
-       This prevents the FAB from drifting right into the Studios pill/scratchpad zones. */
-    left: var(--df-scratchpad-left-dock, 24px) !important;
+    /* Horizontal lock: anchor to left edge at 24px (FAB's natural position),
+       NOT the scratchpad trigger's 90px dock offset. Prevents FAB drifting
+       into the Studios pill/scratchpad zones on Xiaomi Android 15. */
+    left: 24px !important;
     right: auto !important;
   }
   /* Scratchpad trigger: created dynamically in app.js. Ensure it docks via calibrator
