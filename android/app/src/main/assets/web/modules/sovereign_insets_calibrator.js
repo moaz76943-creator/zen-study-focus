@@ -486,20 +486,36 @@
                 var maxStudiosPillBottom = maxStudiosPillBottomByViewport;
                 // Content-based cap: Studios pill must leave room for FAB (56px) + FAB height (54px) + 12px gap
                 // = 122px above content end. Content end = inflowClearance from viewport bottom.
-                // So max Studios pill bottom = inflowClearance - 122.
-                var maxStudiosPillBottomByContent = inflowClearance - 122;
-                // Ensure cap is at least base position (capsuleHeight + 20) to avoid capsule overlap
-                maxStudiosPillBottomByContent = Math.max(maxStudiosPillBottomByContent, capsuleHeight + 20);
-                maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByContent);
-                // Tall nav bar cap: when actualNavBottom > nativePaddingBottom, the real nav bar
-                // extends beyond native padding. Cap Studios pill to stay above real nav bar top.
-                var navBarExcess = Math.max(0, insets.bottom - nativePaddingBottom);
-                if (navBarExcess > 0) {
-                  var maxStudiosPillBottomByNavBar = insets.bottom - nativePaddingBottom - 122;
-                  maxStudiosPillBottomByNavBar = Math.max(maxStudiosPillBottomByNavBar, capsuleHeight + 20);
-                  maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByNavBar);
+                // So max Studios pill bottom = inflowClearance - 122. When the cap binds below the base,
+                // the FAB may render over in-flow content. Prioritize content visibility:
+                // if even the minimum pill position (capsuleHeight + 20) can't satisfy both capsule
+                // clearance AND FAB clearance simultaneously (inflowClearance < capsuleHeight + 130),
+                // allow the pill to touch the capsule bottom rather than covering cards.
+                var infeasible = inflowClearance < capsuleHeight + 130;
+                var maxStudiosPillBottomByContent;
+                if (infeasible) {
+                  // Infeasible region: prioritize keeping content visible by allowing pill to touch
+                  // capsule rather than extending FAB over in-flow content.
+                  maxStudiosPillBottomByContent = inflowClearance - 110;
+                } else {
+                  // Feasible region: cap at inflowClearance - 122 (12px FAB-top gap above content end).
+                  // inflowClearance - 122 >= capsuleHeight + 20 guaranteed when inflowClearance >= baseClearance.
+                  maxStudiosPillBottomByContent = inflowClearance - 122;
+                  maxStudiosPillBottomByContent = Math.max(maxStudiosPillBottomByContent, capsuleHeight + 20);
                 }
+                maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByContent);
                 if (studiosPillBottom > maxStudiosPillBottom) studiosPillBottom = maxStudiosPillBottom;
+              }
+              // Tall nav bar floor: when the real nav bar (insets.bottom) extends beyond the capped
+              // native padding, the WebView viewport extends under the physical nav bar by
+              // (insets.bottom - nativePaddingBottom). The Studios pill bottom (from viewport bottom)
+              // must stay at or above the nav bar top or it renders inside the system nav bar.
+              // The original upper-bound cap (navBarExcess - 122) forced the pill INTO the bar
+              // whenever navBarExcess < 122; swap to a floor that keeps content nav-bar-clear.
+              var navBarExcess = Math.max(0, insets.bottom - nativePaddingBottom);
+              if (navBarExcess > 0) {
+                var navBarFloor = Math.min(navBarExcess, Math.max(capsuleHeight + 20, actualViewportHeight > 0 ? actualViewportHeight - 122 : capsuleHeight + 20));
+                if (studiosPillBottom < navBarFloor) studiosPillBottom = navBarFloor;
               }
               root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
 
@@ -519,7 +535,8 @@
               root.style.setProperty('--df-float-bottom', studiosPillBottom + 'px', 'important');
 
               // Dock bottom gap (capsule dock position from viewport bottom)
-              root.style.setProperty('--df-dock-bottom', '12px', 'important');
+              var navBarExcess = Math.max(0, insets.bottom - nativePaddingBottom);
+              root.style.setProperty('--df-dock-bottom', Math.max(12, navBarExcess) + 'px', 'important');
 
               // Studios pill horizontal dock gap from viewport right edge
               root.style.setProperty('--df-studios-pill-right-dock', '12px', 'important');
