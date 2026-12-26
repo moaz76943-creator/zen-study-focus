@@ -894,6 +894,12 @@ public class MainActivity extends AppCompatActivity {
                         sendInsetsToCalibrator(cachedPaddingTopDp, cachedRawNavBottomDp,
                                 cachedPaddingLeftDp, cachedPaddingRightDp, cachedPaddingBottomDp);
                         layoutConvergenceAttempts = 0;
+                        // CRITICAL: clear the pending flag here too. If it stays true,
+                        // every later converged layout pass skips the JS viewport check
+                        // (guard above) and the calibrator is never refreshed — stale
+                        // dock geometry reproduces the floating Studios-pill overlap
+                        // and clipped bottom cards on Xiaomi Android 15.
+                        jsConvergenceCheckPending = false;
                         removeLayoutConvergenceListener();
                     }
                 }
