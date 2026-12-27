@@ -597,7 +597,10 @@
             // Minimum width ensures the pill is at least large enough for the label
             // on very narrow screens; content will grow up to maxWidth.
             // Reduced from 220px to 140px to prevent forced overlap on narrow screens.
-            pill.style.minWidth = "min(140px, calc(100vw - 102px))";
+            // min-width must never exceed max-width (max-width caps at 50vw - 66px),
+            // so cap min-width by the same formula: prevents pill overflowing into
+            // the FAB / scratchpad zone on narrow screens.
+            pill.style.minWidth = "min(140px, calc(50vw - 66px))";
             pill.style.minHeight = "48px";
             pill.style.maxHeight = "56px";
             pill.style.height = "auto";
