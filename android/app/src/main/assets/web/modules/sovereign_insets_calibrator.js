@@ -70,7 +70,7 @@
                root.style.setProperty('--df-scratchpad-bottom', fallbackScratchpadBottom + 'px', 'important');
                root.style.setProperty('--df-float-bottom', fallbackStudiosPillBottom + 'px', 'important');
                root.style.setProperty('--df-studios-pill-right-dock', '12px', 'important');
-               root.style.setProperty('--df-scratchpad-left-dock', '24px', 'important');
+               root.style.setProperty('--df-scratchpad-left-dock', '90px', 'important');
                }
            }
            if (typeof window !== 'undefined') {

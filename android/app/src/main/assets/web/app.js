@@ -51472,9 +51472,11 @@ window.dfScratchpadModal = {
       // same dock layer (z-index 150).
       // Limit to left half of viewport minus margins to prevent overlap with right-side Studios pill.
       // NEW LOGIC fallback (wide screen, capsule=56): 104px (midpoint of Studios pill 76px and FAB 132px).
-      // Use calibrator variable for horizontal dock position: --df-scratchpad-left-dock (24px default).
+      // Use calibrator variable for horizontal dock position: --df-scratchpad-left-dock
+      // (90px default: FAB at left:24px + width 54px + 12px gap — prevents the
+      // transient pre-insets overlap of trigger and FAB on Xiaomi Android 15).
       btn.style.bottom = "var(--df-scratchpad-bottom, 104px)";
-      btn.style.left = "var(--df-scratchpad-left-dock, 24px)";
+      btn.style.left = "var(--df-scratchpad-left-dock, 90px)";
       btn.style.maxWidth = 'min(320px, calc(50vw - 66px))';
       btn.style.minHeight = '48px';
       btn.style.padding = '0 16px';
