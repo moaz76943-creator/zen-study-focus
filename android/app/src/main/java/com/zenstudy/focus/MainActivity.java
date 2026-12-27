@@ -308,20 +308,6 @@ public class MainActivity extends AppCompatActivity {
                 // nav bar (bottom cards looked clipped) and pushing the Studios pill /
                 // FAB geometry out of sync on compressed viewports. The absolute floor
                 // above exists solely for total detection failure (reported 0dp);
-                // the 300dp HARD CEILING below still guards over-reporting.
-
-                // HARD CEILING FOR NATIVE PADDING (Xiaomi HyperOS Android 15 fix):
-                // If the reported nav bar exceeds a plausible physical maximum (300dp),
-                // cap the native FrameLayout padding to prevent WebView viewport destruction.
-                // The calibrator receives the CAPPED native padding (paddingBottomDp) for POSITIONING
-                // (extraClearance = actualNavBottom - nativePaddingBottom). The truly raw nav bar
-                // height (trulyRawNavBottomDp) is sent separately for tall nav bar detection
-                // (isTallNavBar = actualNavBottom > 350) and Xiaomi floor detection.
-                int maxNativeNavBottomPx = Math.round(300 * density);
-                if (navBottom > maxNativeNavBottomPx) {
-                    navBottom = maxNativeNavBottomPx;
-                }
-                // Recalculate paddingBottom for native padding after navBottom ceiling.
                 paddingBottom = Math.max(navBottom, ime.bottom);
             }
 
