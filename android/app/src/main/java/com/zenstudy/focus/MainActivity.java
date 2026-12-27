@@ -282,14 +282,14 @@ public class MainActivity extends AppCompatActivity {
             int paddingBottom = Math.max(navBottom, ime.bottom);
 
             if (isXiaomi && !isGestureNav) {
-                // Total detection failure: reported 0dp, OR reported value is
-                // implausibly small (< 48dp) on Xiaomi Android 15. Real 3-button
-                // nav bar heights (typically 48-126dp) are honoured as-is; only a
-                // gesture-handle-sized report (< 48dp, e.g. the ~32dp phantom
-                // handle on HyperOS) or a total 0dp report triggers the floor.
-                boolean navBarReportingImplausiblySmall = reportedNavBarDp > 0
-                        && reportedNavBarDp < 48;
-                if (reportedNavBarDp == 0 || navBarReportingImplausiblySmall) {
+                // Total detection failure: reported 0dp ONLY. Any real report
+                // (including 36-47dp 3-button nav bars measured at density >= 3.0
+                // on Xiaomi HyperOS Android 15) is honoured as-is: a phantom
+                // "< 48dp implies broken detection" floor inflated native padding
+                // to 200dp on real devices, crushing the WebView viewport and
+                // producing the black band, clipped bottom cards and drifted
+                // Studios pill/FAB geometry.
+                if (reportedNavBarDp == 0) {
                     int absoluteMinNavDp = 200;
                     if (isXiaomiLargeFont) absoluteMinNavDp = 300;
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
