@@ -39,8 +39,13 @@
   --df22-surface-dark: #0f1e33; /* studio canvas bed */
 }
 
-/* ---------- 1. Nature Sounds lead + clean 3D Spatial collapsible ---------- */
-#sec-sounds .ns-header-card {
+/* ---------- 1. Nature Sounds lead + clean 3D Spatial collapsible ----------
+   white_2100.css loads an equal-but-earlier `body:not(.deep-lockdown) #sec-sounds
+   .ns-header-*` chain (blue surface + white text). Without matching that
+   specificity the light "selected" anchor below never applies and the muted
+   subtitle becomes dark-on-blue (~1.1:1, unreadable). Prefixing with
+   `body:not(.deep-lockdown)` + later load order restores the intended AA card. */
+body:not(.deep-lockdown) #sec-sounds .ns-header-card {
   order: 0;
   background: var(--df22-surface-selected);
   border: 2px solid var(--df22-primary);
@@ -48,6 +53,12 @@
   padding: var(--df22-space-5) var(--df22-space-4);
   box-shadow: var(--df22-shadow-card), 0 0 0 1px rgba(23, 89, 173, 0.10);
   margin-bottom: var(--df22-space-4);
+}
+body:not(.deep-lockdown) #sec-sounds .ns-header-title {
+  color: var(--df22-ink);
+}
+body:not(.deep-lockdown) #sec-sounds .ns-header-subtitle {
+  color: var(--df22-muted) !important;
 }
 
 #dfPillar5SpatialMount {
@@ -368,9 +379,10 @@ input[type="number"], input[type="search"], select, textarea {
 [dir="rtl"] #dfPillar5SpatialMount [role="tablist"] { direction: rtl; }
 
 /* ---------- Fix: white_2100.css collapsed mixer-status-bar in Sounds tab,
-     killing the 3D Spatial launcher button. Ensure the bar has auto width
-     so all buttons are accessible and the collapse/expand toggle works via UI. ---------- */
-body:not(.deep-lockdown) #sec-sounds .mixer-status-bar { max-inline-size: auto !important; }
+     killing the 3D Spatial launcher button. max-inline-size: auto is NOT a
+     valid CSS value (gets dropped) so the 0 from white_2100.css still won;
+     `none` (the max-width initial keyword) restores full width for the bar. ---------- */
+body:not(.deep-lockdown) #sec-sounds .mixer-status-bar { max-inline-size: none !important; }
 
 /* Timer */
 #sec-timer .focus-hero-card {
