@@ -178,6 +178,7 @@ summary:focus-visible, [tabindex]:focus-visible {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  width: 100%;
 }
 #sec-sounds .segmented-pills-bar::-webkit-scrollbar { display: none; }
 #sec-sounds .segmented-pills-bar > * { flex: none; }
@@ -202,7 +203,7 @@ summary:focus-visible, [tabindex]:focus-visible {
    high-contrast subtitle, 44px category pills that scroll (never squeeze). */
 #sec-sounds > #natureSoundsHeader { margin: 0; }
 #sec-sounds .ns-header-subtitle { color: #3f4c63; font-weight: 600; }
-#sec-sounds .segmented-pills-bar > .seg-pill { min-height: 44px; padding-inline: 14px; }
+#sec-sounds .segmented-pills-bar > .seg-pill { min-height: 44px; padding-inline: 12px; }
 #sec-sounds .segmented-pills-bar > .seg-pill.active { box-shadow: 0 2px 10px rgba(37, 99, 235, 0.16); }
 /* Clean collapse: a collapsed 3D Spatial is one slim header row, not a tall
    empty card. The mount carries aria-expanded (single setter in app.js), so
