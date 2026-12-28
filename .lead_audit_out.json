@@ -1,0 +1,230 @@
+{
+  "report": {
+    "sec-timer": {
+      "dims": {
+        "active": "sec-timer",
+        "over": false,
+        "out": [
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "",
+            "l": 396,
+            "r": 527
+          }
+        ],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-tasks": {
+      "dims": {
+        "active": "sec-tasks",
+        "over": false,
+        "out": [
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "df-btn ",
+            "l": 317,
+            "r": 426
+          }
+        ],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-calendar": {
+      "dims": {
+        "active": "sec-calendar",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-notes": {
+      "dims": {
+        "active": "sec-notes",
+        "over": false,
+        "out": [
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 381,
+            "r": 489
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "",
+            "l": 423,
+            "r": 447
+          },
+          {
+            "tag": "STRONG",
+            "id": "",
+            "cls": "",
+            "l": 390,
+            "r": 480
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 498,
+            "r": 606
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "",
+            "l": 540,
+            "r": 564
+          },
+          {
+            "tag": "STRONG",
+            "id": "",
+            "cls": "",
+            "l": 520,
+            "r": 584
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 615,
+            "r": 723
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "",
+            "l": 657,
+            "r": 681
+          },
+          {
+            "tag": "STRONG",
+            "id": "",
+            "cls": "",
+            "l": 636,
+            "r": 702
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 732,
+            "r": 840
+          }
+        ],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-sounds": {
+      "dims": {
+        "active": "sec-sounds",
+        "over": false,
+        "out": [
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "seg-pill",
+            "l": 318,
+            "r": 420
+          }
+        ],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-analytics": {
+      "dims": {
+        "active": "sec-analytics",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-flashcards": {
+      "dims": {
+        "active": "sec-flashcards",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    }
+  },
+  "sounds": {
+    "kids": [
+      {
+        "id": "natureSoundsHeader",
+        "order": "0",
+        "h": 90,
+        "top": 186
+      },
+      {
+        "id": "df-tone-picker-card",
+        "order": "5",
+        "h": 520,
+        "top": 1604
+      },
+      {
+        "id": "segmented-pills-bar",
+        "order": "1",
+        "h": 58,
+        "top": 305
+      },
+      {
+        "id": "soundsGridBox",
+        "order": "2",
+        "h": 949,
+        "top": 391
+      },
+      {
+        "id": "mixer-status-bar",
+        "order": "3",
+        "h": 99,
+        "top": 1354
+      },
+      {
+        "id": "dfPillar5SpatialMount",
+        "order": "4",
+        "h": 98,
+        "top": 1481
+      }
+    ],
+    "mountAria": "false",
+    "mountH": 98,
+    "headerTop": 186,
+    "gridTop": 391,
+    "gridCount": 9,
+    "launcherAria": "false",
+    "hasCollapseBtn": true,
+    "spatialVisibleText": "✦ 360° Acoustic Physics3D Spatial Audio & Bio-Frequency Synthesis▸Expand 3D Spat"
+  },
+  "toggle1": {
+    "before": 98
+  },
+  "toggle2": {
+    "h": 1112,
+    "aria": "true",
+    "launcherAria": "true"
+  },
+  "toggle3": {
+    "h": 98,
+    "aria": "false"
+  },
+  "studio": {
+    "hasPill": true
+  },
+  "drawer": {
+    "hasDrawer": false
+  },
+  "errors": [],
+  "warnCount": 0
+}
