@@ -212,7 +212,7 @@
     .domain-context-bar.visible { display: flex; }
 
     .segmented-pills-bar {
-      display: flex; background: #e2e8f0; padding: 4px; border-radius: var(--radius-pill);
+      display: flex; flex-wrap: wrap; background: #e2e8f0; padding: 4px; border-radius: var(--radius-pill);
       margin-bottom: 14px; gap: 4px; overflow-x: auto; scrollbar-width: none;
     }
     .segmented-pills-bar::-webkit-scrollbar { display: none; }
@@ -679,7 +679,7 @@
     .training-add-row button,.training-progress-actions button {border:0;border-radius:12px;padding:9px 11px;background:#eef5ff;color:#2e62b2;font-size:.7rem;font-weight:700;cursor:pointer;}
     .training-exercises {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
     .training-exercises button {border:1px solid #dce7f9;background:white;color:#54698a;padding:5px 9px;border-radius:30px;font-size:.7rem;}
-    .training-presets {display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:7px 0 13px;}
+    .training-presets {display:flex; flex-wrap:wrap; gap:6px;overflow-x:auto;scrollbar-width:none;padding:7px 0 13px;}
     .training-presets button {flex:0 0 auto;background:#f7f9ff;border:1px solid #e0e8fa;border-radius:10px;padding:8px 9px;color:#52688a;font-size:.68rem;cursor:pointer;}
     .training-progress {margin:3px 0 12px;padding:10px;background:#f4faff;border-radius:14px;color:#2b568d;font-size:.74rem;}
     .training-progress-bar,.today-progress-track {height:6px;border-radius:10px;overflow:hidden;background:#e6ecf8;margin-top:8px;}
