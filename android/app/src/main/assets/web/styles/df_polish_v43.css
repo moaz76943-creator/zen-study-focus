@@ -1,0 +1,85 @@
+/*
+ * Deep Focus v43 / White Premium Design Tokens — QA lead pass (v43)
+ * Fixes from the live audit:
+ *  1. Note editor template chips (ns-tiny-template) were squeezed to 56px and
+ *     wrapped mid-word because a later !important forced white-space:normal.
+ *  2. Horizontal shelves (tasks .df-tabs, notes .ns-templates) had no
+ *     edge-fade affordance (clipped content was indistinguishable from a bug).
+ *  3. Analytics hierarchy: the System Health diagnostics mount now sits
+ *     below the recorded-analytics host.
+ * 100Hz smoothness budget: no blanket will-change; transitions only
+ * transform / opacity / color / box-shadow (compositor-only).
+ */
+/* ---------- 1. Note editor template chips ---------- */
+#nsEditorTemplates {
+  gap: var(--df22-space-2);
+  padding-bottom: var(--df22-space-1);
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+#nsEditorTemplates .ns-tiny-template {
+  flex: 0 0 auto;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+  min-height: 44px !important;
+  padding: var(--df22-space-2) var(--df22-space-3);
+  border-radius: var(--df22-radius-xs);
+  scroll-snap-align: start;
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, color 0.15s ease-out;
+}
+
+#nsEditorTemplates .ns-tiny-template strong {
+  font-size: 0.72rem !important;
+  white-space: nowrap !important;
+}
+
+#nsEditorTemplates .ns-tiny-template:active {
+  transform: scale(0.96);
+}
+
+/* ---------- 2. Edge-fade affordance for horizontal shelves ---------- */
+.df-tabs {
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
+
+[dir="rtl"] .df-tabs {
+  mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
+
+.ns-templates {
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 20px), transparent 100%);
+}
+
+[dir="rtl"] .ns-templates {
+  mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 20px), transparent 100%);
+}
+
+/* Tasks / notes shelf children should never shrink (they scroll, not squash). */
+.df-tabs > *,
+.ns-templates > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+/* ---------- 3. Analytics hierarchy: diagnostics mount below analytics ---------- */
+#sec-analytics #dfSystemHealthMount {
+  margin-top: var(--df22-space-5);
+}
+
+/* ---------- 4. 120Hz smoothness: only compositor-safe transitions ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #nsEditorTemplates .ns-tiny-template,
+  .df-tabs > *,
+  .ns-templates > *,
+  #sec-analytics #dfSystemHealthMount {
+    transition: none;
+  }
+}
+
+/* ============================================================================
+ * End of df_polish_v43
+ * ============================================================================ */
