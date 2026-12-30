@@ -491,17 +491,20 @@
                 // if even the minimum pill position (capsuleHeight + 20) can't satisfy both capsule
                 // clearance AND FAB clearance simultaneously (inflowClearance < capsuleHeight + 130),
                 // allow the pill to touch the capsule bottom rather than covering cards.
+                // CRITICAL FIX: In both feasible and infeasible regions, enforce minimum
+                // studiosPillBottom = capsuleHeight + 20 (base position above capsule).
+                // Without this, the infeasible cap (inflowClearance - 110) can push the pill
+                // BELOW the capsule top, causing overlap with the capsule and content.
                 var infeasible = inflowClearance < capsuleHeight + 130;
                 var maxStudiosPillBottomByContent;
                 if (infeasible) {
                   // Infeasible region: prioritize keeping content visible by allowing pill to touch
-                  // capsule rather than extending FAB over in-flow content.
-                  maxStudiosPillBottomByContent = inflowClearance - 110;
+                  // capsule rather than extending FAB over in-flow content. But NEVER below capsule.
+                  maxStudiosPillBottomByContent = Math.max(inflowClearance - 110, capsuleHeight + 20);
                 } else {
                   // Feasible region: cap at inflowClearance - 122 (12px FAB-top gap above content end).
                   // inflowClearance - 122 >= capsuleHeight + 20 guaranteed when inflowClearance >= baseClearance.
-                  maxStudiosPillBottomByContent = inflowClearance - 122;
-                  maxStudiosPillBottomByContent = Math.max(maxStudiosPillBottomByContent, capsuleHeight + 20);
+                  maxStudiosPillBottomByContent = Math.max(inflowClearance - 122, capsuleHeight + 20);
                 }
                 maxStudiosPillBottom = Math.min(maxStudiosPillBottom, maxStudiosPillBottomByContent);
                 if (studiosPillBottom > maxStudiosPillBottom) studiosPillBottom = maxStudiosPillBottom;
