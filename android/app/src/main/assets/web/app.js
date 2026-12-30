@@ -4638,7 +4638,7 @@ function renderEyeStrainReliefPrompt202020(completedMins = 20) {
 
   const countdownBadge = document.createElement('span');
   countdownBadge.id = 'df-202020-countdown-badge';
-  countdownBadge.style.cssText = 'padding:3px 10px;border-radius:999px;background:#059669;color:#ffffff;font-size:12px;font-weight:700;';
+  countdownBadge.style.cssText = 'padding:3px 10px;border-radius:999px;background:#047857;color:#ffffff;font-size:12px;font-weight:700;';
   countdownBadge.textContent = '20s';
 
   topRow.appendChild(titleEl);
@@ -4656,7 +4656,7 @@ function renderEyeStrainReliefPrompt202020(completedMins = 20) {
   let secRemaining = 20;
   const startEyeRestBtn = document.createElement('button');
   startEyeRestBtn.type = 'button';
-  startEyeRestBtn.style.cssText = 'padding:6px 12px;border-radius:10px;border:none;background:#059669;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;';
+  startEyeRestBtn.style.cssText = 'padding:6px 12px;border-radius:10px;border:none;background:#047857;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;';
   startEyeRestBtn.setAttribute('data-i18n', 'eyeReliefStartBtn');
   startEyeRestBtn.textContent = tr('eyeReliefStartBtn', isAr ? '▶ ابدأ 20 ثانية راحة بصرية' : '▶ Start 20s Eye Rest');
 
@@ -12700,7 +12700,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
 
     if (type === 'success') {
       bg = '#064e3b';
-      border = '#059669';
+      border = '#047857';
       color = '#ecfdf5';
     } else if (type === 'info') {
       bg = '#1e3a8a';
@@ -13469,7 +13469,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     for (var i = 0; i < days.length; i++) {
       var day = days[i];
       var barBg = day.hasStudied ? "#10b981" : "rgba(255,255,255,0.08)";
-      var barBorder = day.hasStudied ? "#059669" : "rgba(255,255,255,0.12)";
+      var barBorder = day.hasStudied ? "#047857" : "rgba(255,255,255,0.12)";
       var textColor = day.isToday ? "#60a5fa" : "#a1a1aa";
       var fontWeight = day.isToday ? "bold" : "normal";
 
@@ -15031,7 +15031,7 @@ window.dfOpenFlashcardQuizModal = FlashQuizEngine.dfOpenFlashcardQuizModal;
     var m = dfGetAcousticZenMilestoneSummary();
     var boxStyle = "background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 12px;text-align:center;flex:1;";
 
-    return "<div class=\"df-zen-milestone-modal\" style=\"direction:inherit;padding:16px;background:#18181b;border:1px solid #059669;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(5,150,105,0.25);\">" +
+    return "<div class=\"df-zen-milestone-modal\" style=\"direction:inherit;padding:16px;background:#18181b;border:1px solid #047857;border-radius:14px;color:#f4f4f5;box-shadow:0 12px 35px rgba(5,150,105,0.25);\">" +
       "<div style=\"text-align:center;margin-bottom:14px;\">" +
         "<span style=\"font-size:32px;display:block;margin-bottom:4px;\">🌿</span>" +
         "<h3 style=\"margin:0 0 4px 0;font-size:18px;color:#34d399;\">" + m.milestoneTitle + " v" + m.version + "</h3>" +
@@ -52877,7 +52877,7 @@ function(tick) {
 };
 window.dfRenderEmeraldZenLeaves =
 function(ctx) {
-  return { pal: ['#10b981','#059669'] };
+  return { pal: ['#10b981','#047857'] };
 };
 window.dfSimulateFallingCherryBlossoms =
 function(count) {
@@ -55113,7 +55113,7 @@ function() {
       theme: 'WHITE_PREMIUM',
       nodes: [
         { id: 'root', label: 'Core Concept', x: 360, y: 170, parentId: null, color: '#2563eb', collapsed: false, noteId: 'n1', cardId: null },
-        { id: 'node_cues', label: 'Key Cue Questions', x: 145, y: 85, parentId: 'root', color: '#059669', collapsed: false, noteId: 'n1', cardId: null },
+        { id: 'node_cues', label: 'Key Cue Questions', x: 145, y: 85, parentId: 'root', color: '#047857', collapsed: false, noteId: 'n1', cardId: null },
         { id: 'node_synthesis', label: 'Summary Synthesis', x: 575, y: 85, parentId: 'root', color: '#0284c7', collapsed: false, noteId: 'n1', cardId: null },
         { id: 'node_recall', label: 'Active Flashcard Link', x: 360, y: 300, parentId: 'root', color: '#4f46e5', collapsed: false, noteId: 'n1', cardId: null }
       ],
@@ -55554,13 +55554,13 @@ function() {
       sumBox.setAttribute('height', '108');
       sumBox.setAttribute('rx', '8');
       sumBox.setAttribute('fill', '#f8fafc');
-      sumBox.setAttribute('stroke', '#059669');
+      sumBox.setAttribute('stroke', '#047857');
       svg.appendChild(sumBox);
 
       const sumTxtEl = document.createElementNS(SVG_NS, 'text');
       sumTxtEl.setAttribute('x', '32');
       sumTxtEl.setAttribute('y', '506');
-      sumTxtEl.setAttribute('fill', '#059669');
+      sumTxtEl.setAttribute('fill', '#047857');
       sumTxtEl.setAttribute('font-size', '13');
       sumTxtEl.setAttribute('font-weight', '700');
       sumTxtEl.textContent = '3. Summary Synthesis: ' + sumTxt.slice(0, 140);
@@ -55641,7 +55641,7 @@ function() {
     const angle = (childCount * 0.85) - 0.6;
     const nx = x !== undefined ? Number(x) : Math.max(75, Math.min(645, Math.round((parentNode.x || 360) + Math.cos(angle) * 175)));
     const ny = y !== undefined ? Number(y) : Math.max(45, Math.min(335, Math.round((parentNode.y || 170) + Math.sin(angle) * 115)));
-    const palette = ['#059669', '#2563eb', '#0284c7', '#4f46e5', '#0d9488'];
+    const palette = ['#047857', '#2563eb', '#0284c7', '#4f46e5', '#0d9488'];
     const newNodeId = 'mm_node_' + Date.now() + '_' + (graph.nodes.length + 1);
     const newNode = {
       id: newNodeId,
@@ -55783,7 +55783,7 @@ function() {
 
   window.dfApplySemanticBranchColoring = function() {
     const graph = window._dfMindMapState || loadMindMapStore();
-    const whitePremiumPalette = ['#2563eb', '#059669', '#0284c7', '#4f46e5', '#0d9488'];
+    const whitePremiumPalette = ['#2563eb', '#047857', '#0284c7', '#4f46e5', '#0d9488'];
     for (let i = 0; i < graph.nodes.length; i++) {
       graph.nodes[i].color = whitePremiumPalette[i % whitePremiumPalette.length];
     }
@@ -56912,7 +56912,7 @@ function() {
           const dimOn = !window._dfRsvpState || window._dfRsvpState.dimSurrounding !== false;
           r.style.background = isCurrent ? '#eff6ff' : (isPast && dimOn ? '#f8fafc' : '#ffffff');
           r.style.borderLeft = isCurrent ? '4px solid #2563eb' : '4px solid transparent';
-          r.style.borderBottom = isCurrent ? '2px solid #059669' : '1px solid #f1f5f9';
+          r.style.borderBottom = isCurrent ? '2px solid #047857' : '1px solid #f1f5f9';
           r.style.color = isCurrent ? '#0f172a' : '#64748b';
           r.style.fontWeight = isCurrent ? '700' : '500';
           r.style.opacity = isCurrent ? '1' : (dimOn ? (isPast ? '0.28' : '0.45') : '0.85');
@@ -57384,7 +57384,7 @@ function() {
     const playBtn = document.getElementById('dfRsvpPlayToggleBtn');
     if (playBtn) {
       playBtn.textContent = _rsvpRunning ? '⏸ Pause Stream' : '▶ Start RSVP';
-      playBtn.style.background = _rsvpRunning ? '#059669' : '#2563eb';
+      playBtn.style.background = _rsvpRunning ? '#047857' : '#2563eb';
     }
 
     // Sync Visual Guide Line with current word position
@@ -57545,7 +57545,7 @@ function() {
       // longer permanently carries every studio panel.
       // v40: one Notes studio at a time — opening Speed Reader closes the
       // sibling studios instead of stacking full panels permanently.
-      ['dfPillar3StemMount', 'dfPillar4WhiteboardMount', 'dfPillar7FeynmanMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
+      ['dfPillar3StemMount', 'dfPillar4WhiteboardMount', 'dfPillar7FeynmanMount', 'dfPillar8StudyPodMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
       if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57622,7 +57622,7 @@ function() {
     progTrack.style.cssText = 'width:100%;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;';
     const progFill = document.createElement('div');
     progFill.id = 'dfRsvpProgressBarFill';
-    progFill.style.cssText = 'width:0%;height:100%;background:linear-gradient(90deg,#2563eb,#059669);transition:width 0.12s linear;';
+    progFill.style.cssText = 'width:0%;height:100%;background:linear-gradient(90deg,#2563eb,#047857);transition:width 0.12s linear;';
     progTrack.appendChild(progFill);
 
     // Speed Slider (100 to 1000 WPM) + Presets
@@ -57679,7 +57679,7 @@ function() {
 
     const bookmarkBtn = document.createElement('button');
     bookmarkBtn.type = 'button';
-    bookmarkBtn.style.cssText = 'padding:7px 10px;border-radius:8px;border:1px solid #059669;background:#ffffff;color:#059669;font-size:11px;font-weight:700;cursor:pointer;';
+    bookmarkBtn.style.cssText = 'padding:7px 10px;border-radius:8px;border:1px solid #047857;background:#ffffff;color:#047857;font-size:11px;font-weight:700;cursor:pointer;';
     bookmarkBtn.textContent = '🔖 Bookmark';
 
     const resumeBmBtn = document.createElement('button');
@@ -57747,7 +57747,7 @@ function() {
     const autoPacerBtn = document.createElement('button');
     autoPacerBtn.id = 'dfAutoPacerToggleBtn';
     autoPacerBtn.type = 'button';
-    autoPacerBtn.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #059669;background:#ffffff;color:#059669;font-size:11px;font-weight:700;cursor:pointer;';
+    autoPacerBtn.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #047857;background:#ffffff;color:#047857;font-size:11px;font-weight:700;cursor:pointer;';
     autoPacerBtn.textContent = '▶ Auto-Advance Ruler';
 
     const spanChunkBtn = document.createElement('button');
@@ -57806,7 +57806,7 @@ function() {
 
     const logSessionBtn = document.createElement('button');
     logSessionBtn.type = 'button';
-    logSessionBtn.style.cssText = 'padding:6px 12px;border-radius:8px;border:1px solid #059669;background:#059669;color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;';
+    logSessionBtn.style.cssText = 'padding:6px 12px;border-radius:8px;border:1px solid #047857;background:#047857;color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;';
     logSessionBtn.textContent = '✓ Log WPM Session to localStorage';
     anHdr.appendChild(anTitle);
     anHdr.appendChild(logSessionBtn);
@@ -57831,7 +57831,7 @@ function() {
 
     kpiGrid.appendChild(makeKpiTile('Target Speed', 'dfKpiRawWpm', '#0f172a'));
     kpiGrid.appendChild(makeKpiTile('Net Effective', 'dfKpiNetWpm', '#2563eb'));
-    kpiGrid.appendChild(makeKpiTile('Comprehension', 'dfKpiCompPct', '#059669'));
+    kpiGrid.appendChild(makeKpiTile('Comprehension', 'dfKpiCompPct', '#047857'));
     kpiGrid.appendChild(makeKpiTile('Re-reads', 'dfKpiRegressions', '#475569'));
 
     const chartHost = document.createElement('div');
@@ -57916,7 +57916,7 @@ function() {
           topLbl.textContent = isCorrect
             ? dfCatalogKeyText('✓ Correct Recall! Comprehension: {0}% ({1})', ['100', q.answer], '✓ Correct Recall! Comprehension: 100% (' + q.answer + ')')
             : dfCatalogKeyText('↺ Target term was: {0} (Logged {1}%)', [q.answer, '75'], '↺ Target term was: ' + q.answer + ' (Logged 75%)');
-          topLbl.style.color = isCorrect ? '#059669' : '#dc2626';
+          topLbl.style.color = isCorrect ? '#047857' : '#dc2626';
         };
         optsRow.appendChild(oBtn);
       });
@@ -59689,7 +59689,7 @@ function() {
       }
       // v39: mount stays hidden until opened (v30 P8 pattern).
       // v40: one Notes studio at a time (see Speed Reader opener).
-      ['dfPillar2SpeedReaderMount', 'dfPillar4WhiteboardMount', 'dfPillar7FeynmanMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
+      ['dfPillar2SpeedReaderMount', 'dfPillar4WhiteboardMount', 'dfPillar7FeynmanMount', 'dfPillar8StudyPodMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
       if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59733,7 +59733,7 @@ function() {
 
     const statusBadge = document.createElement('span');
     statusBadge.id = 'dfStemStudioBadge';
-    statusBadge.style.cssText = 'font-size:12px;font-weight:800;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;';
+    statusBadge.style.cssText = 'font-size:12px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;';
     statusBadge.textContent = '✓ STEM Engine Ready';
     hdr.appendChild(hdrTitle);
     hdr.appendChild(statusBadge);
@@ -59950,7 +59950,7 @@ function() {
       const eqBox = document.createElement('div');
       eqBox.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;';
       const eqLbl = document.createElement('div');
-      eqLbl.style.cssText = 'font-size:11px;font-weight:800;color:#059669;margin-bottom:4px;';
+      eqLbl.style.cssText = 'font-size:11px;font-weight:800;color:#047857;margin-bottom:4px;';
       eqLbl.textContent = 'STAGE 2: GOVERNING EQUATIONS';
       const eqStage = document.createElement('div');
       window.dfRenderSvgFormula(prob.equation, eqStage);
@@ -60039,7 +60039,7 @@ function() {
       const ansBox = document.createElement('div');
       ansBox.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;';
       const aLbl = document.createElement('div');
-      aLbl.style.cssText = 'font-size:11px;font-weight:800;color:#059669;';
+      aLbl.style.cssText = 'font-size:11px;font-weight:800;color:#047857;';
       aLbl.textContent = 'STAGE 4: NUMERIC ANSWER & UNIT VERIFICATION';
 
       const ansRow = document.createElement('div');
@@ -60056,7 +60056,7 @@ function() {
 
       const checkBtn = document.createElement('button');
       checkBtn.type = 'button';
-      checkBtn.style.cssText = 'padding:6px 14px;border-radius:8px;border:none;background:#059669;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;';
+      checkBtn.style.cssText = 'padding:6px 14px;border-radius:8px;border:none;background:#047857;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;';
       checkBtn.textContent = 'Verify Answer ✓';
 
       const verMsg = document.createElement('span');
@@ -60066,7 +60066,7 @@ function() {
         const numRes = window.dfVerifyNumericAnswerWithTolerance(numInp.value, prob.expectedNumeric, prob.tolerance);
         const unitRes = window.dfCheckUnitOfMeasurementMatch(unitInp.value, prob.expectedUnit);
         if (numRes.correct && unitRes.unitMatch) {
-          verMsg.style.color = '#059669';
+          verMsg.style.color = '#047857';
           verMsg.textContent = '✓ Correct! Value: ' + prob.expectedNumeric + ' ' + prob.expectedUnit + ' (Delta: ' + numRes.delta.toFixed(2) + ')';
         } else {
           verMsg.style.color = '#dc2626';
@@ -60162,7 +60162,7 @@ function() {
 
         const submitBtn = document.createElement('button');
         submitBtn.type = 'button';
-        submitBtn.style.cssText = 'padding:6px 14px;border-radius:8px;border:none;background:#059669;color:#ffffff;font-size:12px;font-weight:800;cursor:pointer;';
+        submitBtn.style.cssText = 'padding:6px 14px;border-radius:8px;border:none;background:#047857;color:#ffffff;font-size:12px;font-weight:800;cursor:pointer;';
         submitBtn.textContent = 'Submit Exam ✓';
 
         hudTop.appendChild(timerBadge);
@@ -60224,7 +60224,7 @@ function() {
           pBtn.style.cssText = 'width:32px;height:32px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ' +
             (isCur ? '#2563eb' : '#cbd5e1') + ';background:' +
             (isFlg ? '#fef3c7' : (isAns ? '#ecfdf5' : '#ffffff')) + ';color:' +
-            (isFlg ? '#d97706' : (isAns ? '#059669' : '#0f172a')) + ';';
+            (isFlg ? '#d97706' : (isAns ? '#047857' : '#0f172a')) + ';';
           pBtn.textContent = (isFlg ? '🚩' : String(k + 1));
           pBtn.onclick = (function(nextIdx) {
             return function() {
@@ -60325,7 +60325,7 @@ function() {
           reschedBtn.onclick = function() {
             window.dfAutoRescheduleMissedExamQuestions(postMortem.missedCount);
             reschedBtn.textContent = '✓ Rescheduled to FSRS Review Queue';
-            reschedBtn.style.background = '#059669';
+            reschedBtn.style.background = '#047857';
           };
           rep.appendChild(reschedBtn);
         }
@@ -60413,7 +60413,7 @@ function() {
       evalBtn.textContent = '= Eval';
 
       const cRes = document.createElement('span');
-      cRes.style.cssText = 'font-size:13px;font-weight:800;color:#059669;align-self:center;margin-inline-start:6px;';
+      cRes.style.cssText = 'font-size:13px;font-weight:800;color:#047857;align-self:center;margin-inline-start:6px;';
 
       evalBtn.onclick = function() {
         const out = window.dfEvaluateScientificExpressionSafe(cInp.value);
@@ -60684,7 +60684,7 @@ function() {
           '<rect x="70" y="80" width="340" height="220" fill="none" stroke="#334155" stroke-width="2.5"/>' +
           '<circle cx="70" cy="190" r="24" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/>' +
           '<path d="M 58 190 Q 64 176 70 190 T 82 190" fill="none" stroke="#2563eb" stroke-width="2"/>' +
-          '<rect x="170" y="68" width="55" height="24" fill="#ffffff" stroke="#059669" stroke-width="2"/>' +
+          '<rect x="170" y="68" width="55" height="24" fill="#ffffff" stroke="#047857" stroke-width="2"/>' +
           '<path d="M 280 80 Q 290 60 300 80 Q 310 60 320 80 Q 330 60 340 80" fill="none" stroke="#d97706" stroke-width="2.5"/>' +
           '<line x1="240" y1="80" x2="240" y2="180" stroke="#334155" stroke-width="2"/>' +
           '<line x1="225" y1="180" x2="255" y2="180" stroke="#dc2626" stroke-width="2.5"/>' +
@@ -61416,7 +61416,7 @@ function() {
       '<polygon points="180,58 240,95 180,132 120,95" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>' +
       '<text x="180" y="99" font-family="system-ui,sans-serif" font-size="10" font-weight="700" fill="#92400e" text-anchor="middle">Review Due?</text>' +
       '<line x1="240" y1="95" x2="300" y2="95" stroke="#0f172a" stroke-width="2"/>' +
-      '<text x="260" y="88" font-family="system-ui,sans-serif" font-size="9" font-weight="700" fill="#059669">Yes</text>' +
+      '<text x="260" y="88" font-family="system-ui,sans-serif" font-size="9" font-weight="700" fill="#047857">Yes</text>' +
       '<rect x="250" y="145" width="100" height="40" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>' +
       '<text x="300" y="170" font-family="system-ui,sans-serif" font-size="10" font-weight="700" fill="#065f46" text-anchor="middle">FSRS Drill</text>' +
       '<line x1="180" y1="132" x2="180" y2="175" stroke="#0f172a" stroke-width="2"/>' +
@@ -61729,7 +61729,7 @@ function() {
       }
       // v39: mount stays hidden until opened (v30 P8 pattern).
       // v40: one Notes studio at a time (see Speed Reader opener).
-      ['dfPillar2SpeedReaderMount', 'dfPillar3StemMount', 'dfPillar7FeynmanMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
+      ['dfPillar2SpeedReaderMount', 'dfPillar3StemMount', 'dfPillar7FeynmanMount', 'dfPillar8StudyPodMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
       if (mount) mount.classList.add('df-studio-open');
       if (mount && typeof mount.scrollIntoView === 'function') {
         const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61775,7 +61775,7 @@ function() {
     const colors = [
       { name: 'black', hex: '#0f172a' },
       { name: 'blue', hex: '#2563eb' },
-      { name: 'emerald', hex: '#059669' },
+      { name: 'emerald', hex: '#047857' },
       { name: 'rose', hex: '#e11d48' },
       { name: 'amber', hex: '#d97706' }
     ];
@@ -62135,7 +62135,7 @@ function() {
       const palColors = [
         { name: 'Charcoal', hex: '#0f172a' },
         { name: 'Sapphire', hex: '#2563eb' },
-        { name: 'Emerald', hex: '#059669' },
+        { name: 'Emerald', hex: '#047857' },
         { name: 'Rose', hex: '#e11d48' },
         { name: 'Amber', hex: '#d97706' }
       ];
@@ -62445,7 +62445,7 @@ function() {
       fsrsTitle.textContent = 'FSRS-4.5 Spaced Repetition Grading:';
       const fsrsStat = document.createElement('span');
       fsrsStat.id = 'dfFsrsOcclusionStat';
-      fsrsStat.style.cssText = 'font-size:11px;font-weight:700;color:#059669;';
+      fsrsStat.style.cssText = 'font-size:11px;font-weight:700;color:#047857;';
       fsrsStat.textContent = '✓ Retention: 90% • Stability: 2.4d';
       fsrsHdr.appendChild(fsrsTitle);
       fsrsHdr.appendChild(fsrsStat);
@@ -62457,7 +62457,7 @@ function() {
       const ratings = [
         { g: 1, label: '[1] Again', col: '#dc2626', bg: '#fee2e2' },
         { g: 2, label: '[2] Hard', col: '#d97706', bg: '#fef3c7' },
-        { g: 3, label: '[3] Good', col: '#059669', bg: '#ecfdf5' },
+        { g: 3, label: '[3] Good', col: '#047857', bg: '#ecfdf5' },
         { g: 4, label: '[4] Easy', col: '#2563eb', bg: '#eff6ff' }
       ];
 
@@ -62512,7 +62512,7 @@ function() {
 
           if (isRevealed) {
             rect.setAttribute('fill', '#ecfdf5');
-            rect.setAttribute('stroke', '#059669');
+            rect.setAttribute('stroke', '#047857');
             rect.setAttribute('stroke-width', '1.8');
           } else if (isTarget) {
             rect.setAttribute('fill', '#fef3c7');
@@ -62746,7 +62746,7 @@ function() {
 
           if (placedVal) {
             rect.setAttribute('fill', isCorrect ? '#ecfdf5' : '#fee2e2');
-            rect.setAttribute('stroke', isCorrect ? '#059669' : '#dc2626');
+            rect.setAttribute('stroke', isCorrect ? '#047857' : '#dc2626');
             rect.setAttribute('stroke-width', '2');
           } else {
             rect.setAttribute('fill', '#ffffff');
@@ -62799,7 +62799,7 @@ function() {
         });
         const res = window.dfScoreSpatialArrangementAccuracy(correct, total);
         scoreCard.textContent = 'Accuracy: ' + res.spatialAccuracyPct + '% (' + res.correctCount + '/' + res.totalCount + ' correct) • ' + (res.isPerfect ? '🎉 Perfect Spatial Mastery!' : 'Keep matching!');
-        scoreCard.style.color = res.isPerfect ? '#059669' : '#0f172a';
+        scoreCard.style.color = res.isPerfect ? '#047857' : '#0f172a';
       }
 
       resetBtn.onclick = function() {
@@ -64174,7 +64174,7 @@ function() {
 
     const hrtfBadge = document.createElement('span');
     hrtfBadge.id = 'dfHrtfLiveStatusBadge';
-    hrtfBadge.style.cssText = 'font-size:11px;font-weight:800;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;display:flex;align-items:center;gap:5px;';
+    hrtfBadge.style.cssText = 'font-size:11px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;display:flex;align-items:center;gap:5px;';
     hrtfBadge.textContent = '● Web Audio HRTF Ready';
 
     hdr.appendChild(titleBox);
@@ -64759,7 +64759,7 @@ function() {
       const btTitle = document.createElement('span');
       btTitle.textContent = 'Target Brainwave Entrainment Rate:';
       const beatValTxt = document.createElement('span');
-      beatValTxt.style.cssText = 'color:#059669;font-weight:800;';
+      beatValTxt.style.cssText = 'color:#047857;font-weight:800;';
       beatValTxt.textContent = '40.0 Hz';
       btHdr.appendChild(btTitle);
       btHdr.appendChild(beatValTxt);
@@ -64770,7 +64770,7 @@ function() {
       beatSlider.max = '50.0';
       beatSlider.step = '0.5';
       beatSlider.value = '40.0';
-      beatSlider.style.cssText = 'width:100%;accent-color:#059669;';
+      beatSlider.style.cssText = 'width:100%;accent-color:#047857;';
       beatSlider.oninput = function() {
         const val = Number(this.value);
         beatValTxt.textContent = val.toFixed(1) + ' Hz';
@@ -64816,7 +64816,7 @@ function() {
 
       // Zero-Crossing Badge
       const zeroCrossBadge = document.createElement('div');
-      zeroCrossBadge.style.cssText = 'font-size:11px;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:6px 10px;border-radius:8px;font-weight:700;display:flex;align-items:center;gap:6px;';
+      zeroCrossBadge.style.cssText = 'font-size:11px;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:6px 10px;border-radius:8px;font-weight:700;display:flex;align-items:center;gap:6px;';
       zeroCrossBadge.textContent = '✓ Anti-Click Zero-Crossing Transition Engine Active (40ms Smooth S-Curve)';
       ctrlCard.appendChild(zeroCrossBadge);
 
@@ -65315,7 +65315,7 @@ function() {
         id: 'sub_cs_algo',
         name: 'Algorithms & Data Structures',
         code: 'CS-202',
-        color: '#059669',
+        color: '#047857',
         icon: '💻',
         targetExamDate: (function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);})(new Date(now + 21 * dayMs)),
         examWeight: 100,
@@ -66659,7 +66659,7 @@ function() {
     hdrKpis.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
 
     const readinessBadge = document.createElement('span');
-    readinessBadge.style.cssText = 'font-size:11px;font-weight:900;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:5px 12px;border-radius:999px;';
+    readinessBadge.style.cssText = 'font-size:11px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:5px 12px;border-radius:999px;';
     readinessBadge.textContent = '🎓 ' + pacing.readinessIndex + '% Exam Ready (' + pacing.readinessGrade.split(' ')[0] + ')';
 
     const examDaysBadge = document.createElement('span');
@@ -66796,7 +66796,7 @@ function() {
       kpiRow.style.cssText = 'display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;';
 
       const kpis = [
-        { label: 'Syllabus Complete', val: pacing.syllabusCompletionPct + '%', color: '#059669', bg: '#ecfdf5' },
+        { label: 'Syllabus Complete', val: pacing.syllabusCompletionPct + '%', color: '#047857', bg: '#ecfdf5' },
         { label: 'Daily Study Quota', val: pacing.dailyFocusMinutes + ' min', color: '#2563eb', bg: '#eff6ff' },
         { label: 'Daily Card Reviews', val: pacing.dailyCardsQuota + ' cards', color: '#7c3aed', bg: '#f5f3ff' },
         { label: '48h Pre-Exam Buffer', val: pacing.isBufferActive ? 'ACTIVE NOW' : (pacing.activeStudyDays + ' days left'), color: pacing.isBufferActive ? '#d97706' : '#0f172a', bg: pacing.isBufferActive ? '#fffbeb' : '#f8fafc' }
@@ -66998,7 +66998,7 @@ function() {
 
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
-        toggleBtn.style.cssText = 'padding:6px 12px;border-radius:8px;border:none;font-size:11px;font-weight:800;cursor:pointer;background:' + (topicObj.status === 'completed' ? '#059669' : '#2563eb') + ';color:#ffffff;';
+        toggleBtn.style.cssText = 'padding:6px 12px;border-radius:8px;border:none;font-size:11px;font-weight:800;cursor:pointer;background:' + (topicObj.status === 'completed' ? '#047857' : '#2563eb') + ';color:#ffffff;';
         toggleBtn.textContent = topicObj.status === 'completed' ? '✓ Completed (Undo)' : 'Mark as Completed';
         toggleBtn.onclick = function() {
           SyllabusEngine.toggleTopicCompletion(activeSub.id, topicObj.id);
@@ -67078,7 +67078,7 @@ function() {
 
           if (isDone) {
             circle.setAttribute('fill', '#10b981');
-            circle.setAttribute('stroke', '#059669');
+            circle.setAttribute('stroke', '#047857');
             circle.setAttribute('stroke-width', '2.5');
           } else if (isProg) {
             circle.setAttribute('fill', '#3b82f6');
@@ -67211,9 +67211,9 @@ function() {
 
       const items = [
         { label: 'Active Study Window', val: pacing.activeStudyDays + ' Days', sub: 'Calculated minus 48h buffer', col: '#2563eb', bg: '#eff6ff' },
-        { label: 'Daily Focus Target', val: pacing.dailyFocusMinutes + ' min/day', sub: 'Weighted by topic difficulty', col: '#059669', bg: '#ecfdf5' },
+        { label: 'Daily Focus Target', val: pacing.dailyFocusMinutes + ' min/day', sub: 'Weighted by topic difficulty', col: '#047857', bg: '#ecfdf5' },
         { label: 'Daily Card Quota', val: pacing.dailyCardsQuota + ' cards/day', sub: 'FSRS-4.5 active recall pace', col: '#7c3aed', bg: '#f5f3ff' },
-        { label: 'Study Velocity Ratio', val: (pacing.currentVelocity * 100).toFixed(0) + '%', sub: pacing.velocityTier.replace('_', ' ').toUpperCase(), col: pacing.velocityTier === 'ahead_of_pace' ? '#059669' : (pacing.velocityTier === 'on_track' ? '#2563eb' : '#d97706'), bg: '#f8fafc' }
+        { label: 'Study Velocity Ratio', val: (pacing.currentVelocity * 100).toFixed(0) + '%', sub: pacing.velocityTier.replace('_', ' ').toUpperCase(), col: pacing.velocityTier === 'ahead_of_pace' ? '#047857' : (pacing.velocityTier === 'on_track' ? '#2563eb' : '#d97706'), bg: '#f8fafc' }
       ];
 
       items.forEach(it => {
@@ -67285,7 +67285,7 @@ function() {
       hTitle.textContent = s.overloadAlert ? '⚠️ Burnout Sentinel Warning: Daily Load Exceeds Healthy Capacity' : '✓ Cognitive Capacity Sentinel: Healthy & Sustainable';
 
       const hBadge = document.createElement('span');
-      hBadge.style.cssText = 'font-size:10px;font-weight:900;padding:3px 8px;border-radius:99px;background:' + (s.overloadAlert ? '#e11d48' : '#059669') + ';color:#ffffff;';
+      hBadge.style.cssText = 'font-size:10px;font-weight:900;padding:3px 8px;border-radius:99px;background:' + (s.overloadAlert ? '#e11d48' : '#047857') + ';color:#ffffff;';
       hBadge.textContent = s.severity;
 
       hTop.appendChild(hTitle);
@@ -68633,7 +68633,7 @@ function() {
     }
     // v39: mount stays hidden until opened (v30 P8 pattern).
     // v40: one Notes studio at a time (see Speed Reader opener).
-    ['dfPillar2SpeedReaderMount', 'dfPillar3StemMount', 'dfPillar4WhiteboardMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
+    ['dfPillar2SpeedReaderMount', 'dfPillar3StemMount', 'dfPillar4WhiteboardMount', 'dfPillar8StudyPodMount'].forEach(function(id) { const s = document.getElementById(id); if (s && s.classList) s.classList.remove('df-studio-open'); });
     if (host) host.classList.add('df-studio-open');
     if (host && typeof host.scrollIntoView === 'function') {
       const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68686,7 +68686,7 @@ function() {
     hdrKpis.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
 
     const masteredBadge = document.createElement('span');
-    masteredBadge.style.cssText = 'font-size:11px;font-weight:900;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:5px 12px;border-radius:999px;';
+    masteredBadge.style.cssText = 'font-size:11px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:5px 12px;border-radius:999px;';
     masteredBadge.textContent = '🌱 ' + state.totalMastered + ' Mastered Concepts';
 
     const streakBadge = document.createElement('span');
@@ -68834,7 +68834,7 @@ function() {
 
       const meterBadge = document.createElement('span');
       meterBadge.id = 'dfSimplicityLiveBadge';
-      meterBadge.style.cssText = 'font-size:11px;font-weight:900;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;';
+      meterBadge.style.cssText = 'font-size:11px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;';
       meterBadge.textContent = '100% Simple (Pure Intuition)';
 
       canvasHdr.appendChild(step2Lbl);
@@ -68865,7 +68865,7 @@ function() {
         meterBadge.textContent = res.score + '% Simple (' + res.clarityTier.replace('_', ' ') + ')';
 
         if (res.score >= 80) {
-          meterBadge.style.color = '#059669';
+          meterBadge.style.color = '#047857';
           meterBadge.style.background = '#ecfdf5';
           meterBadge.style.borderColor = '#a7f3d0';
         } else if (res.score >= 60) {
@@ -68909,7 +68909,7 @@ function() {
 
       const saveNoteBtn = document.createElement('button');
       saveNoteBtn.type = 'button';
-      saveNoteBtn.style.cssText = 'padding:10px 16px;border-radius:12px;border:none;background:#059669;color:#ffffff;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(5,150,105,0.25);';
+      saveNoteBtn.style.cssText = 'padding:10px 16px;border-radius:12px;border:none;background:#047857;color:#ffffff;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(5,150,105,0.25);';
       saveNoteBtn.textContent = '💾 Step 4: Save as Golden Note';
       saveNoteBtn.onclick = function() {
         const txt = explanationTextarea.value.trim();
@@ -69015,7 +69015,7 @@ function() {
 
       const factKpi = document.createElement('div');
       factKpi.style.cssText = 'background:#ecfdf5;padding:8px 10px;border-radius:12px;border:1px solid #a7f3d0;text-align:center;';
-      factKpi.innerHTML = '<div style="font-size:10px;font-weight:700;color:#059669;">Recalled Facts</div><div id="dfRecalledFactsCount" style="font-size:16px;font-weight:900;color:#059669;">0</div>';
+      factKpi.innerHTML = '<div style="font-size:10px;font-weight:700;color:#047857;">Recalled Facts</div><div id="dfRecalledFactsCount" style="font-size:16px;font-weight:900;color:#047857;">0</div>';
 
       const wpmKpi = document.createElement('div');
       wpmKpi.style.cssText = 'background:#eff6ff;padding:8px 10px;border-radius:12px;border:1px solid #bfdbfe;text-align:center;';
@@ -69090,7 +69090,7 @@ function() {
               clearInterval(timerInterval);
               isRunning = false;
               startTimerBtn.textContent = '✓ Sprint Finished';
-              startTimerBtn.style.background = '#059669';
+              startTimerBtn.style.background = '#047857';
               dfSafeNotify('Recall Sprint Complete! Compare your recall against the reference below.');
             }
           }, 1000);
@@ -69132,7 +69132,7 @@ function() {
         cmpResultBox.textContent = '';
 
         const scoreBanner = document.createElement('div');
-        scoreBanner.style.cssText = 'font-weight:800;color:' + (cmp.matchPct >= 70 ? '#059669' : '#dc2626') + ';';
+        scoreBanner.style.cssText = 'font-weight:800;color:' + (cmp.matchPct >= 70 ? '#047857' : '#dc2626') + ';';
         scoreBanner.textContent = 'Retention Rate: ' + cmp.matchPct + '% (' + cmp.foundKeywords.length + ' remembered, ' + cmp.missingKeywords.length + ' forgotten)';
         cmpResultBox.appendChild(scoreBanner);
 
@@ -69216,7 +69216,7 @@ function() {
         const mTitle = document.createElement('span');
         mTitle.textContent = 'Intuitive Simplicity Index:';
         const mVal = document.createElement('span');
-        mVal.style.color = scoreInfo.score >= 80 ? '#059669' : (scoreInfo.score >= 60 ? '#d97706' : '#dc2626');
+        mVal.style.color = scoreInfo.score >= 80 ? '#047857' : (scoreInfo.score >= 60 ? '#d97706' : '#dc2626');
         mVal.textContent = scoreInfo.score + '% (' + scoreInfo.clarityTier.replace('_', ' ') + ')';
         mTop.appendChild(mTitle);
         mTop.appendChild(mVal);
@@ -69248,7 +69248,7 @@ function() {
           resBox.appendChild(listCard);
         } else {
           const cleanBadge = document.createElement('div');
-          cleanBadge.style.cssText = 'padding:10px;border-radius:10px;background:#ecfdf5;color:#059669;font-size:11px;font-weight:800;border:1px solid #a7f3d0;';
+          cleanBadge.style.cssText = 'padding:10px;border-radius:10px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:800;border:1px solid #a7f3d0;';
           cleanBadge.textContent = '✓ Zero Jargon Detected! Text uses clean, beginner-friendly vocabulary.';
           resBox.appendChild(cleanBadge);
         }
@@ -69303,7 +69303,7 @@ function() {
         defSpan.textContent = item.definition;
 
         const hookRow = document.createElement('div');
-        hookRow.style.cssText = 'font-size:11px;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:6px 10px;border-radius:8px;font-weight:700;';
+        hookRow.style.cssText = 'font-size:11px;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:6px 10px;border-radius:8px;font-weight:700;';
         hookRow.textContent = '🪝 Mnemonic Hook: ' + (item.mnemonicHook || 'None attached');
 
         const btnRow = document.createElement('div');
@@ -70437,7 +70437,7 @@ window.dfExportPersonalBestInfographic = function() {
     '<text x="32" y="104" font-family="system-ui" font-size="10" font-weight="700" fill="#2563eb">Best Daily Minutes</text>' +
     '<text x="32" y="128" font-family="system-ui" font-size="20" font-weight="900" fill="#1e3a8a">180 mins</text>' +
     '<rect x="210" y="80" width="170" height="60" rx="12" fill="#ecfdf5" stroke="#a7f3d0"/>' +
-    '<text x="222" y="104" font-family="system-ui" font-size="10" font-weight="700" fill="#059669">Recall Streak</text>' +
+    '<text x="222" y="104" font-family="system-ui" font-size="10" font-weight="700" fill="#047857">Recall Streak</text>' +
     '<text x="222" y="128" font-family="system-ui" font-size="20" font-weight="900" fill="#065f46">45 Cards</text>' +
     '<rect x="20" y="154" width="360" height="60" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>' +
     '<text x="32" y="178" font-family="system-ui" font-size="10" font-weight="700" fill="#475569">Consistency Grade</text>' +
@@ -70598,9 +70598,10 @@ window.dfGetMilestoneM8507Pillar8MasterSeal = function() {
 
 window.dfOpenStudyPodStudio = function() {
   if (typeof document === 'undefined') return { opened: false };
+  // v44: the Pillar 8 mount lives in sec-notes — switch there, not sec-timer.
   if (typeof switchTab === 'function') {
-    const navTimer = document.getElementById('navTimer');
-    switchTab('sec-timer', navTimer);
+    const navNotes = document.getElementById('navNotes');
+    switchTab('sec-notes', navNotes);
   }
   let host = document.getElementById('dfPillar8StudyPodMount');
   // Dead-button guard: the pod mount is not boot-rendered into index.html, so
@@ -70609,14 +70610,17 @@ window.dfOpenStudyPodStudio = function() {
     window.dfRenderMasterPillar8StudioDom('dfPillar8StudyPodMount');
     host = document.getElementById('dfPillar8StudyPodMount');
   }
-  // v30: Pillar 8 is boot-rendered into sec-timer but gated by df_polish_v30
-  // (hidden until marked open) so the home tab is not permanently occupied by
-  // a full studio card; the opener is the one place that marks it open.
+  // v30: Pillar 8 is gated by df_polish_v30 until marked open here.
   if (host && host.classList) host.classList.add('df-studio-open');
   if (host && typeof host.scrollIntoView === 'function') {
     const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
+  // v44: one notes studio at a time — opening Pods closes the sibling pillars.
+  ['dfPillar2SpeedReaderMount', 'dfPillar3StemMount', 'dfPillar4WhiteboardMount', 'dfPillar7FeynmanMount'].forEach(function(id) {
+    const s = document.getElementById(id);
+    if (s && s.classList) s.classList.remove('df-studio-open');
+  });
   return { opened: true };
 };
 
@@ -70624,11 +70628,13 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
   if (typeof document === 'undefined') return { rendered: false };
   let host = document.getElementById(containerId || 'dfPillar8StudyPodMount');
   if (!host) {
-    const secTimer = document.getElementById('sec-timer');
-    if (secTimer) {
+    // Fallback host lives in the Notes section — that is where the real
+    // #dfPillar8StudyPodMount sits in index.html and where the opener lands.
+    const secNotes = document.getElementById('sec-notes');
+    if (secNotes) {
       host = document.createElement('div');
       host.id = 'dfPillar8StudyPodMount';
-      secTimer.appendChild(host);
+      secNotes.appendChild(host);
     }
   }
   if (!host) return { rendered: false };
@@ -70650,7 +70656,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
 
   const titleCol = document.createElement('div');
   const badgeTop = document.createElement('div');
-  badgeTop.style.cssText = 'font-size:10px;font-weight:900;letter-spacing:0.8px;color:#059669;text-transform:uppercase;margin-bottom:2px;';
+  badgeTop.style.cssText = 'font-size:10px;font-weight:900;letter-spacing:0.8px;color:#047857;text-transform:uppercase;margin-bottom:2px;';
   badgeTop.textContent = '✦ Local LAN Study Pods & Peer Accountability';
 
   const h2 = document.createElement('h2');
@@ -70668,7 +70674,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
   statusBadge.style.cssText = 'font-size:11px;font-weight:900;padding:4px 10px;border-radius:999px;';
   if (activePod) {
     statusBadge.style.background = '#ecfdf5';
-    statusBadge.style.color = '#059669';
+    statusBadge.style.color = '#047857';
     statusBadge.style.border = '1px solid #a7f3d0';
     statusBadge.textContent = '🟢 Pod: ' + activePod.name + ' (PIN: ' + activePod.pin + ')';
   } else {
@@ -70711,7 +70717,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
     Array.from(navBar.children).forEach(function(b, idx) {
       const isSel = tabs[idx].id === tId;
       b.style.background = isSel ? '#ffffff' : 'transparent';
-      b.style.color = isSel ? '#059669' : '#475569';
+      b.style.color = isSel ? '#047857' : '#475569';
       b.style.fontWeight = isSel ? '900' : '600';
       b.style.boxShadow = isSel ? '0 2px 6px rgba(15,23,42,0.06)' : 'none';
     });
@@ -70780,7 +70786,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
 
       const hostBtn = document.createElement('button');
       hostBtn.type = 'button';
-      hostBtn.style.cssText = 'padding:9px 16px;border-radius:10px;border:none;background:#059669;color:#ffffff;font-size:12px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(5,150,105,0.25);';
+      hostBtn.style.cssText = 'padding:9px 16px;border-radius:10px;border:none;background:#047857;color:#ffffff;font-size:12px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(5,150,105,0.25);';
       hostBtn.textContent = '🚀 Host New Pod (Generate PIN)';
       hostBtn.onclick = function() {
         StudyPodEngine.hostPodSession(podNameInp.value, 'Scholar #1 (Host)');
@@ -71114,7 +71120,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
           badgeCol.textContent = '☕ Rest Break';
         } else {
           badgeCol.style.background = '#ecfdf5';
-          badgeCol.style.color = '#059669';
+          badgeCol.style.color = '#047857';
           badgeCol.style.border = '1px solid #a7f3d0';
           badgeCol.textContent = '✓ In Deep Focus';
         }
@@ -71259,7 +71265,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
       l2.textContent = 'Local receipt code: ' + proof.proofHash;
 
       const l3 = document.createElement('div');
-      l3.style.color = '#059669';
+      l3.style.color = '#047857';
       l3.style.fontWeight = '700';
       l3.style.marginTop = '4px';
       l3.textContent = '✓ Reliability Score: AAA (96% Fulfilled Contract History)';
@@ -71342,7 +71348,7 @@ window.dfRenderMasterPillar8StudioDom = function(containerId) {
     // Export Infographic Button
     const expBtn = document.createElement('button');
     expBtn.type = 'button';
-    expBtn.style.cssText = 'padding:10px;border-radius:10px;border:none;background:#059669;color:#ffffff;font-size:12px;font-weight:900;cursor:pointer;';
+    expBtn.style.cssText = 'padding:10px;border-radius:10px;border:none;background:#047857;color:#ffffff;font-size:12px;font-weight:900;cursor:pointer;';
     expBtn.textContent = '📥 Export Vector Infographic (SVG)';
     expBtn.onclick = function() {
       const rep = window.dfExportPersonalBestInfographic();
@@ -71479,7 +71485,7 @@ const BotanicalGardenEngine = (function() {
       branchDecay: 0.82,
       baseThickness: 9,
       foliageShape: 'lanceolate', // pointed bamboo leaf sprays
-      trunkColor: '#059669',
+      trunkColor: '#047857',
       barkHighlight: '#34d399'
     },
     OLIVE: {
@@ -71541,7 +71547,7 @@ const BotanicalGardenEngine = (function() {
       id: 'emerald',
       name: 'Emerald Obsidian',
       leafPrimary: '#10b981',
-      leafSecondary: '#059669',
+      leafSecondary: '#047857',
       leafGlow: 'rgba(16, 185, 129, 0.45)',
       flowerColor: '#34d399',
       fruitColor: '#064e3b',
@@ -72156,7 +72162,7 @@ const HabitHeatmapEngine = (function() {
       0: { fill: '#f8fafc', stroke: '#e2e8f0' },
       1: { fill: '#d1fae5', stroke: '#a7f3d0' }, // 1-29m
       2: { fill: '#6ee7b7', stroke: '#34d399' }, // 30-59m
-      3: { fill: '#10b981', stroke: '#059669' }, // 60-119m
+      3: { fill: '#10b981', stroke: '#047857' }, // 60-119m
       4: { fill: '#047857', stroke: '#064e3b' }  // 120m+
     };
 
@@ -72378,7 +72384,7 @@ const MilestoneBadgesEngine = (function() {
       desc: 'Maintain a 5-day continuous focus streak',
       tier: 'SILVER',
       emblem: '🎋',
-      color: '#059669',
+      color: '#047857',
       check: stats => (stats.streakDays >= 5)
     },
     {
@@ -72929,7 +72935,7 @@ window.dfRenderMasterPillar9StudioDom = function(containerId) {
 
   const titleCol = document.createElement('div');
   const badgeTop = document.createElement('div');
-  badgeTop.style.cssText = 'font-size:10px;font-weight:900;letter-spacing:0.8px;color:#059669;text-transform:uppercase;margin-bottom:2px;';
+  badgeTop.style.cssText = 'font-size:10px;font-weight:900;letter-spacing:0.8px;color:#047857;text-transform:uppercase;margin-bottom:2px;';
   badgeTop.textContent = '✦ Botanical Zen Sanctuary & 365-Day Habit Matrix';
 
   const h2 = document.createElement('h2');
@@ -72943,7 +72949,7 @@ window.dfRenderMasterPillar9StudioDom = function(containerId) {
   hdrBadges.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
 
   const gardenBadge = document.createElement('span');
-  gardenBadge.style.cssText = 'font-size:11px;font-weight:900;background:#ecfdf5;color:#059669;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;';
+  gardenBadge.style.cssText = 'font-size:11px;font-weight:900;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;';
   gardenBadge.textContent = `🌱 Sanctuary: ${gardenList.length} Trees Planted`;
 
   const shieldBadge = document.createElement('span');
@@ -72979,7 +72985,7 @@ window.dfRenderMasterPillar9StudioDom = function(containerId) {
     Array.from(navBar.children).forEach(function(b, idx) {
       const isSel = tabs[idx].id === tId;
       b.style.background = isSel ? '#ffffff' : 'transparent';
-      b.style.color = isSel ? '#059669' : '#475569';
+      b.style.color = isSel ? '#047857' : '#475569';
       b.style.fontWeight = isSel ? '900' : '600';
       b.style.boxShadow = isSel ? '0 2px 6px rgba(15,23,42,0.06)' : 'none';
     });
@@ -73111,7 +73117,7 @@ window.dfRenderMasterPillar9StudioDom = function(containerId) {
     const sTitle = document.createElement('span');
     sTitle.textContent = 'Active Focus Minutes (L-System Recursive Scaling):';
     const sValue = document.createElement('span');
-    sValue.style.cssText = 'color:#059669;font-size:13px;font-weight:900;';
+    sValue.style.cssText = 'color:#047857;font-size:13px;font-weight:900;';
     sValue.textContent = `${curTree.minutes} mins`;
     sHdr.appendChild(sTitle);
     sHdr.appendChild(sValue);
@@ -73139,7 +73145,7 @@ window.dfRenderMasterPillar9StudioDom = function(containerId) {
     // Plant into Sanctuary Button
     const plantBtn = document.createElement('button');
     plantBtn.type = 'button';
-    plantBtn.style.cssText = 'flex:1;min-width:130px;padding:9px;border-radius:10px;border:none;background:#059669;color:#ffffff;font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);';
+    plantBtn.style.cssText = 'flex:1;min-width:130px;padding:9px;border-radius:10px;border:none;background:#047857;color:#ffffff;font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);';
     plantBtn.textContent = '🌱 Plant in Sanctuary';
     plantBtn.onclick = function() {
       const res = window.dfSavePlantedTreeToBotanicalGarden();
@@ -73496,7 +73502,7 @@ window.dfRenderMasterPillar9StudioDom = function(containerId) {
 
       const rBtn = document.createElement('button');
       rBtn.type = 'button';
-      rBtn.style.cssText = `padding:6px 12px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;border:none;background:${isSel ? '#059669' : '#f1f5f9'};color:${isSel ? '#ffffff' : '#0f172a'};`;
+      rBtn.style.cssText = `padding:6px 12px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;border:none;background:${isSel ? '#047857' : '#f1f5f9'};color:${isSel ? '#ffffff' : '#0f172a'};`;
       rBtn.textContent = isSel ? '✓ Applied' : 'Apply';
 
       card.appendChild(left);
@@ -75232,7 +75238,7 @@ window.dfRenderMasterPillar10StudioDom = function(containerId) {
   fpsBadge.textContent = `⚡ 120 FPS Engine: Active (${thermalDiag.targetFps}Hz Budget)`;
 
   const gcBadge = document.createElement('span');
-  gcBadge.style.cssText = 'font-size:11px;font-weight:900;background:#ecfdf5;color:#059669;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;';
+  gcBadge.style.cssText = 'font-size:11px;font-weight:900;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;';
   gcBadge.textContent = '♻️ Zero-GC: 0 Pauses';
 
   const fortBadge = document.createElement('span');
@@ -75373,7 +75379,7 @@ window.dfRenderMasterPillar10StudioDom = function(containerId) {
 
     const lBtn = document.createElement('button');
     lBtn.type = 'button';
-    lBtn.style.cssText = 'padding:8px 12px;border-radius:10px;border:none;background:#059669;color:#ffffff;font-size:11px;font-weight:800;cursor:pointer;width:fit-content;';
+    lBtn.style.cssText = 'padding:8px 12px;border-radius:10px;border:none;background:#047857;color:#ffffff;font-size:11px;font-weight:800;cursor:pointer;width:fit-content;';
     lBtn.textContent = '🌿 Calculate Bonsai L-System Matrix';
     lBtn.onclick = function() {
       const t0 = performance.now();
@@ -75415,7 +75421,7 @@ window.dfRenderMasterPillar10StudioDom = function(containerId) {
     aH.textContent = '🎵 Web Audio Node Pool:';
     const aText = document.createElement('div');
     aText.style.cssText = 'font-size:11px;color:#475569;line-height:1.4;';
-    aText.innerHTML = `Pooled Gain Nodes: <strong>${poolStats.audio.pooledGains}</strong><br>Pooled Filters: <strong>${poolStats.audio.pooledFilters}</strong><br>Cached AudioBuffers: <strong>${poolStats.audio.cachedBuffers}</strong><br>GC Pauses: <strong style="color:#059669;">0 Pauses</strong>`;
+    aText.innerHTML = `Pooled Gain Nodes: <strong>${poolStats.audio.pooledGains}</strong><br>Pooled Filters: <strong>${poolStats.audio.pooledFilters}</strong><br>Cached AudioBuffers: <strong>${poolStats.audio.cachedBuffers}</strong><br>GC Pauses: <strong style="color:#047857;">0 Pauses</strong>`;
     aCard.appendChild(aH);
     aCard.appendChild(aText);
     grid.appendChild(aCard);
@@ -75428,7 +75434,7 @@ window.dfRenderMasterPillar10StudioDom = function(containerId) {
     sH.textContent = '📐 SVG Vector Element Pool:';
     const sText = document.createElement('div');
     sText.style.cssText = 'font-size:11px;color:#475569;line-height:1.4;';
-    sText.innerHTML = `Paths in Pool: <strong>${poolStats.svg.poolDepths.path}</strong><br>Ellipses in Pool: <strong>${poolStats.svg.poolDepths.ellipse}</strong><br>Float32 Buffers: <strong>${poolStats.svg.cachedFloatBuffers}</strong><br>Recycled Elements: <strong style="color:#059669;">${poolStats.svg.totalRecycled}</strong>`;
+    sText.innerHTML = `Paths in Pool: <strong>${poolStats.svg.poolDepths.path}</strong><br>Ellipses in Pool: <strong>${poolStats.svg.poolDepths.ellipse}</strong><br>Float32 Buffers: <strong>${poolStats.svg.cachedFloatBuffers}</strong><br>Recycled Elements: <strong style="color:#047857;">${poolStats.svg.totalRecycled}</strong>`;
     sCard.appendChild(sH);
     sCard.appendChild(sText);
     grid.appendChild(sCard);
@@ -75575,7 +75581,7 @@ window.dfRenderMasterPillar10StudioDom = function(containerId) {
       name.style.cssText = 'font-weight:800;color:#0f172a;';
       name.textContent = k.key;
       const status = document.createElement('span');
-      status.style.cssText = 'font-family:monospace;font-size:10px;color:#059669;font-weight:800;';
+      status.style.cssText = 'font-family:monospace;font-size:10px;color:#047857;font-weight:800;';
       status.textContent = `${k.hash.slice(0, 18)}... ✓`;
       row.appendChild(name);
       row.appendChild(status);
@@ -75630,7 +75636,7 @@ window.dfRenderMasterPillar10StudioDom = function(containerId) {
     bT.style.cssText = 'font-size:13px;font-weight:900;color:#38bdf8;';
     bT.textContent = '🚀 MASTER STUDIO 10 BENCHMARK SUITE';
     const bB = document.createElement('span');
-    bB.style.cssText = 'font-size:10px;font-weight:900;background:#059669;color:#ffffff;padding:2px 8px;border-radius:99px;';
+    bB.style.cssText = 'font-size:10px;font-weight:900;background:#047857;color:#ffffff;padding:2px 8px;border-radius:99px;';
     bB.textContent = 'GRADE AAA • 100%';
     bH.appendChild(bT);
     bH.appendChild(bB);
@@ -75970,7 +75976,7 @@ const paceSec=Math.round((dm*60)/qc);const eid='exam_'+now;const exam={id:eid,su
 try{if(typeof localStorage!=='undefined'){localStorage.setItem('df_active_exam_v1',JSON.stringify(exam));}}catch (e) { if (typeof window !== "undefined" && window.__dfRecordError) window.__dfRecordError("catch", e); }return exam;}
 function dfComputeFractalBranches(depth){
 const num=Number(depth)||3;const d=Math.max(1,Math.min(5,num));const branches=[];function grow(x,y,len,ang,iter){if(iter>d)return;const rad=ang*Math.PI/180;
-const x2=Math.round(x+len*Math.sin(rad));const y2=Math.round(y-len*Math.cos(rad));const sw=Math.max(1,Math.round((d-iter+1)*1.2));const col=iter===d?'#059669':'#334155';
+const x2=Math.round(x+len*Math.sin(rad));const y2=Math.round(y-len*Math.cos(rad));const sw=Math.max(1,Math.round((d-iter+1)*1.2));const col=iter===d?'#047857':'#334155';
 branches.push({x1:x,y1:y,x2,y2,sw,col});grow(x2,y2,len*0.72,ang-25,iter+1);grow(x2,y2,len*0.72,ang+25,iter+1);}grow(100,140,36,0,1);return branches;}
 function dfEvalBurnoutShield(){
 try{const kH='df_session_history_v1';const rH=typeof localStorage!=='undefined'?localStorage.getItem(kH):null;const h=rH?JSON.parse(rH):[];const now=Date.now();let wMins=0;const dCnt={};
@@ -76018,7 +76024,7 @@ h1.textContent=String(titleText||"");
 box.appendChild(h1);
 if(mainText!==undefined&&mainText!==null&&mainText!==""){
 const h2=document.createElement("div");
-h2.style.cssText="margin-top:6px;font-size:12px;color:"+(mainCol||"#059669")+";font-weight:600;";
+h2.style.cssText="margin-top:6px;font-size:12px;color:"+(mainCol||"#047857")+";font-weight:600;";
 h2.textContent=String(mainText);
 box.appendChild(h2);}
 if(subText!==undefined&&subText!==null&&subText!==""){
@@ -76053,7 +76059,7 @@ for(let i=0;i<5;i++){
 const bh=Math.max(3,
 Math.round((vals[i]/maxVal)*36));
 const x=i*38+8;const y=44-bh;
-const col=i===0?"#dc2626":"#059669";
+const col=i===0?"#dc2626":"#047857";
 const rect=document.createElementNS(svgNS,"rect");
 rect.setAttribute("x",String(x));
 rect.setAttribute("y",String(y));
@@ -76132,7 +76138,7 @@ inp.placeholder="...";
 inp.style.cssText="margin-top:8px;width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;";
 const btn=document.createElement("button");
 btn.id="dfReadingQuizBtn";
-btn.style.cssText="margin-top:8px;padding:8px 16px;background:#059669;color:#fff;border:none;border-radius:8px;font-weight:600;";
+btn.style.cssText="margin-top:8px;padding:8px 16px;background:#047857;color:#fff;border:none;border-radius:8px;font-weight:600;";
 btn.textContent="تأكيد الإجابة";
 box.appendChild(prEl);
 box.appendChild(inp);
@@ -76286,7 +76292,7 @@ row.style.cssText="display:flex;gap:6px;flex-wrap:wrap;";
 for(let i=0;i<presets.length;i++){
 const it=presets[i];
 const isA=cur.activePreset===it.id;
-const bg=isA?"#059669":"#ffffff";
+const bg=isA?"#047857":"#ffffff";
 const col=isA?"#ffffff":"#0f172a";
 const btn=document.createElement("button");
 btn.className="df-preset-btn";
@@ -76390,7 +76396,7 @@ const el=document.getElementById(
 cid||"dfTempoMount");
 if(!el)return{rendered:false};
 try{const t=dfComputeStudyTempo();
-let col="#059669";let lbl="وتيرة ثابتة";
+let col="#047857";let lbl="وتيرة ثابتة";
 if(t.tempoTier==="deep_flow"){
 col="#2563eb";lbl="تدفق عميق مكثف";}
 else if(t.tempoTier==="accelerated"){
@@ -76505,13 +76511,13 @@ top.style.cssText="display:flex;justify-content:space-between;font-size:12px;fon
 const s1=document.createElement("span");
 s1.textContent="المحطات";
 const s2=document.createElement("span");
-s2.style.color="#059669";
+s2.style.color="#047857";
 s2.textContent=lastP+"%";
 top.appendChild(s1);top.appendChild(s2);
 const bar=document.createElement("div");
 bar.style.cssText="width:100%;height:8px;background:#e2e8f0;border-radius:4px;margin-top:6px;overflow:hidden;";
 const fill=document.createElement("div");
-fill.style.cssText="width:"+lastP+"%;height:100%;background:#059669;";
+fill.style.cssText="width:"+lastP+"%;height:100%;background:#047857;";
 bar.appendChild(fill);
 const sub=document.createElement("div");
 sub.style.cssText="margin-top:4px;font-size:11px;color:#64748b;";
@@ -76679,7 +76685,7 @@ const el=document.getElementById(
 cid||"dfBalanceMount");
 if(!el)return{rendered:false};
 try{const st=dfGetCognitiveBalanceStatus();
-let wLbl="متوسط الإجهاد";let col="#059669";
+let wLbl="متوسط الإجهاد";let col="#047857";
 if(st.weight===3){wLbl="حمل ذهني عالٍ";
 col="#dc2626";}
 else if(st.weight===1){wLbl="نشاط خفيف";
@@ -76779,7 +76785,7 @@ const row=document.createElement("div");
 row.style.cssText="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;";
 for(let i=0;i<modes.length;i++){
 const it=modes[i];const isA=cur.mode===it.id;
-const bg=isA?"#059669":"#ffffff";
+const bg=isA?"#047857":"#ffffff";
 const col=isA?"#ffffff":"#0f172a";
 const btn=document.createElement("button");
 btn.className="df-snd-btn";
@@ -76889,7 +76895,7 @@ const el=document.getElementById(
 cid||"dfSmootherMount");
 if(!el)return{rendered:false};
 try{const d=dfGetSmoothedVelocityStatus();
-let col="#059669";let trLbl="وتيرة متزنة";
+let col="#047857";let trLbl="وتيرة متزنة";
 if(d.trend==="ascending"){
 col="#2563eb";trLbl="وتيرة متصاعدة";}
 else if(d.trend==="dropping"){
@@ -77743,14 +77749,14 @@ const h1=document.createElement('div');
 h1.style.cssText='font-size:13px;font-weight:700;color:#0f172a;';
 h1.textContent='خزنة النسخ الاحتياطي السيادي (SAF Vault)';
 const h2=document.createElement('div');
-h2.style.cssText='margin-top:6px;font-size:12px;color:#059669;font-weight:600;';
+h2.style.cssText='margin-top:6px;font-size:12px;color:#047857;font-weight:600;';
 h2.textContent='تخزين محلي معزول ومؤمّن ببصمة نزاهة (Checksum): نشط';
 const btnRow=document.createElement('div');
 btnRow.style.cssText='display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;';
 const expBtn=document.createElement('button');
 expBtn.id='dfExportBackupBtn';
 expBtn.type='button';
-expBtn.style.cssText='padding:6px 12px;border-radius:8px;border:1px solid #059669;background:#059669;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;';
+expBtn.style.cssText='padding:6px 12px;border-radius:8px;border:1px solid #047857;background:#047857;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;';
 expBtn.textContent='تصدير نسخة سيادية (JSON)';
 expBtn.onclick=function(){
 const res=dfExportSovereignBackup();
@@ -78017,7 +78023,7 @@ title.textContent='مؤقت التركيز المريح (قاعدة 20-20-20)';
 const btn=document.createElement('button');
 btn.id='dfPomodoroStartBtn';
 btn.type='button';
-btn.style.cssText='padding:6px 14px;border-radius:8px;border:none;background:#059669;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;';
+btn.style.cssText='padding:6px 14px;border-radius:8px;border:none;background:#047857;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;';
 btn.textContent='بدء جلسة التركيز';
 btn.onclick=function(){dfStartPomodoroEngine(25,'focus');};
 box.appendChild(title);
@@ -79771,14 +79777,14 @@ try{window.dfSyncInfiniteLocaleRegistry();}catch (_) { if (typeof window !== "un
 
     const card = document.createElement('section');
     card.className = 'df-white-premium pure-white-card';
-    card.style.cssText = 'background:#ffffff;border:2px solid #059669;border-radius:24px;padding:20px;margin:14px 0;box-shadow:0 12px 32px rgba(5,150,105,0.14);display:flex;flex-direction:column;gap:14px;font-family:system-ui,-apple-system,sans-serif;';
+    card.style.cssText = 'background:#ffffff;border:2px solid #047857;border-radius:24px;padding:20px;margin:14px 0;box-shadow:0 12px 32px rgba(5,150,105,0.14);display:flex;flex-direction:column;gap:14px;font-family:system-ui,-apple-system,sans-serif;';
 
     const topHdr = document.createElement('div');
     topHdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1.5px solid #ecfdf5;padding-bottom:12px;';
 
     const titleCol = document.createElement('div');
     const badge = document.createElement('div');
-    badge.style.cssText = 'font-size:11px;font-weight:900;letter-spacing:1px;color:#059669;text-transform:uppercase;margin-bottom:2px;';
+    badge.style.cssText = 'font-size:11px;font-weight:900;letter-spacing:1px;color:#047857;text-transform:uppercase;margin-bottom:2px;';
     badge.textContent = '✦ PRODUCTION GOLDEN MASTER RELEASE SEAL (v430.0.0)';
 
     const h2 = document.createElement('h2');
@@ -80957,7 +80963,7 @@ try{window.dfSyncInfiniteLocaleRegistry();}catch (_) { if (typeof window !== "un
     footerRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid #f1f5f9;padding-top:10px;';
 
     const infoSpan = document.createElement('span');
-    infoSpan.style.cssText = 'font-size:11px;font-weight:700;color:#059669;';
+    infoSpan.style.cssText = 'font-size:11px;font-weight:700;color:#047857;';
     infoSpan.textContent = '✓ 100% Fail-Closed Rejection Guaranteed • All 5 Studios Verified';
 
     const retestBtn = document.createElement('button');
