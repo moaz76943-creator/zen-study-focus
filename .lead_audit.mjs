@@ -95,11 +95,12 @@ const studio = await page.evaluate(() => {
 });
 await page.waitForTimeout(400);
 const drawer = await page.evaluate(() => {
-  const d = document.getElementById('zenStudioDrawer');
-  if (!d) return { hasDrawer: false };
-  const btnCount = d.querySelectorAll('button').length;
-  const names = Array.from(d.querySelectorAll('.zen-tool-name, strong')).map(e => e.textContent.trim()).filter(Boolean);
-  return { hasDrawer: true, display: getComputedStyle(d).display, btnCount, names: names.slice(0, 20), visible: d.getBoundingClientRect().height > 0 };
+  // Check if drawer overlay exists and is visible
+  const overlay = document.getElementById('zenStudioDrawerOverlay');
+  const sheet = document.getElementById('zenStudioDrawerSheet');
+  const cards = sheet ? sheet.querySelectorAll('.studio-card').length : 0;
+  const isOpen = overlay && getComputedStyle(overlay).display === 'block';
+  return { hasDrawer: isOpen, cards: cards, overlayId: overlay ? overlay.id : null };
 });
 
 console.log(JSON.stringify({ report, sounds, toggle1, toggle2, toggle3, studio, drawer, errors: errors.slice(0, 15), warnCount: warnings.length }, null, 2));
