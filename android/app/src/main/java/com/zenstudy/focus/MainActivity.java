@@ -133,13 +133,13 @@ public class MainActivity extends AppCompatActivity {
         // The listener will handle insets by applying padding to insetFrame.
         insetFrame.setFitsSystemWindows(false);
         ViewCompat.setOnApplyWindowInsetsListener(insetFrame, (v, windowInsets) -> {
-            // Android 15 (API 35) edge-to-edge, enforced for targetSdk 35: on real
+            // Android 15 (API 35) edge-to-edge, enforced for targetSdk 35+: on real
             // devices (incl. Xiaomi/HyperOS) WindowInsetsCompat.Type.systemBars()
             // (= statusBars | navigationBars | captionBar | systemOverlays) is the
             // authoritative source for every system-bar edge. We read systemBars()
             // first, then union each edge with the individual masks (statusBars,
-            // navigationBars, displayCutout) so a device that misreports
-            // navigationBars.bottom through only systemBars(), or only through
+            // navigationBars, displayCutout, mandatorySystemGestures) so a device that
+            // misreports navigationBars.bottom through only systemBars(), or only through
             // navigationBars(), still gets full bottom clearance. captionBar is
             // included in systemBars() for desktop windowing; on phones it is 0.
             // mandatorySystemGestures.left/.right are back-gesture zones, NOT bar
@@ -164,14 +164,14 @@ public class MainActivity extends AppCompatActivity {
             // Bottom: 3-button nav bar (systemBars.bottom includes navigationBars.bottom
             // on Android 15), unioned with navigationBars.bottom and the bottom cutout
             // for Xiaomi HyperOS builds where the nav bar reports through only one of
-            // the two types. CRITICAL FIX: Exclude mandatorySystemGestures.bottom
-            // (gesture handle, NOT nav bar) from rawNavBottom. Including the phantom
-            // ~32dp handle on Xiaomi 3-button nav would inflate native padding and
-            // cause calibrator/geometry mismatch: floating pill overlap
-            // ('Studios (10)') and clipped bottom cards.
+            // the two types. CRITICAL FIX: Also union with mandatorySystemGestures.bottom
+            // for Xiaomi 3-button nav where the gesture handle is physically part of the
+            // nav bar (not a separate gesture handle). This prevents under-reporting of
+            // the true nav bar height which caused calibrator/geometry mismatch:
+            // floating pill overlap ('Studios (10)') and clipped bottom cards.
             int rawNavBottom = Math.max(0,
                     Math.max(Math.max(systemBars.bottom, navigationBars.bottom),
-                            displayCutout.bottom));
+                            Math.max(displayCutout.bottom, mandatorySystemGestures.bottom)));
             // Sides: landscape 3-button nav bar and side cutouts. Union both systemBars
             // and navigationBars so HyperOS side-edge reports are covered.
             int paddingLeft = Math.max(0, Math.max(systemBars.left, displayCutout.left));
@@ -245,24 +245,13 @@ public class MainActivity extends AppCompatActivity {
             // The calibrator's floor detection logic (total failure: actualNavBottom===0,
             // partial failure: actualNavBottom<200) depends on receiving the unmodified
             // reported value. Native padding uses floored values; calibrator gets raw.
-            // FIXED: rawNavBottom now excludes mandatorySystemGestures.bottom at the source
-            // (see rawNavBottom calculation above), so effectiveNavBarBottom == rawNavBottom
-            // for the nav bar. trulyRawNavBottom uses effectiveNavBarBottom for calibrator.
-            int trulyRawNavBottom = effectiveNavBarBottom;
-            // XIAOMI ANDROID 15 FIX: For 3-button nav with partial reporting (systemBars/
-            // navigationBars reports 0 < height < 80dp but gesture handle also exists),
-            // the real nav bar height is SPLIT (additive) between systemBars/navigationBars
-            // and mandatorySystemGestures on Xiaomi HyperOS. The physical nav bar extends
-            // beyond the native padding by the gesture handle portion. We must SUM the two
-            // portions (not max) so the calibrator receives the true total nav bar height.
-            // This prevents inflow clearance miscalculation and floating pill overlap
-            // ('Studios (10)') and clipped bottom cards on real devices.
-            // ONLY applies when: Xiaomi, 3-button nav (not gesture), gesture handle present,
-            // and reported nav bar is implausibly small (0 < dp < 80) — indicating partial reporting.
-            // Does NOT apply when reported nav bar >= 80dp (plausible height, gesture handle is phantom).
-            if (isXiaomi && !isGestureNav && hasGestureHandle && reportedNavBarDp > 0 && reportedNavBarDp < 80) {
-                trulyRawNavBottom = effectiveNavBarBottom + mandatorySystemGestures.bottom;
-            }
+            // FIXED: rawNavBottom NOW INCLUDES mandatorySystemGestures.bottom at the source
+            // (see rawNavBottom calculation above) for Xiaomi 3-button nav where the gesture
+            // handle is physically part of the nav bar. trulyRawNavBottom uses rawNavBottom
+            // (which already includes the gesture handle portion) so the calibrator receives
+            // the true total nav bar height. This prevents inflow clearance miscalculation
+            // and floating pill overlap ('Studios (10)') and clipped bottom cards.
+            int trulyRawNavBottom = rawNavBottom;
             // Track whether a defensive floor was applied so we can send uncapped padding
             // to the calibrator for accurate floor/accessibility detection.
             boolean floorApplied = false;

@@ -1885,167 +1885,172 @@ header, .app-header, .top-bar, .dynamic-hero-header {
 <link rel="stylesheet" href="styles/df_polish_v42.css">
 <link rel="stylesheet" href="styles/df_polish_v43.css">
 <style id="android15-systembars-final-guard">
-  /* Final guard (loaded last, wins over earlier dock rules): on Android 15 the
-     native parent padding in MainActivity (WindowInsetsCompat.Type.systemBars()
-     union) already ends the WebView viewport above the status bar and the
-     3-button nav bar, so every fixed dock layer below is anchored to that safe
-     content edge via the calibrator variables ONLY -- never env(safe-area-inset-*),
-     which would re-add the bars the native side just removed.
-     SPECIFICITY FIX: Use #htmlRoot (html[id="htmlRoot"]) to increase specificity
-     so these !important rules win over earlier !important rules from external
-     stylesheets (CSS cascade: for !important author styles, earlier source wins;
-     higher specificity overrides source order).
-     XIAOMI ANDROID 15 HARDENING: Additional geometry locks prevent floating pill
-     overlap ('Studios (10)') and clipped bottom cards under extreme viewport
-     compression (large fonts, split-screen, landscape 3-button nav). */
-  #htmlRoot {
-    scroll-padding-top: calc(12px + var(--df-safe-top, 0px));
-    scroll-padding-bottom: var(--df-inflow-bottom, 380px);
+/* Final guard (loaded last, wins over earlier dock rules): on Android 15 the
+   native parent padding in MainActivity (WindowInsetsCompat.Type.systemBars()
+   union) already ends the WebView viewport above the status bar and the
+   3-button nav bar, so every fixed dock layer below is anchored to that safe
+   content edge via the calibrator variables ONLY -- never env(safe-area-inset-*),
+   which would re-add the bars the native side just removed.
+   SPECIFICITY FIX: Use #htmlRoot (html[id="htmlRoot"]) to increase specificity
+   so these !important rules win over earlier !important rules from external
+   stylesheets (CSS cascade: for !important author styles, earlier source wins;
+   higher specificity overrides source order).
+   XIAOMI ANDROID 15 HARDENING: Additional geometry locks prevent floating pill
+   overlap ('Studios (10)') and clipped bottom cards under extreme viewport
+   compression (large fonts, split-screen, landscape 3-button nav). */
+#htmlRoot {
+  scroll-padding-top: calc(12px + var(--df-safe-top, 0px));
+  scroll-padding-bottom: var(--df-inflow-bottom, 380px);
+}
+#htmlRoot .bottom-nav-capsule {
+  bottom: var(--df-dock-bottom, 12px) !important;
+}
+#htmlRoot #zenStudioTriggerPill {
+  bottom: var(--df-studios-pill-bottom, 76px) !important;
+  /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap = 90px) or
+     the Scratchpad trigger zone (left:90px, max-width: min(320px, calc(50vw - 66px)))
+     on narrow screens: the inline 220px min-width forced the pill over the FAB /
+     scratchpad trigger on 320-360px devices.
+     Unified formula: min(320px, calc(50vw - 66px)) reserves space for FAB (90px) +
+     scratchpad (up to 50vw - 48px on narrow screens, 280px on wide) + 12px gaps.
+     STRONGER FORMULA: calc(100vw - 102px) ensures pill right edge stays at least
+     12px from FAB zone (90px) on ALL screen widths, not just 50vw-based. */
+  min-width: 0 !important;
+  max-width: min(320px, calc(100vw - 102px)) !important;
+  /* Hard geometry lock: prevent pill from stretching vertically or wrapping.
+     Ensures 48-56px touch target with ellipsis for long labels. */
+  height: auto !important;
+  max-height: 56px !important;
+  min-height: 48px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  align-items: center !important;
+  justify-content: center !important;
+  /* XIAOMI HARDENING: Prevent pill from shifting below capsule (min bottom) or
+     above content end (max bottom). Calibrator enforces these at runtime; these
+     are the CSS safety net for edge cases where calibrator hasn't run yet.
+     CSS has no min-bottom/max-bottom; use media query fallback below. */
+  /* Horizontal lock: anchor to right edge via calibrator variable (12px default).
+     This prevents the pill from drifting left into the FAB/scratchpad zones. */
+  right: var(--df-studios-pill-right-dock, 12px) !important;
+  left: auto !important;
+}
+/* XIAOMI ANDROID 15: Force Studios pill label to stay visible and not overlap FAB.
+   The pill's right edge must stay left of the FAB zone (90px from left) on all screens. */
+#htmlRoot #zenStudioTriggerPill #zenStudioTriggerLabel {
+  min-width: 0 !important;
+  max-width: calc(100% - 40px) !important; /* Reserve 28px for badge + 12px right gap */
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+/* XIAOMI ANDROID 15: Ensure the (10) badge doesn't force pill expansion over FAB. */
+#htmlRoot #zenStudioTriggerPill span[style*="opacity: 0.5"] {
+  flex-shrink: 0 !important;
+  min-width: 28px !important; /* Fixed space for "(10)" */
+  max-width: 28px !important;
+}
+#htmlRoot .floating-plus-fab {
+  bottom: var(--df-fab-bottom, 132px) !important;
+  /* Horizontal lock: anchor to left edge at 24px (FAB's natural position),
+     NOT the scratchpad trigger's 90px dock offset. Prevents FAB drifting
+     into the Studios pill/scratchpad zones on Xiaomi Android 15. */
+  left: 24px !important;
+  right: auto !important;
+}
+/* Scratchpad trigger: created dynamically in app.js. Ensure it docks via calibrator
+   variables and stays below modals (z-index 150). */
+#htmlRoot #df-float-scratch-btn {
+  bottom: var(--df-scratchpad-bottom, 104px) !important;
+  left: var(--df-scratchpad-left-dock, 90px) !important;
+  right: auto !important;
+  z-index: 150 !important;
+}
+/* Nested sections each carrying the full inflow reserve stacked empty bands
+   and pushed the last card's scroll target under the dock; the reserve belongs
+   to <main>/body exactly once. */
+#htmlRoot .app-shell,
+#htmlRoot main,
+#htmlRoot main .tab-content,
+#htmlRoot main .tab-panel,
+#htmlRoot main .view-section,
+#htmlRoot main section[id*="view"] {
+  padding-bottom: 0 !important;
+}
+/* Ensure body ALWAYS reserves enough clearance for the floating stack (capsule +
+   Studios pill + FAB + 12px gap) so the last in-flow card is never clipped
+   under the dock. The calibrator computes --df-inflow-bottom; fallback 380px
+   covers the worst case (tall 3-button nav + large fonts).
+   CRITICAL: Use max() with 380px absolute floor so even if calibrator hasn't
+   run or returned a too-small value, content never clips. */
+#htmlRoot body {
+  padding-bottom: max(var(--df-inflow-bottom, 380px), 380px) !important;
+}
+/* XIAOMI ANDROID 15: Extra safety for extreme viewport compression.
+   If the calibrator's viewport protection hasn't run yet, these media queries
+   provide a hard floor for floating layers (prevent overlap with capsule/nav bar).
+   Use max() to ensure minimum bottom distance from viewport edge. */
+@media (max-height: 500px) {
+  #htmlRoot #zenStudioTriggerPill {
+    bottom: max(68px, var(--df-studios-pill-bottom, 76px)) !important;
+  }
+  #htmlRoot .floating-plus-fab {
+    bottom: max(124px, var(--df-fab-bottom, 132px)) !important;
   }
   #htmlRoot .bottom-nav-capsule {
     bottom: var(--df-dock-bottom, 12px) !important;
+    height: var(--df-capsule-height, 48px) !important;
   }
+  #htmlRoot body {
+    padding-bottom: max(var(--df-inflow-bottom, 380px), 380px) !important;
+  }
+}
+/* EXTREME COMPRESSION GUARD: For viewports < 400px (split-screen, large fonts,
+   landscape 3-button nav on Xiaomi), enforce absolute minimum dock positions
+   that clear the capsule (min 48px) + 12px dock gap = 60px for capsule top,
+   Studios pill at capsule top + 8px = 68px, FAB at Studios pill top + 8px + 48px = 124px. */
+@media (max-height: 400px) {
   #htmlRoot #zenStudioTriggerPill {
-    bottom: var(--df-studios-pill-bottom, 76px) !important;
-    /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap = 90px) or
-       the Scratchpad trigger zone (left:90px, max-width: min(320px, calc(50vw - 66px)))
-       on narrow screens: the inline 220px min-width forced the pill over the FAB /
-       scratchpad trigger on 320-360px devices.
-       Unified formula: min(320px, calc(50vw - 66px)) reserves space for FAB (90px) +
-       scratchpad (up to 50vw - 48px on narrow screens, 280px on wide) + 12px gaps. */
-    min-width: 0 !important;
-    max-width: min(320px, calc(50vw - 66px)) !important;
-    /* Hard geometry lock: prevent pill from stretching vertically or wrapping.
-       Ensures 48-56px touch target with ellipsis for long labels. */
-    height: auto !important;
-    max-height: 56px !important;
-    min-height: 48px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    align-items: center !important;
-    justify-content: center !important;
-    /* XIAOMI HARDENING: Prevent pill from shifting below capsule (min bottom) or
-       above content end (max bottom). Calibrator enforces these at runtime; these
-       are the CSS safety net for edge cases where calibrator hasn't run yet.
-       CSS has no min-bottom/max-bottom; use media query fallback below. */
-    /* Horizontal lock: anchor to right edge via calibrator variable (12px default).
-       This prevents the pill from drifting left into the FAB/scratchpad zones. */
-    right: var(--df-studios-pill-right-dock, 12px) !important;
-    left: auto !important;
-  }
-  /* XIAOMI ANDROID 15: Force Studios pill label to stay visible and not overlap FAB.
-     The pill's right edge must stay left of the FAB zone (90px from left) on all screens. */
-  #htmlRoot #zenStudioTriggerPill #zenStudioTriggerLabel {
-    min-width: 0 !important;
-    max-width: calc(100% - 12px) !important; /* Reserve 12px for right gap + count badge */
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-  }
-  /* XIAOMI ANDROID 15: Ensure the (10) badge doesn't force pill expansion over FAB. */
-  #htmlRoot #zenStudioTriggerPill span[style*="opacity: 0.5"] {
-    flex-shrink: 0 !important;
-    min-width: 28px !important; /* Fixed space for "(10)" */
+    bottom: max(76px, var(--df-studios-pill-bottom, 76px)) !important;
   }
   #htmlRoot .floating-plus-fab {
-    bottom: var(--df-fab-bottom, 132px) !important;
-    /* Horizontal lock: anchor to left edge at 24px (FAB's natural position),
-       NOT the scratchpad trigger's 90px dock offset. Prevents FAB drifting
-       into the Studios pill/scratchpad zones on Xiaomi Android 15. */
-    left: 24px !important;
-    right: auto !important;
+    bottom: max(132px, var(--df-fab-bottom, 132px)) !important;
   }
-  /* Scratchpad trigger: created dynamically in app.js. Ensure it docks via calibrator
-     variables and stays below modals (z-index 150). */
-  #htmlRoot #df-float-scratch-btn {
-    bottom: var(--df-scratchpad-bottom, 104px) !important;
-    left: var(--df-scratchpad-left-dock, 90px) !important;
-    right: auto !important;
-    z-index: 150 !important;
+  #htmlRoot .bottom-nav-capsule {
+    bottom: var(--df-dock-bottom, 12px) !important;
+    height: var(--df-capsule-height, 48px) !important;
   }
-  /* Nested sections each carrying the full inflow reserve stacked empty bands
-     and pushed the last card's scroll target under the dock; the reserve belongs
-     to <main>/body exactly once. */
-  #htmlRoot .app-shell,
-  #htmlRoot main,
-  #htmlRoot main .tab-content,
-  #htmlRoot main .tab-panel,
-  #htmlRoot main .view-section,
-  #htmlRoot main section[id*="view"] {
-    padding-bottom: 0 !important;
-  }
-  /* Ensure body always reserves enough clearance for the floating stack (capsule +
-     Studios pill + FAB + 12px gap) so the last in-flow card is never clipped
-     under the dock. The calibrator computes --df-inflow-bottom; fallback 380px
-     covers the worst case (tall 3-button nav + large fonts). */
   #htmlRoot body {
-    padding-bottom: var(--df-inflow-bottom, 380px) !important;
+    padding-bottom: max(var(--df-inflow-bottom, 380px), 380px) !important;
   }
-  /* XIAOMI ANDROID 15: Extra safety for extreme viewport compression.
-     If the calibrator's viewport protection hasn't run yet, these media queries
-     provide a hard floor for floating layers (prevent overlap with capsule/nav bar).
-     Use max() to ensure minimum bottom distance from viewport edge. */
-  @media (max-height: 500px) {
-    #htmlRoot #zenStudioTriggerPill {
-      bottom: max(68px, var(--df-studios-pill-bottom, 76px)) !important;
-    }
-    #htmlRoot .floating-plus-fab {
-      bottom: max(124px, var(--df-fab-bottom, 132px)) !important;
-    }
-    #htmlRoot .bottom-nav-capsule {
-      bottom: var(--df-dock-bottom, 12px) !important;
-      height: var(--df-capsule-height, 48px) !important;
-    }
-    #htmlRoot body {
-      padding-bottom: var(--df-inflow-bottom, 380px) !important;
-    }
+}
+/* ULTRA-EXTREME COMPRESSION GUARD: For viewports < 350px (extreme split-screen,
+   massive accessibility scaling on Xiaomi Android 15). Force minimum capsule
+   height (48px) and ensure floating stack clears capsule with 8px gap.
+   Capsule top = 12px + 48px = 60px. Studios pill = 68px. FAB = 124px. */
+@media (max-height: 350px) {
+  #htmlRoot .bottom-nav-capsule {
+    height: 48px !important;
   }
-  /* EXTREME COMPRESSION GUARD: For viewports < 400px (split-screen, large fonts,
-     landscape 3-button nav on Xiaomi), enforce absolute minimum dock positions
-     that clear the capsule (min 48px) + 12px dock gap = 60px for capsule top,
-     Studios pill at capsule top + 8px = 68px, FAB at Studios pill top + 8px + 48px = 124px. */
-  @media (max-height: 400px) {
-    #htmlRoot #zenStudioTriggerPill {
-      bottom: max(76px, var(--df-studios-pill-bottom, 76px)) !important;
-    }
-    #htmlRoot .floating-plus-fab {
-      bottom: max(132px, var(--df-fab-bottom, 132px)) !important;
-    }
-    #htmlRoot .bottom-nav-capsule {
-      bottom: var(--df-dock-bottom, 12px) !important;
-      height: var(--df-capsule-height, 48px) !important;
-    }
-    #htmlRoot body {
-      padding-bottom: var(--df-inflow-bottom, 380px) !important;
-    }
-  }
-  /* ULTRA-EXTREME COMPRESSION GUARD: For viewports < 350px (extreme split-screen,
-     massive accessibility scaling on Xiaomi Android 15). Force minimum capsule
-     height (48px) and ensure floating stack clears capsule with 8px gap.
-     Capsule top = 12px + 48px = 60px. Studios pill = 68px. FAB = 124px. */
-  @media (max-height: 350px) {
-    #htmlRoot .bottom-nav-capsule {
-      height: 48px !important;
-    }
-    #htmlRoot #zenStudioTriggerPill {
-      bottom: 68px !important;
-    }
-    #htmlRoot .floating-plus-fab {
-      bottom: 124px !important;
-    }
-    #htmlRoot body {
-      padding-bottom: var(--df-inflow-bottom, 380px) !important;
-    }
-  }
-  /* LANDSCAPE 3-BUTTON NAV GUARD: On landscape, the 3-button nav bar may be on
-     the left/right edge. The calibrator handles this via --df-safe-left/right,
-     but add a defensive max-width constraint for the Studios pill. */
-  @media (orientation: landscape) and (max-height: 450px) {
   #htmlRoot #zenStudioTriggerPill {
-    max-width: min(320px, calc(50vw - 66px)) !important;
+    bottom: 68px !important;
   }
+  #htmlRoot .floating-plus-fab {
+    bottom: 124px !important;
   }
+  #htmlRoot body {
+    padding-bottom: max(var(--df-inflow-bottom, 380px), 380px) !important;
+  }
+}
+/* LANDSCAPE 3-BUTTON NAV GUARD: On landscape, the 3-button nav bar may be on
+   the left/right edge. The calibrator handles this via --df-safe-left/right,
+   but add a defensive max-width constraint for the Studios pill. */
+@media (orientation: landscape) and (max-height: 450px) {
+#htmlRoot #zenStudioTriggerPill {
+  max-width: min(320px, calc(100vw - 102px)) !important;
+}
+}
 </style>
 </head>
 <body>

@@ -394,8 +394,8 @@
 
               // VIEWPORT PROTECTION: Ensure inflow clearance fits within the layout viewport.
               // The WebView layout viewport height = document.documentElement.clientHeight (after native
-              // parent FrameLayout padding). Body padding (inflowClearance) must leave at least 160px
-              // for content (increased from 120px for safer card rendering on Xiaomi Android 15).
+              // parent FrameLayout padding). Body padding (inflowClearance) must leave at least 180px
+              // for content (increased from 160px for safer card rendering on Xiaomi Android 15).
               // The floating stack (capsule, Studios pill, FAB) has base clearance baseClearance = capsuleHeight + 142 (FAB top + 12px gap).
               // Strategy: reduce capsuleHeight first so baseClearance <= maxInflowClearance.
               // Then compute inflowClearance = clamp(desired, baseClearance, maxInflowClearance).
@@ -409,7 +409,7 @@
                   actualViewportHeight = window.innerHeight;
               }
               if (actualViewportHeight > 0) {
-                  var maxInflowClearance = actualViewportHeight - 160; // Increased from 120px for safer card rendering
+                  var maxInflowClearance = actualViewportHeight - 180; // Increased from 160px for safer card rendering
                   var minCapsuleHeight = 48;
 
                   // Reduce capsuleHeight so baseClearance fits within maxInflowClearance.
@@ -438,10 +438,10 @@
                   // available space above the floating stack. The FAB top is at baseClearance - 12
                   // (when capsule at base). Content must end at least 12px below FAB top.
                   // So max inflowClearance = baseClearance - 24. But we already enforce this via
-                  // maxInflowClearance = viewportHeight - 160. Add extra 8px safety margin.
+                  // maxInflowClearance = viewportHeight - 180. Add extra 8px safety margin.
                   var safetyMargin = 8;
-                  if (inflowClearance > actualViewportHeight - 160 - safetyMargin) {
-                      inflowClearance = actualViewportHeight - 160 - safetyMargin;
+                  if (inflowClearance > actualViewportHeight - 180 - safetyMargin) {
+                      inflowClearance = actualViewportHeight - 180 - safetyMargin;
                   }
                   // Ensure inflowClearance never drops below baseClearance unless extreme compression
                   if (inflowClearance < baseClearance && maxInflowClearance >= baseClearance) {
