@@ -70603,7 +70603,9 @@ window.dfOpenStudyPodStudio = function() {
     switchTab('sec-timer', navTimer);
   }
   let host = document.getElementById('dfPillar8StudyPodMount');
-  if (host && (!host.children || host.children.length === 0)) {
+  // Dead-button guard: the pod mount is not boot-rendered into index.html, so
+  // a cold DOM has no host; render (which creates the host) when missing/empty.
+  if (!host || (!host.children || !host.children.length)) {
     window.dfRenderMasterPillar8StudioDom('dfPillar8StudyPodMount');
     host = document.getElementById('dfPillar8StudyPodMount');
   }
