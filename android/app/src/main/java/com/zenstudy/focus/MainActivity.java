@@ -251,15 +251,17 @@ public class MainActivity extends AppCompatActivity {
             int trulyRawNavBottom = effectiveNavBarBottom;
             // XIAOMI ANDROID 15 FIX: For 3-button nav with partial reporting (systemBars/
             // navigationBars reports 0 < height < 80dp but gesture handle also exists),
-            // the real nav bar height is split between systemBars/navigationBars and
-            // mandatorySystemGestures. Include the gesture handle portion in trulyRawNavBottom
-            // so the calibrator knows the physical nav bar extends beyond the native padding.
-            // This prevents inflow clearance miscalculation and floating pill overlap.
+            // the real nav bar height is SPLIT (additive) between systemBars/navigationBars
+            // and mandatorySystemGestures on Xiaomi HyperOS. The physical nav bar extends
+            // beyond the native padding by the gesture handle portion. We must SUM the two
+            // portions (not max) so the calibrator receives the true total nav bar height.
+            // This prevents inflow clearance miscalculation and floating pill overlap
+            // ('Studios (10)') and clipped bottom cards on real devices.
             // ONLY applies when: Xiaomi, 3-button nav (not gesture), gesture handle present,
             // and reported nav bar is implausibly small (0 < dp < 80) — indicating partial reporting.
             // Does NOT apply when reported nav bar >= 80dp (plausible height, gesture handle is phantom).
             if (isXiaomi && !isGestureNav && hasGestureHandle && reportedNavBarDp > 0 && reportedNavBarDp < 80) {
-                trulyRawNavBottom = Math.max(trulyRawNavBottom, mandatorySystemGestures.bottom);
+                trulyRawNavBottom = effectiveNavBarBottom + mandatorySystemGestures.bottom;
             }
             // Track whether a defensive floor was applied so we can send uncapped padding
             // to the calibrator for accurate floor/accessibility detection.
