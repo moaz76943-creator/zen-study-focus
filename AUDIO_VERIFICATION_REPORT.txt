@@ -248,3 +248,36 @@ Guarded permanently by test/audio_poststop_resurrection_guard.test.js.
 Verification: node tools/run_tests.mjs -> tests: 551 passed: 551 failed: 0
 known-failing: 0. Out-of-gate .cjs audio suites + test_audio_analysis_fixed
 PASS. node --check PASS.
+
+ADDENDUM 2026-12-30 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Fresh full-surface re-audit of every static/hiss/autoplay/stop vector.
+No production code changes were required; the hardening chain held under
+independent review. Verified this pass:
+- AudioContext: exactly one creation site (audio_core.js getContext);
+  gesture-armed + visible-only issuance, existing-context refusal while
+  disarmed, guarded resume(), pagehide/freeze full-stop, master physical
+  disconnect while hidden. Zero sites mint a second context (app.js's sole
+  createOscillator mention is a test-harness mock).
+- Noise buffers: white/pink/brown RMS-calibrated (0.05/0.065/0.006), fixed
+  output scale, DC removed, attenuate-only peak limit, seamless
+  truncated-tail-into-head crossfade at every production creation site
+  (crossfade:false only on one-shot tone/bell buffers with envelopes).
+- 40Hz/10Hz synthesizers: binaural presets integer-cycle over 10s (216/256,
+  211/221, 191/197, 242/257) plus truncated crossfade via
+  createPeriodicBuffer; no live oscillators in production.
+- Spatial audio: HRTF panner positioned 1m in front of the listener
+  (never at the degenerate origin), EQ chain terminates on the AudioCore
+  master, all EQ/volume moves anchor + 30ms ramp.
+- .ogg loops (9 files, per-channel ffmpeg decode): DC <= 3.4e-05, loop
+  wrap jump <= ~3x mean adjacent step, peaks <= 0.86 — seamless both via
+  AudioCore's runtime 100ms truncated crossfade and raw HTMLAudio looping.
+- Zero autoplay / instant Stop: gesture+visible gates on every start path
+  (voices, raw guarded loops, HTMLAudio play(), speech), stop-generation
+  birth stamps refuse stale sources, gestureEpoch/stopEpoch refuse all
+  delayed starters until the next real gesture, stopAllVoices drains Web
+  Audio voices + raw registry + HTMLAudio elements + speechSynthesis with
+  30ms click-free fade.
+Verification: node tools/run_tests.mjs -> tests: 563 passed: 563 failed: 0
+known-failing: 0 (tests/KNOWN_FAILING.txt unchanged and empty).
+Security/SAF/test invariants untouched: working tree had no production
+edits this pass.
