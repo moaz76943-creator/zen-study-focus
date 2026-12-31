@@ -238,13 +238,15 @@
                // 3. Xiaomi total detection failure floor: actualNavBottom == 0 AND nativePaddingBottom >= 200dp
                //    (MainActivity's 200dp absolute floor). Native padding constrains viewport.
                // 4. Xiaomi partial detection failure floor: actualNavBottom > 0 but < 200dp (implausibly small)
-               //    while nativePaddingBottom >= 200dp (MainActivity's floor). Treat same as total failure.
+               //    while nativePaddingBottom >= 150dp (MainActivity's broken-reporting floor) AND
+               //    nativePaddingBottom exceeds actualNavBottom by > 50dp (distinguishes floor from accurate large-font).
+               //    Treat same as total failure.
                // 5. NORMAL CASE: Gesture nav or standard 3-button nav with accurate reporting.
                //    Use actual nav height (capped at 100dp) + small gap, floored at 380px.
                // FIX: Use actualNavBottom (truly raw) for tall nav bar detection. Native padding is capped at 300dp.
                var isTallNavBar = actualNavBottom > 350;
                var isXiaomiTotalFailureFloor = actualNavBottom === 0 && nativePaddingBottom >= 200;
-               var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 200;
+               var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 150 && nativePaddingBottom > actualNavBottom + 50;
                // IME open: nativePaddingBottom exceeds actualNavBottom by > 100dp (keyboard taller than nav bar).
                // Exclude tall nav bar and Xiaomi floor cases where nativePaddingBottom is capped/floored.
                var isImeOpen = !isTallNavBar && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && nativePaddingBottom > actualNavBottom + 100;
@@ -299,7 +301,7 @@
                           // Case 1: IME open — keyboard taller than nav bar, not tall nav bar or Xiaomi floor.
                           var isTallNavBar = actualNavBottom > 350;
                           var isXiaomiTotalFailureFloor = actualNavBottom === 0 && nativePaddingBottom >= 200;
-                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 200;
+                          var isXiaomiPartialFailureFloor = actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 150 && nativePaddingBottom > actualNavBottom + 50;
                           var isImeOpen = !isTallNavBar && !isXiaomiTotalFailureFloor && !isXiaomiPartialFailureFloor && nativePaddingBottom > actualNavBottom + 100;
 
                           if (isImeOpen) {

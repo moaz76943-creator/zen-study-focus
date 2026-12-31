@@ -55,10 +55,12 @@ assert.ok(java.includes('Math.max(navBottom, ime.bottom)'),
 assert.ok(java.includes('isGestureNav ? 32 : 100'),
   'minimum nav-bar fallback (32dp gesture, 100dp 3-button for Xiaomi HyperOS) must be present');
 // Xiaomi 3-button absolute floor: 200dp for total detection failure (reported 0dp only)
-assert.ok(java.includes('reportedNavBarDp == 0'),
-  'Xiaomi 3-button absolute floor must trigger ONLY when reported nav bar is 0dp (total detection failure)');
-assert.ok(java.includes('absoluteMinNavDp = 200'),
-  'Xiaomi 3-button absolute floor must be 200dp (not 800dp) to avoid viewport destruction');
+// AND 150dp for broken 3-button nav reporting (gesture handle present, no visible nav bar, reported < 80dp).
+// The broken-reporting floor prevents floating pill overlap and clipped bottom cards on Xiaomi Android 15.
+assert.ok(java.includes('isXiaomiBroken3ButtonNavPreUnion'),
+  'Xiaomi broken 3-button nav detection must check pre-union reportedNavBarDp (zero or < 80dp) with gesture handle');
+assert.ok(java.includes('absoluteMinNavDp = 150') && java.includes('absoluteMinNavDp = 200'),
+  'Xiaomi floors: 150dp for broken reporting, 200dp for total failure (large font: 200/300) to avoid viewport destruction');
 assert.ok(java.includes('bothInsetTypesPositive'),
   'Xiaomi detection must check both navigationBars and mandatorySystemGestures positive');
 assert.ok(java.includes('minStatusBarDp = 200'),
@@ -77,9 +79,9 @@ assert.ok(calibrator.includes("--df-bottom-nav-clearance"),
 assert.ok(calibrator.includes('minSafeClearance = 380') || calibrator.includes('Math.max(baseClearance, inflowClearance, 380)'),
   'calibrator must enforce 380px minimum clearance floor');
 // Xiaomi floor detection now uses CAPPED native padding (max 300dp) for positioning;
-// total/partial failure floor detected via actualNavBottom === 0 or < 200 with nativePaddingBottom >= 200
-assert.ok(calibrator.includes('actualNavBottom === 0 && nativePaddingBottom >= 200') && calibrator.includes('actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 200'),
-  'calibrator Xiaomi floor detection must use CAPPED native padding for positioning');
+// total/partial failure floor detected via actualNavBottom === 0 or < 200 with nativePaddingBottom >= 150 (broken reporting) or >= 200 (total failure)
+assert.ok(calibrator.includes('actualNavBottom === 0 && nativePaddingBottom >= 200') && calibrator.includes('actualNavBottom > 0 && actualNavBottom < 200 && nativePaddingBottom >= 150 && nativePaddingBottom > actualNavBottom + 50'),
+  'calibrator Xiaomi floor detection must use CAPPED native padding for positioning (150dp broken reporting, 200dp total failure)');
 console.log('✔ Calibrator pins safe-area variables to 0px and publishes the dock clearance reserve.');
 
 // ---- index.html dock formulas ----
@@ -150,8 +152,11 @@ assert.ok(java.includes('Math.max(systemBars.right, displayCutout.right)'),
   'landscape side nav bar / side cutout must be honoured on the right edge');
 assert.ok(java.includes('if (paddingTop == 0)'),
   'status-bar floor must apply ONLY on total detection failure (reported 0), never on top of a real report');
-assert.ok(java.includes('if (rawNavBottom == 0)'),
-  'nav-bar floor must apply ONLY on total detection failure (reported 0), never on top of a real report');
+// Nav-bar floor applies on total detection failure (rawNavBottom == 0) OR
+// Xiaomi broken 3-button nav reporting (gesture handle present, no visible nav bar, reported < 80dp).
+// This prevents the floating pill overlap and clipped bottom cards on Xiaomi Android 15.
+assert.ok(java.includes('isTotalOrBrokenFailure') || java.includes('isXiaomiBroken3ButtonNav'),
+  'nav-bar floor must apply on total failure OR Xiaomi broken 3-button nav reporting (reported < 80dp with gesture handle)');
 assert.ok(!java.includes('xiaomiMinNavDp'),
   'unconditional 200dp Xiaomi nav floor must not return (it crushed the viewport and clipped bottom cards)');
 assert.ok(html.includes('id="android15-systembars-final-guard"'),

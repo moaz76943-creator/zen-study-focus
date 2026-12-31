@@ -237,6 +237,12 @@ public class MainActivity extends AppCompatActivity {
             // Use the MAX of systemBars and navigationBars for all subsequent nav bar logic.
             int effectiveNavBarBottom = Math.max(systemBars.bottom, navigationBars.bottom);
             int effectiveNavBarDp = Math.round(effectiveNavBarBottom / density);
+            // Track Xiaomi broken 3-button nav BEFORE overriding reportedNavBarDp.
+            // Broken 3-button nav: gesture handle present, no visible nav bar, and
+            // reported nav bar is 0 or implausibly small (< 80dp). This includes the
+            // zero-report case caught by the Xiaomi fix above.
+            boolean isXiaomiBroken3ButtonNavPreUnion = isXiaomi && hasGestureHandle && !hasVisibleNavBar
+                    && (reportedNavBarDp == 0 || reportedNavBarDp < 80);
             // Override reportedNavBarDp with the effective (union) value for floor logic
             reportedNavBarDp = effectiveNavBarDp;
             // Ensure rawNavBottom uses the effective nav bar height (not just systemBars.bottom)
@@ -263,21 +269,30 @@ public class MainActivity extends AppCompatActivity {
             float fontScale = getResources().getConfiguration().fontScale;
             boolean isXiaomiLargeFont = isXiaomi && fontScale > 1.3f;
 
-            // Defensive floors apply ONLY on total detection failure (reported == 0).
+            // Detect broken 3-button nav reporting on Xiaomi: system reports zero or
+            // an implausibly small nav bar height (< 80dp) while gesture handle exists
+            // and no visible nav bar. This indicates split/broken reporting (e.g.,
+            // systemBars.bottom = status bar only, navigationBars.bottom = 0).
+            // Use the pre-union flag captured before reportedNavBarDp was overridden.
+            boolean isXiaomiBroken3ButtonNav = isXiaomiBroken3ButtonNavPreUnion;
+
+            // Defensive floors apply on total detection failure (reported == 0) OR
+            // on Xiaomi broken 3-button nav reporting (reported >= 0 but < 80dp).
             // UNCONDITIONAL floors (the previous 200dp status / 200dp Xiaomi nav /
             // 100dp nav applied on top of real reports) crushed the WebView layout
             // viewport by up to ~400dp on Xiaomi Android 15: bottom cards clipped
             // under the nav bar and SovereignInsetsCalibrator misread the inflated
             // paddingBottom as an open keyboard, shifting the floating Studios pill
             // up over in-flow content. A real reported inset is always honoured as-is;
-            // the floor exists solely so a build that reports nothing still clears
-            // the bars (overlap is worse than a one-off empty band).
+            // the floor exists solely so a build that reports nothing (or reports a
+            // broken value on Xiaomi 3-button nav) still clears the bars.
             if (paddingTop == 0) {
                 int minStatusBarDp = 200;
                 paddingTop = Math.round(minStatusBarDp * density);
             }
             int navBottom = rawNavBottom;
-            if (rawNavBottom == 0) {
+            boolean isTotalOrBrokenFailure = (rawNavBottom == 0) || isXiaomiBroken3ButtonNav;
+            if (isTotalOrBrokenFailure) {
                 int minNavDp = isGestureNav ? 32 : 100;
                 navBottom = Math.round(minNavDp * density);
             }
@@ -305,15 +320,34 @@ public class MainActivity extends AppCompatActivity {
                 // to 200dp on real devices, crushing the WebView viewport and
                 // producing the black band, clipped bottom cards and drifted
                 // Studios pill/FAB geometry.
-                if (reportedNavBarDp == 0) {
-                    int absoluteMinNavDp = 200;
-                    if (isXiaomiLargeFont) absoluteMinNavDp = 300;
+                // ALSO handle broken 3-button nav reporting: zero or implausibly
+                // small reported nav bar (< 80dp) with gesture handle present.
+                // For broken reporting, use a smaller floor (150dp / 200dp large font)
+                // since we know a nav bar exists (gesture handle present) — the 200/300dp
+                // total-failure floor creates a large gap between viewport and real nav bar
+                // that lets the FAB/Studios pill render into the system nav bar area.
+                // True total failure (no gesture handle, reported 0) uses 200/300 floor.
+                if (isXiaomiBroken3ButtonNavPreUnion || reportedNavBarDp == 0) {
+                    int absoluteMinNavDp;
+                    boolean isBrokenReporting = isXiaomiBroken3ButtonNavPreUnion;
+                    if (isBrokenReporting) {
+                        // Broken 3-button nav: gesture handle present but reported height < 80dp
+                        // (including zero). Real 3-button nav on Xiaomi is typically 48-126dp.
+                        // Use 150dp floor (covers max typical + margin) to avoid excessive gap.
+                        // Large font: 200dp.
+                        absoluteMinNavDp = 150;
+                        if (isXiaomiLargeFont) absoluteMinNavDp = 200;
+                    } else {
+                        // True total detection failure: reported 0dp with no gesture handle.
+                        absoluteMinNavDp = 200;
+                        if (isXiaomiLargeFont) absoluteMinNavDp = 300;
+                    }
                     int absoluteMinNavPx = Math.round(absoluteMinNavDp * density);
                     if (navBottom < absoluteMinNavPx) navBottom = absoluteMinNavPx;
                     // Also floor rawNavBottom for calibrator dock math so floating stack
                     // positions match the native viewport padding. Without this, calibrator
                     // receives under-reported value (e.g. gesture handle ~32dp) while native
-                    // padding uses 200dp floor, causing Studios pill/FAB overlap with content.
+                    // padding uses floor, causing Studios pill/FAB overlap with content.
                     rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
                     floorApplied = true;
                 }
@@ -323,7 +357,8 @@ public class MainActivity extends AppCompatActivity {
                 // launch, crushing the WebView viewport into a black band above the
                 // nav bar (bottom cards looked clipped) and pushing the Studios pill /
                 // FAB geometry out of sync on compressed viewports. The absolute floor
-                // above exists solely for total detection failure (reported 0dp);
+                // above exists solely for total detection failure (reported 0dp) OR
+                // broken 3-button nav reporting (reported > 0 but < 80dp);
                 paddingBottom = Math.max(navBottom, ime.bottom);
             }
 
