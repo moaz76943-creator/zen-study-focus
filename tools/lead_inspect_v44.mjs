@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const BASE = 'file://' + path.resolve('android/app/src/main/assets/web/index.html');
+const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+const ctx = await browser.newContext({ viewport: { width: 412, height: 915 } });
+const page = await ctx.newPage();
+await page.goto(BASE, { waitUntil: 'load' });
+await page.waitForTimeout(1500);
+await page.evaluate(() => document.getElementById('navSounds').click());
+await page.waitForTimeout(400);
+const info = await page.evaluate(() => Array.from(document.querySelectorAll('#soundsGridBox input')).slice(0, 4).map(i => ({ type: i.type, id: i.id, cls: i.className, html: i.outerHTML.slice(0, 200), rect: (() => { const r = i.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })() })));
+console.log(JSON.stringify(info, null, 1));
+const timer = await page.evaluate(() => { document.getElementById('navTimer').click(); return true; });
+await page.waitForTimeout(300);
+const q = await page.evaluate(() => { const e = document.getElementById('qtSkipLast'); return e ? e.outerHTML.slice(0, 300) : 'none'; });
+console.log('qtSkipLast:', q);
+await browser.close();

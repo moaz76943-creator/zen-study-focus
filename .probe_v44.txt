@@ -1,0 +1,291 @@
+====  m 412x915 ====
+{
+ "tag": "m",
+ "out": {
+  "sec-timer": {
+   "active": "sec-timer",
+   "docScrollW": 412,
+   "winW": 412,
+   "out": [],
+   "docH": 2955
+  },
+  "sec-tasks": {
+   "active": "sec-tasks",
+   "docScrollW": 412,
+   "winW": 412,
+   "out": [],
+   "docH": 2342
+  },
+  "sec-calendar": {
+   "active": "sec-calendar",
+   "docScrollW": 412,
+   "winW": 412,
+   "out": [],
+   "docH": 1632
+  },
+  "sec-notes": {
+   "active": "sec-notes",
+   "docScrollW": 412,
+   "winW": 412,
+   "out": [],
+   "docH": 4417
+  },
+  "sec-sounds": {
+   "active": "sec-sounds",
+   "docScrollW": 412,
+   "winW": 412,
+   "out": [],
+   "docH": 2629
+  },
+  "sec-analytics": {
+   "active": "sec-analytics",
+   "docScrollW": 412,
+   "winW": 412,
+   "out": [],
+   "docH": 2569
+  }
+ },
+ "sounds": {
+  "kids": [
+   {
+    "id": "natureSoundsHeader",
+    "order": "0",
+    "top": 186,
+    "h": 90
+   },
+   {
+    "id": "df-tone-picker-card",
+    "order": "5",
+    "top": 1599,
+    "h": 520
+   },
+   {
+    "id": "segmented-pills-bar",
+    "order": "1",
+    "top": 305,
+    "h": 58
+   },
+   {
+    "id": "soundsGridBox",
+    "order": "2",
+    "top": 391,
+    "h": 944
+   },
+   {
+    "id": "mixer-status-bar",
+    "order": "3",
+    "top": 1349,
+    "h": 99
+   },
+   {
+    "id": "dfPillar5SpatialMount",
+    "order": "4",
+    "top": 1476,
+    "h": 98
+   }
+  ],
+  "mount": "false",
+  "mountH": 98
+ },
+ "pill": {
+  "w": 138,
+  "h": 48,
+  "top": 791,
+  "left": 262
+ },
+ "errors": []
+}
+====  d 1280x1000 ====
+{
+ "tag": "d",
+ "out": {
+  "sec-timer": {
+   "active": "sec-timer",
+   "docScrollW": 1280,
+   "winW": 1280,
+   "out": [],
+   "docH": 3002
+  },
+  "sec-tasks": {
+   "active": "sec-tasks",
+   "docScrollW": 1280,
+   "winW": 1280,
+   "out": [],
+   "docH": 2154
+  },
+  "sec-calendar": {
+   "active": "sec-calendar",
+   "docScrollW": 1280,
+   "winW": 1280,
+   "out": [],
+   "docH": 1946
+  },
+  "sec-notes": {
+   "active": "sec-notes",
+   "docScrollW": 1280,
+   "winW": 1280,
+   "out": [],
+   "docH": 3463
+  },
+  "sec-sounds": {
+   "active": "sec-sounds",
+   "docScrollW": 1280,
+   "winW": 1280,
+   "out": [],
+   "docH": 2341
+  },
+  "sec-analytics": {
+   "active": "sec-analytics",
+   "docScrollW": 1280,
+   "winW": 1280,
+   "out": [],
+   "docH": 1922
+  }
+ },
+ "sounds": {
+  "kids": [
+   {
+    "id": "natureSoundsHeader",
+    "order": "0",
+    "top": 211,
+    "h": 100
+   },
+   {
+    "id": "df-tone-picker-card",
+    "order": "5",
+    "top": 1275,
+    "h": 535
+   },
+   {
+    "id": "segmented-pills-bar",
+    "order": "1",
+    "top": 339,
+    "h": 58
+   },
+   {
+    "id": "soundsGridBox",
+    "order": "2",
+    "top": 425,
+    "h": 600
+   },
+   {
+    "id": "mixer-status-bar",
+    "order": "3",
+    "top": 1039,
+    "h": 103
+   },
+   {
+    "id": "dfPillar5SpatialMount",
+    "order": "4",
+    "top": 1171,
+    "h": 78
+   }
+  ],
+  "mount": "false",
+  "mountH": 78
+ },
+ "pill": {
+  "w": 160,
+  "h": 48,
+  "top": 876,
+  "left": 1108
+ },
+ "errors": []
+}
+====  s 320x640 ====
+{
+ "tag": "s",
+ "out": {
+  "sec-timer": {
+   "active": "sec-timer",
+   "docScrollW": 320,
+   "winW": 320,
+   "out": [],
+   "docH": 3394
+  },
+  "sec-tasks": {
+   "active": "sec-tasks",
+   "docScrollW": 320,
+   "winW": 320,
+   "out": [],
+   "docH": 2739
+  },
+  "sec-calendar": {
+   "active": "sec-calendar",
+   "docScrollW": 320,
+   "winW": 320,
+   "out": [],
+   "docH": 1713
+  },
+  "sec-notes": {
+   "active": "sec-notes",
+   "docScrollW": 320,
+   "winW": 320,
+   "out": [],
+   "docH": 5001
+  },
+  "sec-sounds": {
+   "active": "sec-sounds",
+   "docScrollW": 320,
+   "winW": 320,
+   "out": [],
+   "docH": 2944
+  },
+  "sec-analytics": {
+   "active": "sec-analytics",
+   "docScrollW": 320,
+   "winW": 320,
+   "out": [],
+   "docH": 3018
+  }
+ },
+ "sounds": {
+  "kids": [
+   {
+    "id": "natureSoundsHeader",
+    "order": "0",
+    "top": 242,
+    "h": 128
+   },
+   {
+    "id": "df-tone-picker-card",
+    "order": "5",
+    "top": 1631,
+    "h": 802
+   },
+   {
+    "id": "segmented-pills-bar",
+    "order": "1",
+    "top": 399,
+    "h": 69
+   },
+   {
+    "id": "soundsGridBox",
+    "order": "2",
+    "top": 496,
+    "h": 772
+   },
+   {
+    "id": "mixer-status-bar",
+    "order": "3",
+    "top": 1282,
+    "h": 153
+   },
+   {
+    "id": "dfPillar5SpatialMount",
+    "order": "4",
+    "top": 1463,
+    "h": 143
+   }
+  ],
+  "mount": "false",
+  "mountH": 143
+ },
+ "pill": {
+  "w": 138,
+  "h": 48,
+  "top": 516,
+  "left": 170
+ },
+ "errors": []
+}
