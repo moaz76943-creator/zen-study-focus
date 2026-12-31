@@ -4,15 +4,7 @@
       "dims": {
         "active": "sec-timer",
         "over": false,
-        "out": [
-          {
-            "tag": "BUTTON",
-            "id": "",
-            "cls": "",
-            "l": 396,
-            "r": 527
-          }
-        ],
+        "out": [],
         "docScrollW": 412,
         "winW": 412
       }
@@ -52,71 +44,71 @@
             "tag": "BUTTON",
             "id": "",
             "cls": "ns-template",
-            "l": 381,
-            "r": 489
+            "l": 359,
+            "r": 466
           },
           {
             "tag": "SPAN",
             "id": "",
             "cls": "",
-            "l": 423,
-            "r": 447
+            "l": 400,
+            "r": 425
           },
           {
             "tag": "STRONG",
             "id": "",
             "cls": "",
-            "l": 390,
-            "r": 480
+            "l": 367,
+            "r": 458
           },
           {
             "tag": "BUTTON",
             "id": "",
             "cls": "ns-template",
-            "l": 498,
-            "r": 606
+            "l": 475,
+            "r": 556
           },
           {
             "tag": "SPAN",
             "id": "",
             "cls": "",
-            "l": 540,
-            "r": 564
+            "l": 503,
+            "r": 527
           },
           {
             "tag": "STRONG",
             "id": "",
             "cls": "",
-            "l": 520,
-            "r": 584
+            "l": 483,
+            "r": 548
           },
           {
             "tag": "BUTTON",
             "id": "",
             "cls": "ns-template",
-            "l": 615,
-            "r": 723
+            "l": 565,
+            "r": 646
           },
           {
             "tag": "SPAN",
             "id": "",
             "cls": "",
-            "l": 657,
-            "r": 681
+            "l": 593,
+            "r": 617
           },
           {
             "tag": "STRONG",
             "id": "",
             "cls": "",
-            "l": 636,
-            "r": 702
+            "l": 573,
+            "r": 638
           },
           {
             "tag": "BUTTON",
             "id": "",
             "cls": "ns-template",
-            "l": 732,
-            "r": 840
+            "l": 655,
+            "r": 734
           }
         ],
         "docScrollW": 412,
@@ -127,15 +119,7 @@
       "dims": {
         "active": "sec-sounds",
         "over": false,
-        "out": [
-          {
-            "tag": "BUTTON",
-            "id": "",
-            "cls": "seg-pill",
-            "l": 318,
-            "r": 420
-          }
-        ],
+        "out": [],
         "docScrollW": 412,
         "winW": 412
       }
@@ -223,7 +207,9 @@
     "hasPill": true
   },
   "drawer": {
-    "hasDrawer": false
+    "hasDrawer": true,
+    "cards": 10,
+    "overlayId": "zenStudioDrawerOverlay"
   },
   "errors": [],
   "warnCount": 0
