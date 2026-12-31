@@ -1,0 +1,23 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const BASE = 'file://' + path.resolve('android/app/src/main/assets/web/index.html');
+const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const ctx = await browser.newContext({ viewport: { width: 412, height: 915 } });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => { if (m.type() === 'error') errors.push('C: ' + m.text()); });
+await page.goto(BASE, { waitUntil: 'load' });
+await page.waitForTimeout(1500);
+await page.evaluate(() => document.getElementById('navSounds').click());
+await page.waitForTimeout(400);
+const btn = page.locator('#soundsGridBox .sound-Rich-tile .stile-play-btn').first();
+await btn.click({ force: true });
+await page.waitForTimeout(1200);
+console.log('after real click:', await page.evaluate(() => {
+  const t = document.querySelector('#soundsGridBox .sound-Rich-tile');
+  return { cls: t.className, aria: t.querySelector('.stile-play-btn').getAttribute('aria-pressed'), txt: t.querySelector('.stile-play-btn').textContent, status: document.getElementById('mixerStatusTxt').textContent };
+}));
+console.log('toast: ', await page.evaluate(() => { const els=[...document.querySelectorAll('div')].filter(d=>/toast/i.test(d.className||d.id)); return els.map(e=>e.textContent).slice(0,3); }));
+console.log('errors:', errors.slice(0,10));
+await browser.close();

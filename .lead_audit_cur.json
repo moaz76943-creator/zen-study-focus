@@ -1,0 +1,216 @@
+{
+  "report": {
+    "sec-timer": {
+      "dims": {
+        "active": "sec-timer",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-tasks": {
+      "dims": {
+        "active": "sec-tasks",
+        "over": false,
+        "out": [
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "df-btn ",
+            "l": 317,
+            "r": 426
+          }
+        ],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-calendar": {
+      "dims": {
+        "active": "sec-calendar",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-notes": {
+      "dims": {
+        "active": "sec-notes",
+        "over": false,
+        "out": [
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 359,
+            "r": 466
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "",
+            "l": 400,
+            "r": 425
+          },
+          {
+            "tag": "STRONG",
+            "id": "",
+            "cls": "",
+            "l": 367,
+            "r": 458
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 475,
+            "r": 556
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "",
+            "l": 503,
+            "r": 527
+          },
+          {
+            "tag": "STRONG",
+            "id": "",
+            "cls": "",
+            "l": 483,
+            "r": 548
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 565,
+            "r": 646
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "",
+            "l": 593,
+            "r": 617
+          },
+          {
+            "tag": "STRONG",
+            "id": "",
+            "cls": "",
+            "l": 573,
+            "r": 638
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ns-template",
+            "l": 655,
+            "r": 734
+          }
+        ],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-sounds": {
+      "dims": {
+        "active": "sec-sounds",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-analytics": {
+      "dims": {
+        "active": "sec-analytics",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    },
+    "sec-flashcards": {
+      "dims": {
+        "active": "sec-flashcards",
+        "over": false,
+        "out": [],
+        "docScrollW": 412,
+        "winW": 412
+      }
+    }
+  },
+  "sounds": {
+    "kids": [
+      {
+        "id": "natureSoundsHeader",
+        "order": "0",
+        "h": 90,
+        "top": 186
+      },
+      {
+        "id": "df-tone-picker-card",
+        "order": "5",
+        "h": 520,
+        "top": 1604
+      },
+      {
+        "id": "segmented-pills-bar",
+        "order": "1",
+        "h": 58,
+        "top": 305
+      },
+      {
+        "id": "soundsGridBox",
+        "order": "2",
+        "h": 949,
+        "top": 391
+      },
+      {
+        "id": "mixer-status-bar",
+        "order": "3",
+        "h": 99,
+        "top": 1354
+      },
+      {
+        "id": "dfPillar5SpatialMount",
+        "order": "4",
+        "h": 98,
+        "top": 1481
+      }
+    ],
+    "mountAria": "false",
+    "mountH": 98,
+    "headerTop": 186,
+    "gridTop": 391,
+    "gridCount": 9,
+    "launcherAria": "false",
+    "hasCollapseBtn": true,
+    "spatialVisibleText": "✦ 360° Acoustic Physics3D Spatial Audio & Bio-Frequency Synthesis▸Expand 3D Spat"
+  },
+  "toggle1": {
+    "before": 98
+  },
+  "toggle2": {
+    "h": 1112,
+    "aria": "true",
+    "launcherAria": "true"
+  },
+  "toggle3": {
+    "h": 98,
+    "aria": "false"
+  },
+  "studio": {
+    "hasPill": true
+  },
+  "drawer": {
+    "hasDrawer": true,
+    "cards": 10,
+    "overlayId": "zenStudioDrawerOverlay"
+  },
+  "errors": [],
+  "warnCount": 0
+}
