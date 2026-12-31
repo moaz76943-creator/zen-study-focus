@@ -1908,15 +1908,14 @@ header, .app-header, .top-bar, .dynamic-hero-header {
 #htmlRoot #zenStudioTriggerPill {
   bottom: var(--df-studios-pill-bottom, 76px) !important;
   /* Never reach across into the FAB zone (left:24px + 54px FAB + 12px gap = 90px) or
-     the Scratchpad trigger zone (left:90px, max-width: min(320px, calc(50vw - 66px)))
-     on narrow screens: the inline 220px min-width forced the pill over the FAB /
-     scratchpad trigger on 320-360px devices.
-     Unified formula: min(320px, calc(50vw - 66px)) reserves space for FAB (90px) +
-     scratchpad (up to 50vw - 48px on narrow screens, 280px on wide) + 12px gaps.
-     STRONGER FORMULA: calc(100vw - 102px) ensures pill right edge stays at least
-     12px from FAB zone (90px) on ALL screen widths, not just 50vw-based. */
-  min-width: 0 !important;
-  max-width: min(320px, calc(100vw - 102px)) !important;
+       the Scratchpad trigger zone (left:90px, max-width: min(320px, calc(50vw - 66px)))\
+       on narrow screens: the inline 220px min-width forced the pill over the FAB /
+       scratchpad trigger on 320-360px devices.
+       Unified formula: min(320px, calc(50vw - 66px)) reserves space for FAB (90px) +
+       scratchpad (up to 50vw - 48px on narrow screens, 280px on wide) + 12px gaps.
+       This formula works at the 656px breakpoint for both narrow and wide screens. */
+    min-width: 0 !important;
+    max-width: min(320px, calc(50vw - 66px)) !important;
   /* Hard geometry lock: prevent pill from stretching vertically or wrapping.
      Ensures 48-56px touch target with ellipsis for long labels. */
   height: auto !important;
@@ -2045,10 +2044,11 @@ header, .app-header, .top-bar, .dynamic-hero-header {
 }
 /* LANDSCAPE 3-BUTTON NAV GUARD: On landscape, the 3-button nav bar may be on
    the left/right edge. The calibrator handles this via --df-safe-left/right,
-   but add a defensive max-width constraint for the Studios pill. */
+   but add a defensive max-width constraint for the Studios pill.
+   Use the same unified formula that reserves space for FAB + scratchpad. */
 @media (orientation: landscape) and (max-height: 450px) {
 #htmlRoot #zenStudioTriggerPill {
-  max-width: min(320px, calc(100vw - 102px)) !important;
+  max-width: min(320px, calc(50vw - 66px)) !important;
 }
 }
 </style>
