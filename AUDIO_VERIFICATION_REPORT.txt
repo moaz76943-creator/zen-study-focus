@@ -281,3 +281,25 @@ Verification: node tools/run_tests.mjs -> tests: 563 passed: 563 failed: 0
 known-failing: 0 (tests/KNOWN_FAILING.txt unchanged and empty).
 Security/SAF/test invariants untouched: working tree had no production
 edits this pass.
+
+ADDENDUM 2026-12-31 (Lead Audio Engineer, integration/master-qa-verified-v21):
+Fresh full-surface re-audit. No production code changes required; all
+hardening held. Measured this pass (ffmpeg f32le decode, per channel):
+- .ogg loops (9): DC <= 3.4e-05 (night 3.41e-05 max), per-channel loop
+  wrap jump <= 1.77x mean adjacent step (flowing_water ch0 worst,
+  0.0265 absolute), peaks <= 0.849 (rain_window) — all within thresholds,
+  no re-encode needed. LICENSES.json provenance intact.
+- AudioContext: single creation site (audio_core.js getContext);
+  gesture+visible gates intact; all app.js ctx.resume() sites funnel
+  through AudioCore.resumeContext() with only AudioCore-absent legacy
+  fallbacks; dfPlayNatureSound routes via dfGetSafeMasterDestination +
+  dfStartGuardedRawLoop (buffer substituted, stop-tracked).
+- Noise/binaural/spatial: creation sites all pass crossfade:true;
+  spatial panner anchored 1m forward; HRTF/EQ chain ends on AudioCore
+  master; autonomous noise loop engines use AudioCore.createVoice.
+- Zero autoplay / instant Stop guards verified by the six standalone
+  audio suites (static_elimination, hiss_resurrection_guard,
+  no_destination_bypass, hiss_shield_permanent,
+  poststop_resurrection_guard, test_audio_analysis_fixed) — all PASS.
+Verification: node tools/run_tests.mjs -> tests: 564 passed: 564
+failed: 0 known-failing: 0. No security/SAF/test invariants touched.
