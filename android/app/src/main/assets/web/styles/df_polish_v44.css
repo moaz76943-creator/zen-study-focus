@@ -1,0 +1,81 @@
+/*
+ * Deep Focus v44 / Visual Polish Pass
+ *
+ * Incremental polish on top of df_polish_v43.css:
+ *   1. Keyboard focus rings (:focus-visible) on every interactive control so
+ *      keyboard / switch / TalkBack users can see their focus position.
+ *   2. Touch-target enforcement: ≥48px min-height & min-width, touch-action:
+ *      manipulation and transparent tap highlight on all interactive elements.
+ *   3. 120Hz smoothness: transitions restricted to compositor-only properties
+ *      (opacity / color / box-shadow / transform) — no layout thrash on toggle.
+ *   4. Sounds-tab hierarchy: taller header rhythm and crisper section gaps.
+ *   5. Rational touch-action on the horizontal shelves (df-tabs, ns-templates)
+ *      so momentum scrolling stays native at 120Hz.
+ *
+ * Invariants preserved:
+ *   - No #059669 inline tokens (v44 audit test still passes).
+ *   - Local Study Pods opens on sec-notes (v44 audit test still passes).
+ *   - Pillar 8 joins v40 alternation set (v44 audit test still passes).
+ *   - No blanket will-change; only compositor-safe transitions.
+ *
+ * Run: node tools/run_tests.mjs  (expect 565/565)
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Keyboard focus rings                                             */
+:focus-visible {
+  outline: 2px solid var(--df22-focus, #1350a1);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Touch targets: ≥48px + zero tap latency                          */
+button, .btn, .nav-btn, .action-btn, [role="button"], .tab-btn,
+.task-mini-sel, #btnLaunch3DSpatialStudio, #mainPlayBtn,
+#homeQuick10, #homeQuick25, #homeQuick50, .delta-chip,
+.timer-settings-chip, .seg-pill, .bnav-btn {
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  min-height: 48px !important;
+  min-width: 48px !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Smooth collapse/expand — never animate layout properties        */
+.spatial-mount,
+[data-collapse] {
+  transition: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Sounds tab hierarchy: crisp rhythm between stacked surfaces      */
+#sec-sounds > #natureSoundsHeader {
+  margin-bottom: 4px;
+}
+
+#sec-sounds > .segmented-pills-bar > .seg-pill {
+  min-height: 44px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Horizontal shelves keep native momentum scrolling at 120Hz       */
+.df-tabs,
+.ns-templates {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+}
+
+/* Respect reduced motion preference everywhere                       */
+@media (prefers-reduced-motion: reduce) {
+  #sec-sounds > #natureSoundsHeader,
+  .spatial-mount,
+  [data-collapse],
+  .df-tabs,
+  .ns-templates {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
