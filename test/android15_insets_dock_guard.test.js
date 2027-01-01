@@ -55,12 +55,15 @@ assert.ok(java.includes('Math.max(navBottom, ime.bottom)'),
 assert.ok(java.includes('isGestureNav ? 32 : 100'),
   'minimum nav-bar fallback (32dp gesture, 100dp 3-button for Xiaomi HyperOS) must be present');
 // Xiaomi 3-button absolute floor: 200dp for total detection failure (reported 0dp only)
-// AND 150dp for broken 3-button nav reporting (gesture handle present, no visible nav bar, reported < 80dp).
-// The broken-reporting floor prevents floating pill overlap and clipped bottom cards on Xiaomi Android 15.
+// AND 130dp for broken 3-button nav reporting (gesture handle present, no visible nav bar, reported < 80dp).
+// The tighter broken-reporting floor (covers max typical 126dp + small margin) prevents
+// native padding exceeding real nav bar height, which caused floating pill overlap
+// and clipped bottom cards on Xiaomi Android 15.
+// Large font: 180dp for broken reporting, 300dp for total failure.
 assert.ok(java.includes('isXiaomiBroken3ButtonNavPreUnion'),
   'Xiaomi broken 3-button nav detection must check pre-union reportedNavBarDp (zero or < 80dp) with gesture handle');
-assert.ok(java.includes('absoluteMinNavDp = 150') && java.includes('absoluteMinNavDp = 200'),
-  'Xiaomi floors: 150dp for broken reporting, 200dp for total failure (large font: 200/300) to avoid viewport destruction');
+assert.ok(java.includes('absoluteMinNavDp = 130') && java.includes('absoluteMinNavDp = 200'),
+  'Xiaomi floors: 130dp for broken reporting, 200dp for total failure (large font: 180/300) to avoid viewport destruction');
 assert.ok(java.includes('bothInsetTypesPositive'),
   'Xiaomi detection must check both navigationBars and mandatorySystemGestures positive');
 assert.ok(java.includes('minStatusBarDp = 200'),

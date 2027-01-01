@@ -279,7 +279,7 @@ public class MainActivity extends AppCompatActivity {
             // and no visible nav bar. This indicates split/broken reporting (e.g.,
             // systemBars.bottom = status bar only, navigationBars.bottom = 0).
             // ALSO detect implausibly small reported nav bar on 3-button nav where
-            // visible nav bar exists but height is < 80dp (gesture handle mistaken for nav bar).
+            // visible nav bar exists but height is < 80dp (gestue handle mistaken for nav bar).
             // Use the pre-union flag captured before reportedNavBarDp was overridden.
             boolean isXiaomiBroken3ButtonNav = isXiaomiBroken3ButtonNavPreUnion || isXiaomiImplausibleNavBar;
 
@@ -338,14 +338,14 @@ public class MainActivity extends AppCompatActivity {
                 // True total failure (no gesture handle, reported 0) uses 200/300 floor.
                 if (isXiaomiBroken3ButtonNavPreUnion || isXiaomiImplausibleNavBar || reportedNavBarDp == 0) {
                     int absoluteMinNavDp;
-                    boolean isBrokenReporting = isXiaomiBroken3ButtonNavPreUnion;
+                    boolean isBrokenReporting = isXiaomiBroken3ButtonNavPreUnion || isXiaomiImplausibleNavBar;
                     if (isBrokenReporting) {
                         // Broken 3-button nav: gesture handle present but reported height < 80dp
                         // (including zero). Real 3-button nav on Xiaomi is typically 48-126dp.
-                        // Use 150dp floor (covers max typical + margin) to avoid excessive gap.
-                        // Large font: 200dp.
-                        absoluteMinNavDp = 150;
-                        if (isXiaomiLargeFont) absoluteMinNavDp = 200;
+                        // Use 130dp floor (covers max typical 126dp + small margin) to avoid excessive gap.
+                        // Large font: 180dp.
+                        absoluteMinNavDp = 130;
+                        if (isXiaomiLargeFont) absoluteMinNavDp = 180;
                     } else {
                         // True total detection failure: reported 0dp with no gesture handle.
                         absoluteMinNavDp = 200;
@@ -357,7 +357,14 @@ public class MainActivity extends AppCompatActivity {
                     // positions match the native viewport padding. Without this, calibrator
                     // receives under-reported value (e.g. gesture handle ~32dp) while native
                     // padding uses floor, causing Studios pill/FAB overlap with content.
+                    // For broken reporting, send the FLOORED value to calibrator so its
+                    // navBarExcess calculation (actualNavBottom - nativePaddingBottom) can
+                    // correctly account for native padding exceeding real nav bar height.
                     rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
+                    // Also update trulyRawNavBottom for calibrator geometry (param 2).
+                    // For broken reporting, the raw reported value (e.g. 32dp gesture handle)
+                    // is not the real nav bar height; the floored value is a better estimate.
+                    trulyRawNavBottom = Math.max(trulyRawNavBottom, absoluteMinNavPx);
                     floorApplied = true;
                 }
                 // Real reported 3-button nav bar heights (typically 48-126dp on Xiaomi
