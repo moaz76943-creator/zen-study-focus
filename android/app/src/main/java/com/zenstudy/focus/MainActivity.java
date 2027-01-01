@@ -241,8 +241,13 @@ public class MainActivity extends AppCompatActivity {
             // Broken 3-button nav: gesture handle present, no visible nav bar, and
             // reported nav bar is 0 or implausibly small (< 80dp). This includes the
             // zero-report case caught by the Xiaomi fix above.
+            // ALSO handle case where visible nav bar exists but reported height is implausibly
+            // small for 3-button nav (< 80dp) on Xiaomi — indicates gesture handle height
+            // mistakenly reported as nav bar height.
             boolean isXiaomiBroken3ButtonNavPreUnion = isXiaomi && hasGestureHandle && !hasVisibleNavBar
                     && (reportedNavBarDp == 0 || reportedNavBarDp < 80);
+            boolean isXiaomiImplausibleNavBar = isXiaomi && !isGestureNav && hasVisibleNavBar
+                    && reportedNavBarDp > 0 && reportedNavBarDp < 80;
             // Override reportedNavBarDp with the effective (union) value for floor logic
             reportedNavBarDp = effectiveNavBarDp;
             // Ensure rawNavBottom uses the effective nav bar height (not just systemBars.bottom)
@@ -273,8 +278,10 @@ public class MainActivity extends AppCompatActivity {
             // an implausibly small nav bar height (< 80dp) while gesture handle exists
             // and no visible nav bar. This indicates split/broken reporting (e.g.,
             // systemBars.bottom = status bar only, navigationBars.bottom = 0).
+            // ALSO detect implausibly small reported nav bar on 3-button nav where
+            // visible nav bar exists but height is < 80dp (gesture handle mistaken for nav bar).
             // Use the pre-union flag captured before reportedNavBarDp was overridden.
-            boolean isXiaomiBroken3ButtonNav = isXiaomiBroken3ButtonNavPreUnion;
+            boolean isXiaomiBroken3ButtonNav = isXiaomiBroken3ButtonNavPreUnion || isXiaomiImplausibleNavBar;
 
             // Defensive floors apply on total detection failure (reported == 0) OR
             // on Xiaomi broken 3-button nav reporting (reported >= 0 but < 80dp).
@@ -322,12 +329,14 @@ public class MainActivity extends AppCompatActivity {
                 // Studios pill/FAB geometry.
                 // ALSO handle broken 3-button nav reporting: zero or implausibly
                 // small reported nav bar (< 80dp) with gesture handle present.
+                // ALSO handle implausibly small reported nav bar on 3-button nav
+                // where visible nav bar exists but height is < 80dp.
                 // For broken reporting, use a smaller floor (150dp / 200dp large font)
                 // since we know a nav bar exists (gesture handle present) — the 200/300dp
                 // total-failure floor creates a large gap between viewport and real nav bar
                 // that lets the FAB/Studios pill render into the system nav bar area.
                 // True total failure (no gesture handle, reported 0) uses 200/300 floor.
-                if (isXiaomiBroken3ButtonNavPreUnion || reportedNavBarDp == 0) {
+                if (isXiaomiBroken3ButtonNavPreUnion || isXiaomiImplausibleNavBar || reportedNavBarDp == 0) {
                     int absoluteMinNavDp;
                     boolean isBrokenReporting = isXiaomiBroken3ButtonNavPreUnion;
                     if (isBrokenReporting) {

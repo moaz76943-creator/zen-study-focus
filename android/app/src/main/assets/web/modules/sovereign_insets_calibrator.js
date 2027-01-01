@@ -318,8 +318,9 @@
                           // Studios pill bottom with content end, eliminating overlap.
                           // The viewport cap (actualViewportHeight - 122) in applyCSSVariables prevents
                           // the shifted Studios pill from leaving the viewport.
+                          // FIX: Return NEGATIVE expansion to move Studios pill UP (decrease bottom value).
                           if (inflowClearance < baseClearance) {
-                            return baseClearance - inflowClearance;
+                            return inflowClearance - baseClearance;
                           }
 
                           // Case 3: Tall nav bar extending beyond native padding.
