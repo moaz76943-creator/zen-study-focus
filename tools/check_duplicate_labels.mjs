@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Check pack values for duplicate labels (spaced separator)
+// Works from any working directory — resolves i18n/ relative to this script.
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
 
-const repo = '/home/runner/work/zen-study-focus/zen-study-focus';
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const reg = JSON.parse(fs.readFileSync(path.join(repo, 'i18n/languages.json'), 'utf8'));
 const official = reg.languages.map(l => l.code);
 const packDir = path.join(repo, 'i18n/packs');
