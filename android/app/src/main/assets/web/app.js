@@ -66808,7 +66808,7 @@ function() {
         const item = document.createElement('div');
         item.style.cssText = 'background:' + k.bg + ';padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;display:flex;flex-direction:column;gap:2px;';
         const lbl = document.createElement('span');
-        lbl.style.cssText = 'font-size:10px;font-weight:700;color:#64748b;';
+        lbl.style.cssText = 'font-size:10px;font-weight:700;color:#334155;';
         lbl.textContent = k.label;
         const val = document.createElement('span');
         val.style.cssText = 'font-size:14px;font-weight:900;color:' + k.color + ';';
@@ -66969,12 +66969,12 @@ function() {
 
         const tierStars = '★'.repeat(topicObj.difficultyTier) + '☆'.repeat(3 - topicObj.difficultyTier);
         const tierBadge = document.createElement('span');
-        tierBadge.style.cssText = 'font-size:10px;font-weight:800;background:#fef3c7;color:#d97706;padding:2px 8px;border-radius:6px;';
+        tierBadge.style.cssText = 'font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;';
         tierBadge.textContent = 'Tier ' + topicObj.difficultyTier + ' (' + tierStars + ')';
 
         if (topicObj.highYield) {
           const hyBadge = document.createElement('span');
-          hyBadge.style.cssText = 'font-size:10px;font-weight:900;background:#fee2e2;color:#dc2626;padding:2px 8px;border-radius:6px;';
+          hyBadge.style.cssText = 'font-size:10px;font-weight:900;background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:6px;';
           hyBadge.textContent = '🔥 High-Yield';
           topRow.appendChild(hyBadge);
         }
@@ -68692,7 +68692,7 @@ function() {
     masteredBadge.textContent = '🌱 ' + state.totalMastered + ' Mastered Concepts';
 
     const streakBadge = document.createElement('span');
-    streakBadge.style.cssText = 'font-size:11px;font-weight:800;color:#db2777;background:#fdf2f8;border:1px solid #fbcfe8;padding:5px 12px;border-radius:999px;';
+    streakBadge.style.cssText = 'font-size:11px;font-weight:800;color:#9d174d;background:#fdf2f8;border:1px solid #fbcfe8;padding:5px 12px;border-radius:999px;';
     streakBadge.textContent = '🔥 ' + state.depthStreak + 'd Depth Streak';
 
     // Zen Focus Spotlight Toggle
