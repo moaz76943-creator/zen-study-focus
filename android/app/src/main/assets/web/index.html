@@ -332,9 +332,9 @@
       justify-content: center; font-size: 1.05rem; flex-shrink: 0; cursor: pointer;
     }
     .tp-amber { background: #fef3c7; color: #d97706; }
-    .tp-blue { background: #dbeafe; color: #2563eb; }
+    .tp-blue { background: #dbeafe; color: #1d4ed8; }
     .tp-emerald { background: #d1fae5; color: #047857; }
-    .tp-rose { background: #fce7f3; color: #db2777; }
+    .tp-rose { background: #fce7f3; color: #be185d; }
 
     /* Smart Calendar */
     .cal-header-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -2192,7 +2192,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
         <div class="domain-context-bar" id="sportContextBar">
           <div>
             <div style="font-size:0.72rem; font-weight:800; color:var(--emerald);" data-i18n="sportSetsTitle">🏋️ Workout Sets & Rest</div>
-            <div style="font-size:0.84rem; font-weight:900;" id="sportSetCounterTxt">Set 0 / 4 • 12 Reps</div>
+            <div style="font-size:0.84rem; font-weight:900; color:#0f172a;" id="sportSetCounterTxt">Set 0 / 4 • 12 Reps</div>
           </div>
           <div style="display:flex; gap:5px;">
             <button class="delta-chip" onclick="logWorkoutSet()" data-i18n="btnLogSet">+1 Set ✓</button>
@@ -2203,7 +2203,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
         <div class="domain-context-bar" id="readContextBar">
           <div>
             <div style="font-size:0.72rem; font-weight:800; color:var(--violet);" data-i18n="readTrackerTitle">📖 Reading Session Progress</div>
-            <div style="font-size:0.84rem; font-weight:900;" id="readPagesCounterTxt">Pages Read Today: 0</div>
+            <div style="font-size:0.84rem; font-weight:900; color:#0f172a;" id="readPagesCounterTxt">Pages Read Today: 0</div>
           </div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <button class="delta-chip" onclick="addReadPages(5)">+5</button>
@@ -2498,7 +2498,7 @@ header, .app-header, .top-bar, .dynamic-hero-header {
               <div style="font-size:0.74rem; opacity:0.8;" data-i18n="waveFlowTitle">Weekly Performance Index</div>
               <div style="font-size:1.25rem; font-weight:700;"><span id="waveRecordedMinutes">0</span> <span style="font-size:0.75rem;opacity:.85;" id="waveUnit" data-i18n="waveUnit">min / 7 days</span></div>
             </div>
-            <span style="background:rgba(16,185,129,0.2); color:#34d399; padding:4px 10px; border-radius:99px; font-size:0.7rem; font-weight:800;" id="peakPerfBadge" data-i18n="peakPerfBadge">7 days</span>
+            <span style="background:rgba(16,185,129,0.2); color:#0f172a; padding:4px 10px; border-radius:99px; font-size:0.7rem; font-weight:800;" id="peakPerfBadge" data-i18n="peakPerfBadge">7 days</span>
           </div>
           <svg viewBox="0 0 320 95" style="width:100%; height:90px; overflow:visible;">
             <defs>
