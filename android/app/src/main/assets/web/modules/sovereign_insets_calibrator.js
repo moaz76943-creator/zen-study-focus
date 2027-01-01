@@ -523,12 +523,16 @@
               // Tall nav bar floor: when the real nav bar (insets.bottom) extends beyond the capped
               // native padding, the WebView viewport extends under the physical nav bar by
               // (insets.bottom - nativePaddingBottom). The Studios pill bottom (from viewport bottom)
-              // must stay at or above the nav bar top or it renders inside the system nav bar.
-              // The original upper-bound cap (navBarExcess - 122) forced the pill INTO the bar
-              // whenever navBarExcess < 122; swap to a floor that keeps content nav-bar-clear.
+              // must stay at or above the nav bar top (navBarExcess) or it renders inside the system nav bar.
+              // The floor is the maximum of: navBarExcess (to clear the intruding nav bar),
+              // capsuleHeight + 20 (base position above capsule). The viewport cap (actualViewportHeight - 122)
+              // is a separate upper bound applied earlier; we do NOT min() the floor with it, as that would
+              // allow the pill to sink into the nav bar on extremely compressed viewports (Xiaomi Android 15
+              // large fonts/accessibility). If viewport is too small to satisfy both, the cap wins but the
+              // floor ensures we never go below the nav bar top.
               var navBarExcess = Math.max(0, insets.bottom - nativePaddingBottom);
               if (navBarExcess > 0) {
-                var navBarFloor = Math.min(navBarExcess, Math.max(capsuleHeight + 20, actualViewportHeight > 0 ? actualViewportHeight - 122 : capsuleHeight + 20));
+                var navBarFloor = Math.max(navBarExcess, capsuleHeight + 20);
                 if (studiosPillBottom < navBarFloor) studiosPillBottom = navBarFloor;
               }
               root.style.setProperty('--df-studios-pill-bottom', studiosPillBottom + 'px', 'important');
