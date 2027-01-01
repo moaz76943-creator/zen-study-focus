@@ -336,8 +336,16 @@
                           // the calibrator receives nativePaddingBottom (the floor) and can assume
                           // the real nav bar is AT LEAST nativePaddingBottom. The extra shift is
                           // only needed when actualNavBottom > nativePaddingBottom (detected tall bar).
+                          // CRITICAL FIX: The base Studios pill position (capsuleHeight + 20) assumes
+                          // the capsule dock gap is 12px (--df-dock-bottom default). When the tall
+                          // nav bar forces --df-dock-bottom to increase to navBarExcess, the capsule
+                          // moves up by (navBarExcess - 12). The floating stack expansion must only
+                          // add the REMAINING shift beyond what the dockBottom change already handled,
+                          // i.e., max(0, navBarExcess - 12). Otherwise the pill shifts 12px too far
+                          // down, overlapping the 3-button nav bar on Xiaomi Android 15.
                           if (actualNavBottom > nativePaddingBottom) {
-                            return actualNavBottom - nativePaddingBottom;
+                            var navBarExcess = actualNavBottom - nativePaddingBottom;
+                            return Math.max(0, navBarExcess - 12);
                           }
 
                           // No IME, no viewport compression, no tall nav bar excess: floating stack stays at base position.
