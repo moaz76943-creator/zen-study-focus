@@ -6383,9 +6383,11 @@ function renderSoundsStudio() {
     volText.textContent = typeof window.dfGetLocalizedText === 'function'
       ? window.dfGetLocalizedText('soundVolumeLabel', cfg.lang, `🔉 ${(cfg.lang || '').startsWith('ar') ? 'مستوى الصوت' : 'Volume'}`)
       : `🔉 ${(cfg.lang || '').startsWith('ar') ? 'مستوى الصوت' : 'Volume'}`;
+    volText.style && (volText.style.color = '#18253E');
     const volPct = document.createElement('strong');
     volPct.className = 'stile-volume-pct';
     volPct.textContent = `${Math.round(s.vol * 100)}%`;
+    volPct.style && (volPct.style.color = '#18253E');
     volLabel.appendChild(volText);
     volLabel.appendChild(volPct);
 

@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "playwright": "1.65.2"
+  },
+  "devDependencies": {
+    "playwright": "1.44.0"
   }
 }
