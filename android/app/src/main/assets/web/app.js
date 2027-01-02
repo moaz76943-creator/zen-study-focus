@@ -64118,14 +64118,15 @@ function() {
       // The mixer-bar launcher is a toggle: a second tap while already on
       // Sounds with the studio expanded collapses it back (Nature Sounds
       // stay front and center) instead of scrolling without effect.
+      let launcherToggleHandled = false;
       if (mount && alreadyHere && !window.__dfSpatialCollapsed && typeof window.__dfSpatialSetCollapsed === 'function') {
         window.__dfSpatialSetCollapsed(true);
-        return { opened: true, expanded: false };
+        launcherToggleHandled = true;
       }
       // Explicit user request to open 3D Spatial: expand so content is visible.
       // Toggle regardless of current state so the launcher button always
       // faithfully reflects the panel's collapsed/expanded state.
-      if (mount) {
+      if (mount && !launcherToggleHandled) {
         window.__dfSpatialSetCollapsed(!window.__dfSpatialCollapsed);
       }
       if (mount && typeof mount.scrollIntoView === 'function') {
