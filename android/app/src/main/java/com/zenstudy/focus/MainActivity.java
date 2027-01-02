@@ -361,10 +361,16 @@ public class MainActivity extends AppCompatActivity {
                     // navBarExcess calculation (actualNavBottom - nativePaddingBottom) can
                     // correctly account for native padding exceeding real nav bar height.
                     rawNavBottom = Math.max(rawNavBottom, absoluteMinNavPx);
-                    // Also update trulyRawNavBottom for calibrator geometry (param 2).
-                    // For broken reporting, the raw reported value (e.g. 32dp gesture handle)
-                    // is not the real nav bar height; the floored value is a better estimate.
-                    trulyRawNavBottom = Math.max(trulyRawNavBottom, absoluteMinNavPx);
+                    // CRITICAL FIX: trulyRawNavBottom MUST remain the TRULY raw reported
+                    // nav bar height (NO floors, NO caps) for calibrator floor detection.
+                    // The calibrator's isXiaomiTotalFailureFloor (actualNavBottom === 0) and
+                    // isXiaomiPartialFailureFloor (actualNavBottom > 0 && < 200) logic depends
+                    // on receiving the unmodified reported value. Flooring it here to 130/200dp
+                    // would hide the real under-reporting from the calibrator, causing wrong
+                    // extraClearance and inflowClearance calculations -> floating pill overlap
+                    // ('Studios (10)') and clipped bottom cards on Xiaomi Android 15.
+                    // ONLY rawNavBottom (used for dock math) and navBottom (native padding)
+                    // receive the floor; trulyRawNavBottom stays raw.
                     floorApplied = true;
                 }
                 // Real reported 3-button nav bar heights (typically 48-126dp on Xiaomi
