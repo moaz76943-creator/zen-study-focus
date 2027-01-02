@@ -1,0 +1,79 @@
+/*
+ * Deep Focus v45 / Lead Product Designer polish pass
+ *
+ * Live-audit findings repaired (all measured in Chromium 412×915 DPR2):
+ *
+ *  1. Sound-tile fallback contrast (1.00:1 → AA+): df_polish_v26 set
+ *     `.sound-Rich-tile { background-color: var(--card-pure) }` which beat the
+ *     .sbg-* photo classes in the cascade. When the photo/asset missed (first
+ *     offline paint, WebView asset eviction) the tile fell back to WHITE under
+ *     the white .stile-name / .stile-volume-pct ink → 1.00:1. Each tile's own
+ *     brand fallback colour is restored.
+ *
+ *  2. Flashcards primary buttons lost their white ink: the TASK #806 blanket
+ *     `body:not(.dark) button:not([style*="color"]) { color:#1e293b !important }`
+ *     overrode .fc-btn.primary's #fff → 2.13:1 on #1759ad. Re-claimed here.
+ *
+ *  3. #flashcardsEntry on the Notes tab read as plain text: it carries
+ *     .fc-btn.primary, but --fc-primary is declared inside #sec-flashcards so
+ *     `background: var(--fc-primary)` resolved to nothing → transparent fill.
+ *     The entry gets an explicit primary fill from the global token.
+ *
+ *  4. Timer delta chips wrapped 4 + 1: white_2100's `flex: 1 1 62px !important`
+ *     packed four chips on the first row and left "+10m" stretched across the
+ *     entire second row. Flex-basis 0 packs all five evenly on one row.
+ *
+ * Invariants preserved: no layout-property animations (120Hz rule), no
+ * env(safe-area-inset-*) (Android 15 shell owns insets), no will-change.
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Sound tiles: restore each tile's brand fallback colour            */
+/* Fallbacks deepened one shade where needed so white ink clears AA 4.5:1. */
+#soundsGridBox .sound-Rich-tile.sbg-ocean     { background-color: #0369a1 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-rain      { background-color: #475569 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-fire      { background-color: #b45309 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-drip      { background-color: #0e7490 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-forest    { background-color: #047857 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-stream    { background-color: #0369a1 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-leaves    { background-color: #15803d !important; }
+#soundsGridBox .sound-Rich-tile.sbg-waterfall { background-color: #0f766e !important; }
+#soundsGridBox .sound-Rich-tile.sbg-night     { background-color: #1e1b4b !important; }
+#soundsGridBox .sound-Rich-tile.sbg-thunder   { background-color: #312e81 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-wind      { background-color: #334155 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-winrain   { background-color: #0e7490 !important; }
+#soundsGridBox .sound-Rich-tile.sbg-earth     { background-color: #064e3b !important; }
+
+/* ------------------------------------------------------------------ */
+/* 2. Flashcards primary ink stays white over the saturated fill        */
+/* (selector must out-rank TASK #806's `body:not(.dark) button:not([style])`). */
+#sec-flashcards .fc-btn.primary,
+#sec-flashcards .fc-btn.fc-icon.primary,
+#flashcardsEntry.fc-btn.primary {
+  color: #ffffff !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Notes-tab flashcards entry: explicit primary fill + ink           */
+#flashcardsEntry.fc-btn.primary {
+  background: var(--primary, #2563eb) !important;
+  border-color: var(--primary, #2563eb) !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Timer delta chips: five chips on one even row                     */
+#sec-timer .focus-hero-card .time-delta-row .delta-chip {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding-inline: 2px !important;
+}
+
+/* Respect reduced motion preference everywhere                        */
+@media (prefers-reduced-motion: reduce) {
+  #flashcardsEntry.fc-btn.primary,
+  #sec-timer .focus-hero-card .time-delta-row .delta-chip {
+    transition: none !important;
+  }
+}
