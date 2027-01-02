@@ -1,0 +1,20 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const BASE = 'file://' + path.resolve('android/app/src/main/assets/web/index.html');
+const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+const page = await (await b.newContext({ viewport:{width:412,height:915}, deviceScaleFactor:2 })).newPage();
+await page.goto(BASE,{waitUntil:'load'}); await page.waitForTimeout(1500);
+await page.evaluate(() => document.getElementById('navSounds').click());
+await page.waitForTimeout(400);
+await page.evaluate(() => document.getElementById('btnLaunch3DSpatialStudio').click());
+await page.waitForTimeout(600);
+const res = await page.evaluate(() => {
+  const mount = document.getElementById('dfPillar5SpatialMount');
+  const navBar = mount.querySelector('[role="tablist"]');
+  const card = mount.querySelector('.df-white-premium');
+  const tabs = Array.from(navBar.querySelectorAll('button')).map(b => ({ t: b.textContent.trim(), r: Math.round(b.getBoundingClientRect().right), l: Math.round(b.getBoundingClientRect().left), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height) }));
+  const els = Array.from(mount.querySelectorAll('*')).filter(e => { const r = e.getBoundingClientRect(); return r.width>0 && (r.right > window.innerWidth+2 || r.left < -2); }).map(e => ({tag: e.tagName, cls: (e.className||'').toString().slice(0,30), l: Math.round(e.getBoundingClientRect().left), r: Math.round(e.getBoundingClientRect().right), txt: (e.textContent||'').trim().slice(0,30)}));
+  return { navRect: navBar ? navBar.getBoundingClientRect().toJSON() : null, tabs, cardW: card.getBoundingClientRect().width, winW: window.innerWidth, overflowEls: els.slice(0,20), mountScrollH: mount.scrollWidth, mountClientW: mount.clientWidth };
+});
+console.log(JSON.stringify(res, null, 2));
+await b.close();
