@@ -6383,11 +6383,11 @@ function renderSoundsStudio() {
     volText.textContent = typeof window.dfGetLocalizedText === 'function'
       ? window.dfGetLocalizedText('soundVolumeLabel', cfg.lang, `🔉 ${(cfg.lang || '').startsWith('ar') ? 'مستوى الصوت' : 'Volume'}`)
       : `🔉 ${(cfg.lang || '').startsWith('ar') ? 'مستوى الصوت' : 'Volume'}`;
-    volText.style && (volText.style.color = '#18253E');
+    // Inline style removed: v27 CSS sets white text for dark tile backgrounds
     const volPct = document.createElement('strong');
     volPct.className = 'stile-volume-pct';
     volPct.textContent = `${Math.round(s.vol * 100)}%`;
-    volPct.style && (volPct.style.color = '#18253E');
+    // Inline style removed: v27 CSS sets white text for dark tile backgrounds
     volLabel.appendChild(volText);
     volLabel.appendChild(volPct);
 
